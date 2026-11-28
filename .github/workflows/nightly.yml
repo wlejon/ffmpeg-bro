@@ -116,43 +116,23 @@ jobs:
       # runs this exact binary with no driver present. A second artifact would
       # be two things to explain and two things to pick wrongly.
       #
-      # **The architectures have to be named, and the list is not a preference.**
-      # brotensor defaults `CMAKE_CUDA_ARCHITECTURES` to `native`, which asks the
-      # local card what it is and there is not one here. What replaces it is
-      # Ampere and later, because brotensor's WMMA kernels instantiate a
-      # `__nv_bfloat16 wmma::fragment` with no `__CUDA_ARCH__` guard and that
-      # fragment type only exists on sm_80+. Anything earlier does not run
-      # slowly, it fails to compile: this nightly's first run named `75-real`
-      # and got `incomplete type ... __nv_bfloat16` out of `fp16_matmul.cu`.
+      # **And one download per platform, with the GPU backend in it.** CUDA on Windows
+      # and Linux compiles as pure C++ (Brass MIR -> PTX JIT + dynamic driver
+      # loading) with zero CUDA Toolkit dependencies and runs cleanly with or
+      # without a driver installed (the smoke test below runs this exact binary
+      # on a GPU-less runner). A second artifact would be two things to explain
+      # and two things to pick wrongly.
       #
-      # **These two facts are bro's and are copied here**, from
-      # `bro/.github/workflows/nightly.yml`, which learned both the same way.
-      # That is a second home for something neither repository owns: the
-      # architectures a brotensor build can target, and the SDK its Metal path
-      # needs, are properties of brotensor, and every embedder that ships a
-      # binary has to rediscover them. Worth moving down rather than copying a
-      # third time.
+      # brotensor targets the local NVIDIA GPU dynamically at PTX JIT time, so
+      # embedders no longer need CMAKE_CUDA_ARCHITECTURES or a CUDA Toolkit install
+      # on Linux/Windows; only macOS needs Apple's Metal framework/toolchain
+      # (already present on the macOS runner).
       #
       # The weights are still not shipped and cannot be: with no checkpoint in
       # any of the places `corpus/words.js` searches, supercut offers no
       # `Transcribe` and says so, and `brosoundml/scripts/download-parakeet.sh`
       # is what puts one on disk. This makes the GPU path exist, not the
       # download bigger by several gigabytes.
-      - name: CUDA toolkit
-        if: matrix.gpu == 'cuda'
-        uses: Jimver/cuda-toolkit@v0.2.36
-        with:
-          cuda: "12.6.2"
-          method: network
-          use-github-cache: true
-          # Linux only: the full `cuda` meta-package pulls in nvidia-driver-*-open,
-          # whose DKMS post-install fails on a driverless runner and reds the job.
-          # brotensor links CUDA::cudart_static and compiles its own kernels, with
-          # no cuBLAS or cuFFT, so nvcc plus the cudart dev package is the whole
-          # requirement and naming them excludes the driver. Windows has no DKMS
-          # step and its full install works, so it stays on the default.
-          sub-packages: ${{ runner.os == 'Linux' && '["nvcc", "cudart-dev"]' || '[]' }}
-
       - name: Seed sccache tool cache
         shell: bash
         env:
@@ -253,15 +233,10 @@ jobs:
           elif [ "$RUNNER_OS" = "macOS" ]; then
             GEN_ARGS="-G Ninja -DCMAKE_OSX_ARCHITECTURES=arm64"
           fi
-          # See the CUDA toolkit step above for both of these.
+          # Pure-C++ CUDA backend (Brass MIR -> PTX JIT + dynamic driver loader).
           GPU_ARGS=""
           if [ "${{ matrix.gpu }}" = "cuda" ]; then
-            # Ampere and later, with a PTX tail for anything newer to JIT from.
-            # sccache caches nvcc too, and routing the CUDA compiler through it
-            # is what stops the heaviest translation units in the tree from
-            # recompiling every night while every C++ object hits the cache.
-            CUDA_ARCHS="80-real;86-real;89-real;90-real;90-virtual"
-            GPU_ARGS="-DBRO_WITH_TENSOR_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHS -DCMAKE_CUDA_COMPILER_LAUNCHER=sccache"
+            GPU_ARGS="-DBRO_WITH_TENSOR_CUDA=ON"
           elif [ "${{ matrix.gpu }}" = "metal" ]; then
             GPU_ARGS="-DBRO_WITH_TENSOR_METAL=ON"
           fi
@@ -307,11 +282,11 @@ jobs:
       #     produces an application that opens files and cannot export.
       #   * `bro.tensor` is the real binding and not the stub, which is the one
       #     readable-at-runtime proof that the GPU backend actually compiled in.
-      #     The failure it catches is silent by construction: a CUDA toolkit the
-      #     action did not install leaves brotensor building CPU-only, and the
-      #     result is a nightly that looks identical and transcribes at days per
-      #     recording. `=== false` is again the test rather than `typeof`, for
-      #     the reason bro.sense's line above gives.
+      #     The failure it catches is silent by construction: a misconfigured
+      #     build flag leaves brotensor building CPU-only, and the result is a
+      #     nightly that looks identical and transcribes at days per recording.
+      #     `=== false` is again the test rather than `typeof`, for the reason
+      #     bro.sense's line above gives.
       #
       # **This step is also the fallback test.** No GitHub-hosted runner has an
       # NVIDIA card, so a probe that runs to completion here is this exact
