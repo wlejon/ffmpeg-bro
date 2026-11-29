@@ -33,6 +33,10 @@ cmake -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release
 
+# Fast prebuilt bro path on Linux/macOS (links ../bro/build/libbro directly
+# and uses system FFmpeg via pkg-config if installed):
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build
+
 ./build/Release/ffmpeg-bro [media-file]                  # the application
 ./build/Release/ffmpeg-bro-headless ui/ <script.js> [-- args]   # the same engine, scripted
 ```

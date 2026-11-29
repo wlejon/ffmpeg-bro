@@ -101,6 +101,16 @@ cmake --build build --config Release
 ./build/Release/ffmpeg-bro [media-file]
 ```
 
+On Linux and macOS, if you already have a built [bro](https://github.com/wlejon/bro)
+tree beside this repo and system FFmpeg packages installed (`pkg-config`), pass
+`-Dbro_DIR=../bro/build` to link its shared `libbro` directly instead of
+recompiling `bro` as a subproject:
+
+```
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build
+cmake --build build
+```
+
 There is no `vcpkg install` step: [`vcpkg.json`](vcpkg.json) is the list of what
 this build links, and the toolchain installs it into `build/vcpkg_installed`
 during the configure. That list is pinned by `builtin-baseline` to the same

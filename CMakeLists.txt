@@ -4,9 +4,41 @@ cmake_minimum_required(VERSION 3.24)
 # the manifest in `vcpkg.json` beside this file — that is the one home for what
 # this build links, and the toolchain installs it during the configure below.
 # Set before project() so the toolchain file is picked up.
-if(NOT DEFINED CMAKE_TOOLCHAIN_FILE AND DEFINED ENV{VCPKG_ROOT})
-    set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-        CACHE STRING "vcpkg toolchain")
+#
+# When -Dbro_DIR=<bro build> is passed on Linux/macOS (without
+# -DFFMPEG_BRO_STATIC_ENGINE=ON) and system FFmpeg is available via pkg-config
+# (or CMAKE_PREFIX_PATH is set), skip activating vcpkg so we do not trigger a
+# redundant FFmpeg port build.
+set(_fbro_prebuilt_bro_req OFF)
+if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows"
+   AND DEFINED bro_DIR
+   AND NOT FFMPEG_BRO_STATIC_ENGINE)
+    set(_fbro_prebuilt_bro_req ON)
+endif()
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(_fbro_use_vcpkg TRUE)
+    if(_fbro_prebuilt_bro_req)
+        if(CMAKE_PREFIX_PATH OR DEFINED ENV{CMAKE_PREFIX_PATH})
+            set(_fbro_use_vcpkg FALSE)
+        else()
+            find_program(_fbro_pkg_config pkg-config)
+            if(_fbro_pkg_config)
+                execute_process(
+                    COMMAND "${_fbro_pkg_config}" --exists
+                            libavdevice libavfilter libswscale libavformat libavcodec libswresample libavutil
+                    RESULT_VARIABLE _fbro_pc_rc
+                    OUTPUT_QUIET ERROR_QUIET)
+                if(_fbro_pc_rc EQUAL 0)
+                    set(_fbro_use_vcpkg FALSE)
+                endif()
+            endif()
+        endif()
+    endif()
+    if(_fbro_use_vcpkg AND DEFINED ENV{VCPKG_ROOT})
+        set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+            CACHE STRING "vcpkg toolchain")
+    endif()
 endif()
 
 # ── and say so here if it does not ────────────────────────────────────────
@@ -26,8 +58,11 @@ endif()
 # `VCPKG_ROOT`, or a prefix path means *something* has told CMake where the
 # dependencies are, and that is not this file's business to second-guess — a
 # system-libav build passing `-DCMAKE_PREFIX_PATH=...` is a legitimate way to
-# build this and must not be blocked by a check about vcpkg.
-if(NOT DEFINED CMAKE_TOOLCHAIN_FILE
+# build this and must not be blocked by a check about vcpkg. When linking a
+# prebuilt bro on Linux/macOS (-Dbro_DIR=...), FFmpeg discovery runs after
+# project() and reports cleanly if missing.
+if(NOT _fbro_prebuilt_bro_req
+   AND NOT DEFINED CMAKE_TOOLCHAIN_FILE
    AND NOT DEFINED ENV{VCPKG_ROOT}
    AND NOT CMAKE_PREFIX_PATH
    AND NOT DEFINED ENV{CMAKE_PREFIX_PATH})
@@ -56,16 +91,46 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bro_deps.cmake)
 # bro builds brosoundml (`bro.sense`, `brosoundml::SensorHub`, Whisper, Parakeet),
 # brolm (`brolm::whisper::Tokenizer`, `brolm::t5::Tokenizer`), and the rest of the
 # runtime unconditionally.
-# bro builds as static libraries; BRO_BUILD_EXECUTABLES defaults OFF when bro
-# is not the top-level project, so this does NOT produce a second bro.exe.
-bro_dependency(bro GITHUB wlejon/bro TARGET bro_engine)
-set(BRO_DIR "${bro_SOURCE_DIR}")
+#
+# On Linux and macOS, passing -Dbro_DIR=<bro build tree> links that tree's
+# libbro directly (hundreds of times faster than compiling bro as a subproject);
+# -DFFMPEG_BRO_STATIC_ENGINE=ON forces the static subproject build everywhere.
+option(FFMPEG_BRO_STATIC_ENGINE "Link bro's static libraries instead of libbro" OFF)
+if(NOT WIN32 AND bro_DIR AND NOT FFMPEG_BRO_STATIC_ENGINE)
+    find_package(bro CONFIG REQUIRED)
+    message(STATUS "ffmpeg-bro: linking libbro of the bro build at ${BRO_BINARY_DIR}")
+    set(BRO_DIR "${BRO_SOURCE_DIR}")
+    set(BRONZE_DIR "${BRO_BRONZE_SOURCE_DIR}")
+    set(FFMPEG_BRO_ENGINE bro::libbro)
+    set(FFMPEG_BRO_PREBUILT_BRO ON)
+    if(BRO_VCPKG_INSTALLED_DIR AND EXISTS "${BRO_VCPKG_INSTALLED_DIR}")
+        list(APPEND CMAKE_PREFIX_PATH "${BRO_VCPKG_INSTALLED_DIR}")
+    endif()
+else()
+    bro_dependency(bro GITHUB wlejon/bro TARGET bro_engine)
+    set(BRO_DIR "${bro_SOURCE_DIR}")
+    set(FFMPEG_BRO_ENGINE ${BRO_BRASS_LIB} bro_engine bro_bronze_host bro_bronze_js)
+    set(FFMPEG_BRO_PREBUILT_BRO OFF)
+endif()
 
 # ── ffmpeg ────────────────────────────────────────────────────────────────
 #
 # Linking these is what makes this binary GPL, and the reason this
 # application lives outside bro's MIT tree.
-find_package(FFMPEG REQUIRED)
+find_package(FFMPEG QUIET)
+if(NOT FFMPEG_FOUND AND NOT WIN32)
+    find_package(PkgConfig QUIET)
+    if(PKG_CONFIG_FOUND)
+        pkg_check_modules(FFMPEG QUIET
+            libavdevice libavfilter libswscale libavformat libavcodec libswresample libavutil)
+    endif()
+endif()
+if(NOT FFMPEG_FOUND)
+    message(FATAL_ERROR
+        "Could not find FFmpeg (libavdevice, libavfilter, libswscale, libavformat, libavcodec, libswresample, libavutil).\n"
+        "Install FFmpeg development packages (pkg-config on Linux/macOS) or configure with vcpkg:\n"
+        "  -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake")
+endif()
 
 # The backend + its JS surface, as a library so the app and its tests share
 # one build of it. The encode half is several files rather than one: each stage of the render —
@@ -205,9 +270,11 @@ endif()
 target_link_libraries(ffmpeg-bro-core PUBLIC brolm::brolm)
 
 add_executable(ffmpeg-bro WIN32 src/native/main.cpp)
-target_link_libraries(ffmpeg-bro PRIVATE ${BRO_BRASS_LIB} ffmpeg-bro-core bro_engine bro_bronze_host bro_bronze_js)
+target_link_libraries(ffmpeg-bro PRIVATE ffmpeg-bro-core ${FFMPEG_BRO_ENGINE})
 target_include_directories(ffmpeg-bro PRIVATE "${BRO_DIR}/src")
-bro_bronze_stage_runtime(ffmpeg-bro)
+if(NOT FFMPEG_BRO_PREBUILT_BRO)
+    bro_bronze_stage_runtime(ffmpeg-bro)
+endif()
 
 # The second application, over the same core and the same UI *model*: finding
 # what was said in a long recording and cutting it together. A separate
@@ -220,16 +287,20 @@ bro_bronze_stage_runtime(ffmpeg-bro)
 # types the name of. `ffmpeg-bro-supercut` reads as a variant of the workbench,
 # which is exactly what supercut_main.cpp says it is not.
 add_executable(supercut WIN32 src/native/supercut_main.cpp)
-target_link_libraries(supercut PRIVATE ${BRO_BRASS_LIB} ffmpeg-bro-core bro_engine bro_bronze_host bro_bronze_js)
+target_link_libraries(supercut PRIVATE ffmpeg-bro-core ${FFMPEG_BRO_ENGINE})
 target_include_directories(supercut PRIVATE "${BRO_DIR}/src")
-bro_bronze_stage_runtime(supercut)
+if(NOT FFMPEG_BRO_PREBUILT_BRO)
+    bro_bronze_stage_runtime(supercut)
+endif()
 
 # The same engine and the same backend, driven by a script. This is what the
 # UI tests run against, and a usable scripted media tool in its own right.
 add_executable(ffmpeg-bro-headless src/native/headless_main.cpp)
-target_link_libraries(ffmpeg-bro-headless PRIVATE ${BRO_BRASS_LIB} ffmpeg-bro-core bro_engine bro_bronze_host bro_bronze_js)
+target_link_libraries(ffmpeg-bro-headless PRIVATE ffmpeg-bro-core ${FFMPEG_BRO_ENGINE})
 target_include_directories(ffmpeg-bro-headless PRIVATE "${BRO_DIR}/src")
-bro_bronze_stage_runtime(ffmpeg-bro-headless)
+if(NOT FFMPEG_BRO_PREBUILT_BRO)
+    bro_bronze_stage_runtime(ffmpeg-bro-headless)
+endif()
 
 if(MSVC)
     # Same reason bro.exe needs it: QuickJS's interpreter frame is large and
@@ -258,33 +329,37 @@ if(NOT CMAKE_CONFIGURATION_TYPES)
         set(_fbro_cfg "Release")
     endif()
     set(_fbro_exe_dir "${CMAKE_BINARY_DIR}/${_fbro_cfg}")
-    set(_fbro_stage_stamp "${CMAKE_BINARY_DIR}/fbro_bronze_staged_${_fbro_cfg}.stamp")
-    if(WIN32)
-        add_custom_command(
-            OUTPUT "${_fbro_stage_stamp}"
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${_fbro_exe_dir}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    $<TARGET_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    $<TARGET_LINKER_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
-            COMMAND ${CMAKE_COMMAND} -E touch "${_fbro_stage_stamp}"
-            DEPENDS bro_bronze_runtime_staged bronze_runtime_shared
-            VERBATIM)
-    else()
-        add_custom_command(
-            OUTPUT "${_fbro_stage_stamp}"
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${_fbro_exe_dir}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    $<TARGET_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
-            COMMAND ${CMAKE_COMMAND} -E touch "${_fbro_stage_stamp}"
-            DEPENDS bro_bronze_runtime_staged bronze_runtime_shared
-            VERBATIM)
-    endif()
-    add_custom_target(fbro_bronze_runtime_staged DEPENDS "${_fbro_stage_stamp}")
     foreach(_t ffmpeg-bro supercut ffmpeg-bro-headless)
         set_target_properties(${_t} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_fbro_exe_dir}")
-        add_dependencies(${_t} fbro_bronze_runtime_staged)
     endforeach()
+    if(NOT FFMPEG_BRO_PREBUILT_BRO)
+        set(_fbro_stage_stamp "${CMAKE_BINARY_DIR}/fbro_bronze_staged_${_fbro_cfg}.stamp")
+        if(WIN32)
+            add_custom_command(
+                OUTPUT "${_fbro_stage_stamp}"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${_fbro_exe_dir}"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_LINKER_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
+                COMMAND ${CMAKE_COMMAND} -E touch "${_fbro_stage_stamp}"
+                DEPENDS bro_bronze_runtime_staged bronze_runtime_shared
+                VERBATIM)
+        else()
+            add_custom_command(
+                OUTPUT "${_fbro_stage_stamp}"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${_fbro_exe_dir}"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_FILE:bronze_runtime_shared> "${_fbro_exe_dir}"
+                COMMAND ${CMAKE_COMMAND} -E touch "${_fbro_stage_stamp}"
+                DEPENDS bro_bronze_runtime_staged bronze_runtime_shared
+                VERBATIM)
+        endif()
+        add_custom_target(fbro_bronze_runtime_staged DEPENDS "${_fbro_stage_stamp}")
+        foreach(_t ffmpeg-bro supercut ffmpeg-bro-headless)
+            add_dependencies(${_t} fbro_bronze_runtime_staged)
+        endforeach()
+    endif()
 endif()
 
 # ── tests ─────────────────────────────────────────────────────────────────
