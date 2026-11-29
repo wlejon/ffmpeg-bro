@@ -18,16 +18,7 @@ inherited, because vcpkg reads the top-level manifest only; the `!osx` entry
 exists because `nvcodec` and `amf` do not build there. `x264`/`x265` are needed
 for export, not for playback.
 
-`CMakeLists.txt` turns bro's `BRO_WITH_SOUNDML` on before bro is added,
-which is what makes `bro.sense` a working namespace here rather than the
-*unavailable* stub bro's default `app` profile installs. bro's `_bro_require`
-chain pulls `BRO_WITH_LM` and `BRO_WITH_TENSOR` in behind it, so this is four
-features and 684 more source files — and 27 s of build and 2.7 MB of binary,
-because the linker takes what is referenced. The reasoning, the alternatives and
-the measurements are in the block itself. **`-DBRO_WITH_SOUNDML=OFF` is a
-`FATAL_ERROR`**: bro declares the flag with `option()`, so a command-line
-setting beats the cache entry this file writes, and without the refusal that is
-a silently different build. Two things about that namespace are
+bro always builds `brosoundml`, `brolm`, and `brotensor` (CUDA + Vulkan on Linux/Windows, Metal on macOS). Two things about `bro.sense` are
 easy to get wrong and are written down here because nothing else states them:
 **the real binding does not set `available`** — only the stub does, so the
 feature test is `bro.sense.available !== false` and never `typeof
@@ -36,16 +27,6 @@ every other property is a thrower). And `bro.sense` is **not installed in worker
 realms**: bro's `worker.cpp` builds its context from an explicit list and
 `installSenseBindings` is called only from `Engine::initAppRealm`, exactly as
 `bro.ffmpeg` is only installed by `installHostBindings`.
-
-The same block turns **four of bro's renderer features off** for the opposite
-reason, and the asymmetry is the point. `BRO_WITH_3D`, `BRO_WITH_PHYSICS`,
-`BRO_WITH_GAMEAI` and `BRO_WITH_FLORA` are on in the `app` profile because that
-profile is a game runtime; the whole JS closure here names `bro.scene`,
-`bro.physics`, `bro.mesh`, `bro.tile` and `bro.flora` zero times, so they were
-471 of 1676 objects on every clean build and 6.7 MB of the shipped binary. Off,
-that is 1205 objects and 24.9 MB. **These are cache entries and not a refusal**:
-SOUNDML off is a build that lies about what it is, and 3D on is only a build
-that is slower, so `-DBRO_WITH_3D=ON` deliberately still wins.
 
 ```
 cmake -B build
@@ -924,12 +905,8 @@ thread". So `readSoundMarks` takes a lock and re-arms the deadline once it has
 it, because a read that queued behind another must not be failed for somebody
 else's file.
 
-**brosoundml is required, and that replaced a branch nothing ever ran.**
-`-DBRO_WITH_SOUNDML=OFF` was once a supported configuration — a conditional
-link, an `#if` compiling `sound_marks.cpp` to a refusal, a runtime throw in the
-binding, `bro.ffmpeg.marks.available()` answering false, and a second path in two
-suites — and it was never configured, built or run. Now the configure refuses it
-with a sentence, the link and the sources are unconditional, and there is no
+**brosoundml is required unconditionally.** There is no build without it,
+the link and the sources are unconditional, and there is no
 `available()` on `bro.ffmpeg.marks` because its answer could not vary. What is
 left is the distinction that was always the point: a *silent file* gives back an
 empty list, and a file with no soundtrack at all is refused by name.
@@ -1000,20 +977,9 @@ The weights are not shipped and an absent model is refused **by name**;
 Measured on an RTX 4090: large-v3 at 4.0x realtime, so a six-hour VOD is about
 ninety minutes and is searchable from the first window. The same model on the CPU
 is days, and whisper-tiny — which transcribes clean speech correctly and stream
-audio poorly — is 1.2x. **The default build has brotensor's CUDA backend off**
-(`BRO_WITH_TENSOR_CUDA`), which is what makes that difference; the feature works
-either way and is only worth using with a GPU.
-
-**The nightly turns it on and CI does not**, and the split is deliberate. A
-released binary that transcribes at days per recording ships a button nobody can
-press, so `.github/workflows/nightly.yml` builds CUDA on Windows and Linux and
-Metal on macOS — one download per platform, because brotensor falls back when
-there is no device and the runner that smoke-tests it has none. CI stays CPU-only
-because it is the fast signal on every push and 88 `.cu` files across four
-architectures is not; brotensor's own CUDA compile is covered by bro's nightly,
-so what this repository risks by not building it on every push is small. The
-consequence to know: **a CUDA-only compile break shows up at night**, and it
-holds the release the way a macOS break does.
+audio poorly — is 1.2x. On Linux and Windows `brotensor` compiles CUDA JIT +
+Vulkan (falling back to CPU when no GPU driver is present), and on macOS it
+compiles Metal.
 
 ### The native encode side
 

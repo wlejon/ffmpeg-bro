@@ -138,10 +138,9 @@ guessed it. That is what the `|` alternates are for.
 
 ### Three things that change what you do
 
-**Transcribing needs the CUDA build.** `build/` is configured
-`BRO_WITH_TENSOR_CUDA=OFF` and Parakeet runs on the CPU there, which for a
-six-hour broadcast is not a wait anybody sits through. `build-cuda/` has it on
-and logs `[stt] Parakeet loaded on CUDA` when it has worked:
+**Transcribing benefits from a GPU (CUDA/Vulkan/Metal).** On a CPU-only machine
+Parakeet is much slower for long broadcasts; with a CUDA GPU it logs
+`[stt] Parakeet loaded on CUDA` when active:
 
 ```
 build-cuda/Release/ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk

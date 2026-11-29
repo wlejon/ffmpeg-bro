@@ -958,9 +958,8 @@ console.log('\nfootage already here');
 //
 // **Both branches of the last part run somewhere**, which is the point of
 // writing it as a branch rather than a skip: a development machine has a
-// checkpoint beside it and takes the first, CI has none and takes the second.
-// An arrangement where one of them is never exercised anywhere is the thing
-// CLAUDE.md's note about `BRO_WITH_SOUNDML=OFF` is about.
+// checkpoint beside it and takes the first, CI has none and takes the second,
+// ensuring both paths are exercised.
 
 console.log('\nthe checkpoint a read needs');
 {

@@ -7,13 +7,8 @@
 // exactly once" means the same thing in both, and a UI that has written the poll
 // for one has written it for the other.
 //
-// **There is no `available()` here, and there was.** It answered one question —
-// was this binary configured with `-DBRO_WITH_SOUNDML=OFF` — and that
-// configuration is now refused at configure time (see CMakeLists.txt), so the
-// answer was the constant `true`. A call whose answer cannot vary is a call
-// every consumer has to make and none can learn anything from, and a UI that
-// asked it was written as though the control might not be drawable. The sensors
-// are linked into this binary unconditionally; nothing has to ask.
+// **There is no `available()` here.** The sensors are linked into this binary
+// unconditionally; nothing has to ask.
 //
 // What survives is the distinction that was always the point, and it is a fact
 // about the *file* rather than about the build: a soundtrack in which nothing

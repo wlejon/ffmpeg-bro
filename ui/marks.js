@@ -96,20 +96,12 @@ export const MARK_WORDS = {
 
 /// Is there anything here to listen to?
 ///
-/// One question — does this input carry a soundtrack — and it used to be two.
-/// The other was `bro.ffmpeg.marks.available()`, whether the binary had
-/// brosoundml in it at all, and there is no longer a build of this application
-/// without it: `-DBRO_WITH_SOUNDML=OFF` is refused at configure time, so the
-/// call answered a constant and both it and this module's cache of it are gone.
-///
-/// It stays a function *here* rather than `hasSound` at the call site because
-/// what it answers is this module's policy — whether offering a read is worth
-/// it — and ui/sources.js should not be the place that knows what the marks
-/// model will accept. `hasSound` is ui/inputs.js's one-word form of
-/// `streamKinds`, which exists precisely so that `indexOf('a') >= 0` is not
-/// written out at each of the places that ask. An input with no probe yet
-/// answers false, which keeps a card that is still opening from offering a
-/// button.
+/// Returns whether this input carries a soundtrack (used by ui/sources.js to
+/// decide whether offering a read is worth it). `hasSound` is ui/inputs.js's
+/// one-word form of `streamKinds`, which exists precisely so that
+/// `indexOf('a') >= 0` is not written out at each of the places that ask. An
+/// input with no probe yet answers false, which keeps a card that is still
+/// opening from offering a button.
 export function worthReading(input) {
     return hasSound(input);
 }

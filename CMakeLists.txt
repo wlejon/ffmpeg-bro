@@ -53,132 +53,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # declares every library it builds itself, so this repo declares only bro.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bro_deps.cmake)
 
-# ── bro's acoustic sensors, which this application requires ───────────────
-#
-# `bro.sense` is bro's model-free acoustic sensor bus — level, voice,
-# spectral-flux onset and autocorrelation tonality, one reading per 10 ms frame
-# over a shared PCEN mel front-end. `src/native/sound_marks.cpp` drives the same
-# `brosoundml::SensorHub` over a decoded soundtrack, which is what
-# `bro.ffmpeg.marks` is — the onsets `supercut/rhythm.js` slips a cut onto, so
-# that a piece lands on the transient rather than on the transcript's 0.08 s
-# grid. The same library is `brosoundml::Parakeet` and `brosoundml::Whisper`,
-# which is what `bro.ffmpeg.words` and `bro.ffmpeg.transcribe` read a recording's
-# words with — every transcript the supercut application searches. bro installs
-# that namespace as *unavailable*
-# (`src/js/feature_stubs.cpp`) unless `BRO_WITH_SOUNDML` is on, and it is off in
-# bro's default `app` profile, so a plain `cmake -B build` used to produce a
-# binary in which the call threw "built without BRO_WITH_SOUNDML".
-#
-# **The cache entry has to exist before bro is added.** bro declares the
-# flag with `option()`, which leaves an existing cache entry alone.
-#
-# **One flag rather than `-DBRO_PROFILE=full`.** bro's `_bro_require` chain
-# forces `BRO_WITH_LM` (brolm) and `BRO_WITH_TENSOR` (brotensor) on from this
-# one, and `BRO_WITH_AUDIO` is on in every profile — so this is four features,
-# and they are the four this application has a use for. `full` would add
-# brovisionml and brodiffusion on top, 240 source files nothing here asks
-# anything of.
-#
-# **Nothing is downloaded and no port is added.** brotensor, brolm and
-# brosoundml want nothing from vcpkg beyond what the `app` profile already
-# installs, and all three are MIT like bro: what makes this binary GPL is still
-# libav* and nothing else. Where bro finds them is worth knowing: each is one of
-# bro's bro_dependency() declarations, taken from a `../<name>` working tree
-# beside this project (or beside bro) when there is one, and otherwise fetched
-# at configure at the head of its main.
-#
-# **What it costs is much less than the source count suggests**, and the reason
-# is worth writing down: those 684 files (bro's own count, docs/build-options.md)
-# build into static libraries and the linker takes what is referenced. Nothing
-# here calls a language model, so
-# nothing of brolm past what `bro_js` names is in the binary. From an empty
-# build directory on this machine: configure 62 s -> 62 s (unchanged), build
-# 431 s -> 458 s, `ffmpeg-bro.exe` 26.35 MB -> 29.07 MB. The build tree is
-# where it shows and none of that is shipped: 163 MB -> 196 MB of `.lib`,
-# 677 MB -> 752 MB in all.
-set(BRO_WITH_SOUNDML ON CACHE BOOL "brosoundml — the sensors behind bro.sense")
-
-# ── and OFF is not a configuration this application has ───────────────────
-#
-# `option()` leaving an existing cache entry alone is exactly why the line above
-# is not the last word: `-DBRO_WITH_SOUNDML=OFF` on the command line writes the
-# cache entry before this file is read, so `set(... CACHE ...)` stands aside and
-# the flag really is off. Without this refusal that is a *build* — one that
-# cannot read a word of a recording and cannot put a cut on a beat, and whose
-# difference from every other build of this application shows up nowhere until
-# somebody presses something.
-#
-# It used to be a supported configuration, described in six places: a conditional
-# link, an `#if` compiling `sound_marks.cpp` to a refusal, a runtime throw in the
-# binding, `bro.ffmpeg.marks.available()` answering false so the reader of the
-# day drew no control, a second path in two test suites, and paragraphs in
-# README.md,
-# CLAUDE.md, docs/api.md and two parts of the manual. It was never once
-# configured, built or run — only checked by compiling two translation units with
-# the macro forced off — so what all of that documented was a claim with nothing
-# behind it. Requiring the flag deletes an untested branch and replaces a
-# half-behaviour scattered over six files with one sentence at the one moment
-# somebody can act on it.
-#
-# The cost it buys out of is real and small: 27 s of build and 2.7 MB of binary,
-# measured below. Nobody sensibly declines that for an ordinary part of the
-# application, which is what reading a soundtrack now is.
-if(NOT BRO_WITH_SOUNDML)
-    message(FATAL_ERROR
-        "BRO_WITH_SOUNDML is OFF, and this application does not build without it.\n"
-        "brosoundml is bro's acoustic sensor bus and its speech models, and "
-        "src/native/sound_marks.cpp and src/native/spoken_words.cpp drive them "
-        "directly — they are what bro.ffmpeg.marks and bro.ffmpeg.words are, so "
-        "without them the supercut application cannot read a word of a recording "
-        "or put a cut on a beat. They are an ordinary part of this application "
-        "rather than an optional extra, and cost 27 s of build and 2.7 MB of "
-        "binary, downloading nothing and adding no vcpkg port.\n"
-        "Remove -DBRO_WITH_SOUNDML=OFF, or clear it from the cache with "
-        "-DBRO_WITH_SOUNDML=ON.")
-endif()
-
-# ── four of bro's renderer features, which this application does not have ──
-#
-# bro's `app` profile turns on the 3D scene graph (bromesh, terrain, tile,
-# gizmo), Jolt rigid-body physics, the game-AI core and the flora simulation,
-# because the profile is named for a game runtime and that is what one is. This
-# is a video workbench whose interface is `ui/`'s DOM and canvas, and the whole
-# JS closure — `ui/`, `supercut/`, `corpus/`, `tools/` — names `bro.scene`,
-# `bro.physics`, `bro.mesh`, `bro.tile` and `bro.flora` exactly zero times.
-#
-# So this was **471 of 1676 objects compiled on every clean build for a set of
-# namespaces no line here has ever written**: Jolt is 143 of them, bromesh with
-# the draco, osqp and meshoptimizer it vendors is 249, `bro/src/scene` and
-# `bro/src/tile` are 50, brogameagent 24 and broflora 10, with manifold, vhacd,
-# xatlas, openfbx, tinygltf and par_shapes behind them. Measured with the four
-# off: 1205 objects, and a shipped binary of 24.9 MB against 31.6. All thirty
-# suites pass on it.
-#
-# **The saving is stated in translation units and bytes rather than in seconds,
-# because a local clock could not measure it honestly.** Two clean builds on
-# this machine came out 1664 files in 199 s and 1197 files in 272 s — the
-# *smaller* one slower, because it ran first and the second reused a warm
-# filesystem cache for the Skia and SDL headers. Whatever the four cost, that
-# effect is bigger, so the number worth watching is CI's own build step, which
-# is the only place a cold build is timed twice under the same conditions.
-#
-# **This is not the same kind of decision as the SOUNDML one above, and it
-# deliberately does not get the same refusal.** That flag is a feature this
-# application *calls*, so a build without it is a build that lies about what it
-# is; these are features it does not, so a build with them is only bigger and
-# slower. `-DBRO_WITH_3D=ON` on the command line beats these cache entries and
-# gets the whole renderer back, which is exactly what somebody putting a 3D
-# panel in this window would want, and is the reason to write these as cache
-# entries rather than as a hard `set()`. The same mechanism means **a build
-# directory that already exists keeps the build it already had**: bro's
-# `option()` wrote those entries the first time it was configured and nothing
-# here overwrites one. Delete the directory to pick this up, which is also the
-# only way to observe it, a clean build being the only build it changes.
-set(BRO_WITH_3D      OFF CACHE BOOL "bro's 3D scene graph — nothing here draws in it")
-set(BRO_WITH_PHYSICS OFF CACHE BOOL "Jolt physics — nothing here simulates one")
-set(BRO_WITH_GAMEAI  OFF CACHE BOOL "brogameagent — nothing here paths or plans")
-set(BRO_WITH_FLORA   OFF CACHE BOOL "broflora — nothing here grows anything")
-
+# bro builds brosoundml (`bro.sense`, `brosoundml::SensorHub`, Whisper, Parakeet),
+# brolm (`brolm::whisper::Tokenizer`, `brolm::t5::Tokenizer`), and the rest of the
+# runtime unconditionally.
 # bro builds as static libraries; BRO_BUILD_EXECUTABLES defaults OFF when bro
 # is not the top-level project, so this does NOT produce a second bro.exe.
 bro_dependency(bro GITHUB wlejon/bro TARGET bro_engine)
@@ -273,30 +150,25 @@ target_link_directories(ffmpeg-bro-core PRIVATE ${FFMPEG_LIBRARY_DIRS})
 # about thirty-one seconds for half an hour. The reasoning in full, including why
 # chunking `analyze` is not the fix, is at the top of src/native/sound_marks.h.
 #
-# `brosoundml` is a target in this build tree already: the `BRO_WITH_SOUNDML`
-# cache entry set above makes bro's `third_party/CMakeLists.txt` add it, from a
-# `../brosoundml` working tree where there is one and from its main otherwise.
-# `brotensor` comes with it, PUBLIC, because the mel
-# front-end is composed of its ops. So this adds no source, no download and no
-# port — only a link line and a name on the include path.
+# `brosoundml` is a target in this build tree already: bro's
+# `third_party/CMakeLists.txt` adds it, from a `../brosoundml` working tree
+# where there is one and from its main otherwise. `brotensor` comes with it,
+# PUBLIC, because the mel front-end is composed of its ops. So this adds no
+# source, no download and no port — only a link line and a name on the include
+# path.
 #
-# **Unconditional, because the flag is refused above rather than branched on.**
-# There is no build of this library without brosoundml in it, so there is no `if`
-# here and no compile definition either: nothing in `src/native/` asks whether
-# the sensors are there, which is the whole gain of requiring them. (bro's own
-# sources do read `BRO_WITH_SOUNDML` as a macro, and bro's CMake defines it for
-# bro's own targets; defining it again here would only claim that something in
-# this repository reads it.) PUBLIC because ffmpeg-bro-core is a static library
-# and its consumers need brosoundml's archive at link time.
+# **Unconditional.** There is no build of this library without brosoundml in it,
+# so there is no `if` here and no compile definition either. PUBLIC because
+# ffmpeg-bro-core is a static library and its consumers need brosoundml's
+# archive at link time.
 #
-# The target check stays as a guard: with the flag ON, bro adds the target from
-# a ../brosoundml working tree or from its main, so its absence means bro's
-# feature wiring changed under this file.
+# The target check stays as a guard: bro always adds the target from a
+# `../brosoundml` working tree or from its main, so its absence means bro's
+# third-party wiring changed under this file.
 if(NOT TARGET brosoundml::brosoundml)
     message(FATAL_ERROR
-        "BRO_WITH_SOUNDML is ON but no brosoundml target was created. bro "
-        "adds it from a ../brosoundml working tree or from GitHub; check "
-        "how bro's third_party/CMakeLists.txt gates it.")
+        "No brosoundml target was created. bro adds it from a ../brosoundml "
+        "working tree or from GitHub; check bro's third_party/CMakeLists.txt.")
 endif()
 target_link_libraries(ffmpeg-bro-core PUBLIC brosoundml::brosoundml)
 
@@ -321,16 +193,14 @@ target_link_libraries(ffmpeg-bro-core PUBLIC brosoundml::brosoundml)
 # that file — spoken_words.h says why — and there is no version of it that does
 # not go through this library.
 #
-# Costs nothing to add: `BRO_WITH_LM` is already ON in this build tree — bro's
-# `_bro_require` chain pulls it in behind `BRO_WITH_SOUNDML` (see the block at
-# the top of this file), so the target exists and is already compiled. This is a
-# link line and a name on the include path, exactly as brosoundml above.
+# Costs nothing to add: `brolm` is already built by bro, so the target exists
+# and is already compiled. This is a link line and a name on the include path,
+# exactly as brosoundml above.
 if(NOT TARGET brolm::brolm)
     message(FATAL_ERROR
-        "BRO_WITH_SOUNDML is ON but no brolm target was created. brosoundml's "
-        "Whisper is tokenizer-free and src/native/transcribe.cpp needs "
-        "brolm::whisper::Tokenizer to build a prompt and decode the ids back "
-        "into words.")
+        "No brolm target was created. brosoundml's Whisper is tokenizer-free "
+        "and src/native/transcribe.cpp needs brolm::whisper::Tokenizer to build "
+        "a prompt and decode the ids back into words.")
 endif()
 target_link_libraries(ffmpeg-bro-core PUBLIC brolm::brolm)
 

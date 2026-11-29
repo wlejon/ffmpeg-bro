@@ -108,18 +108,11 @@ microsoft/vcpkg commit bro pins, so your build and CI's link the same libraries
 at the same versions. The first configure builds ffmpeg and its dependencies
 from source and takes a while; every one after it is cached.
 
-This build turns bro's `BRO_WITH_SOUNDML` on, which brings in brotensor, brolm
-and brosoundml through bro's own pins. They are MIT like bro and add no vcpkg
-port. What they buy is the two things this application reads out of a
-soundtrack that libav cannot: the words that were said in it, which is the
-corpus everything in supercut is built on, and the transients a beat-cut snaps
-to.
-
-There is no way out of them: `-DBRO_WITH_SOUNDML=OFF` stops the configure with a
-sentence saying so. Reading a soundtrack is an ordinary part of this application
-rather than an extra, and a build without it would be one whose difference from
-every other build shows up nowhere until somebody presses something. Fix the
-clone rather than the flag.
+bro includes brotensor, brolm and brosoundml unconditionally (adding no vcpkg port
+beyond bro's base manifest). What they buy is the two things this application
+reads out of a soundtrack that libav cannot: the words that were said in it,
+which is the corpus everything in supercut is built on, and the transients a
+beat-cut snaps to.
 
 Three binaries are built: `ffmpeg-bro` (the application), `supercut` (a second,
 single-purpose application over the same engine, see below) and

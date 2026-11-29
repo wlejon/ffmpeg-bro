@@ -9,9 +9,8 @@ name: CI
 # GPL), and it is a bro_dependency() in CMakeLists.txt
 # (cmake/bro_deps.cmake): a ../bro working tree when there is one, which a
 # runner never has, else the head of bro's main, fetched at configure. bro
-# fetches its own dependencies (brotensor, brolm and brosoundml among them,
-# which BRO_WITH_SOUNDML turns on) at the heads of their main branches, so a
-# run here builds the ecosystem as it is now; a cmake/bro_lock.cmake, when one
+# fetches its own dependencies (brotensor, brolm and brosoundml among them)
+# at the heads of their main branches, so a run here builds the ecosystem as it is now; a cmake/bro_lock.cmake, when one
 # is committed, fixes every commit instead. A developer's
 # machine can still differ from a runner: a ../<name> working tree beside
 # ffmpeg-bro wins over the pin.

@@ -284,11 +284,8 @@ bro.ffmpeg.data.reads.forget(id)   // abort it and throw the answer away
 //   sound  a run above an adaptive noise floor. bro's own snapshot calls that
 //          flag `voice`; it is **not** called that here, because an energy gate
 //          decided nothing about a voice.
-// **There is no `available()`.** There was, and it answered whether the binary
-// had been configured `-DBRO_WITH_SOUNDML=OFF`. That configuration is now
-// refused at configure time, so the answer was the constant `true` — a call
-// every consumer had to make and none could learn anything from. The sensors are
-// linked into this binary; nothing has to ask.
+// **There is no `available()`.** The sensors are linked into this binary
+// unconditionally; nothing has to ask.
 
 bro.ffmpeg.marks.reads.start(path | input, {
     onsetRatio, onsetAbs,                          // bro's own key names …

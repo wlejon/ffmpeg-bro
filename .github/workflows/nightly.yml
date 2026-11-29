@@ -233,20 +233,13 @@ jobs:
           elif [ "$RUNNER_OS" = "macOS" ]; then
             GEN_ARGS="-G Ninja -DCMAKE_OSX_ARCHITECTURES=arm64"
           fi
-          # Pure-C++ CUDA backend (Brass MIR -> PTX JIT + dynamic driver loader).
-          GPU_ARGS=""
-          if [ "${{ matrix.gpu }}" = "cuda" ]; then
-            GPU_ARGS="-DBRO_WITH_TENSOR_CUDA=ON"
-          elif [ "${{ matrix.gpu }}" = "metal" ]; then
-            GPU_ARGS="-DBRO_WITH_TENSOR_METAL=ON"
-          fi
           cmake -B build \
             -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            $GEN_ARGS $GPU_ARGS
+            $GEN_ARGS
 
       - name: Save the vcpkg binary cache
         if: always()
@@ -276,7 +269,7 @@ jobs:
       #   * `bro.sense` is the real binding and not the stub. CLAUDE.md's rule:
       #     the real one does NOT set `available`, only the stub does, so `=== false`
       #     is the test and `typeof analyze` is not (the stub has that too).
-      #     This is what catches a build that lost BRO_WITH_SOUNDML.
+      #     This is what catches a build whose soundml binding broke.
       #   * libx264 and libx265 are present. They are what `gpl` and `version3`
       #     in vcpkg.json buy, and a manifest that resolved without them
       #     produces an application that opens files and cannot export.
@@ -355,7 +348,7 @@ jobs:
             if (!bro.ffmpeg || bro.ffmpeg.linked !== true)
                 throw new Error("libav is not linked into this build");
             if (!bro.sense || bro.sense.available === false)
-                throw new Error("bro.sense is absent or is the stub: BRO_WITH_SOUNDML did not survive");
+                throw new Error("bro.sense is absent or is the stub");
             if (!bro.tensor || bro.tensor.available === false)
                 throw new Error("bro.tensor is the stub: no GPU backend compiled into this build, "
                                 + "so transcription would run on the CPU at days per recording");

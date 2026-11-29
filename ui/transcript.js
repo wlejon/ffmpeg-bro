@@ -263,13 +263,12 @@ export function tickTranscripts() {
 /// honest signal for *will this be slow*", and `bro.stt` and this binding pick
 /// by the same precedence, so what it reports is what a read will land on.
 ///
-/// **Why it is on the screen at all.** The difference between the two answers is
-/// 4.0x realtime and about 0.05x — ninety minutes against several days for a
-/// six-hour VOD — and it is decided by *the build* (`BRO_WITH_TENSOR_CUDA`, off
-/// by default) rather than by anything the user set. Somebody with two binaries
-/// on one machine has no other way to tell which one they launched, and the
-/// symptom of the wrong one is a progress line that does not visibly move. That
-/// is not a state this application should leave anybody to work out.
+/// **Why it is on the screen at all.** The difference between GPU and CPU is
+/// roughly 4.0x realtime against ~0.05x — ninety minutes against several days
+/// for a six-hour VOD — and depends on whether a GPU driver is available on the
+/// machine. Without this readout, the symptom of CPU fallback is a progress
+/// line that does not visibly move. That is not a state this application
+/// should leave anybody to work out.
 ///
 /// Read once. bro's properties are lazy getters over a driver probe, and this is
 /// asked from a row that redraws on the frame loop.
