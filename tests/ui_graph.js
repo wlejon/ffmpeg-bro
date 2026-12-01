@@ -3210,7 +3210,7 @@ if (!media) {
 
     overlay.clear();
     pump(300);
-    same(clip.video.src, clip.src,
+    same(clip.video.getAttribute('src'), clip.src,
          'taking the filters off puts the element back on the input, exactly');
     ok(!badged(), 'and there is nothing left to badge');
 

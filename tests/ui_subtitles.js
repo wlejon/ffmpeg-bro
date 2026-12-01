@@ -580,7 +580,7 @@ click(burns[0]);
 pump(400);
 ok(!A.graph.overlay.inserts().some((r) => r.filter === 'subtitles'),
    'and pressing it again takes the node off');
-same(vclip.video.src, vclip.src,
+same(vclip.video.getAttribute('src'), vclip.src,
      'putting the element back on the plain input, exactly');
 
 // A track *inside* a file, which is the common case and the one that needs a
