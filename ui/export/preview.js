@@ -377,8 +377,9 @@ const candVideo = () => node.cand;
 function attachPreviewVideos() {
     const ref = refVideo(), cand = candVideo();
     if (!ref || !cand) return;
-    if (ref.src !== preview.refPath) ref.src = preview.refPath;
-    if (cand.src !== preview.candPath) cand.src = preview.candPath;
+    // Compared by attribute: `.src` is the path resolved to a URL.
+    if (ref.getAttribute('src') !== preview.refPath) ref.src = preview.refPath;
+    if (cand.getAttribute('src') !== preview.candPath) cand.src = preview.candPath;
     ref.loop = true;
     cand.loop = true;
     fitPreviewVideos();

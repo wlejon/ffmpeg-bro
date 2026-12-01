@@ -535,7 +535,9 @@ function apply() {
     const src = bro.ffmpeg.output.define(ID, spec);
     const v = element();
     showing = spec.start;
-    if (v.src !== src || again) {
+    // The attribute, not `v.src`: the property is the URL the path resolves
+    // to (bro://app/@out/...), never equal to the path itself.
+    if (v.getAttribute('src') !== src || again) {
         try { v.pause(); } catch (e) {}
         // **The same string is still a new source when `restart` says so.** A
         // token carries the range, so re-asking for the range the element already
@@ -543,7 +545,7 @@ function apply() {
         // element sits wherever it played on to. The `define` above bumped the
         // definition and `attachOutput` keys a run by it, so clearing the src
         // first is all that is needed to make the element open the new run.
-        if (v.src === src) { try { v.src = ''; } catch (e) {} }
+        if (v.getAttribute('src') === src) { try { v.src = ''; } catch (e) {} }
         v.src = src;
         // Apply transport audio settings. Said on every re-point rather than once,
         // because an element handed a new src is a fresh one in every respect.

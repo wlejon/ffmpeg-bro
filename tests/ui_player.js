@@ -1822,8 +1822,8 @@ console.log('\na generator on the timeline');
     // The picture, through the real backend: `-f lavfi -i testsrc` is an `-i`
     // like any other, so this is the same decoder and the same renderer every
     // other clip uses. Not a preview path.
-    ok(!!gen.video && /^\/@input\//.test(gen.video.src),
-       `its <video> plays the input registered for it (${gen.video.src})`);
+    ok(!!gen.video && /^\/@input\//.test(gen.video.getAttribute('src')),
+       `its <video> plays the input registered for it (${gen.video.getAttribute('src')})`);
     A.setPlayhead(1);
     pump(400);
     const place = A.viewer.placement(gen, 1920, 1080);

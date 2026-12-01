@@ -888,8 +888,8 @@ console.log('\na generator clip, round-tripped');
     // A view over the generator's own `-f lavfi -i`, because there is a filter on
     // the clip — which is the same token a clip of a file gets for the same
     // reason. Without the insert it would be the plain `/@input/` one.
-    ok(!!back.video && /^\/@fx\//.test(back.video.src),
-       `with an element playing it again, through the filter on it (${back.video.src})`);
+    ok(!!back.video && /^\/@fx\//.test(back.video.getAttribute('src')),
+       `with an element playing it again, through the filter on it (${back.video.getAttribute('src')})`);
     const anchored = A.graph.overlay.inserts();
     ok(anchored.length === 1 && anchored[0].anchor === `clip:${wantId}/after-scale`,
        'and the filter pinned to it is still pinned to it');

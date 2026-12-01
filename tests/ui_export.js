@@ -3226,7 +3226,7 @@ console.log('\na filter inserted on the graph');
     // clip wears when playback *cannot* show its filters, so its absence here
     // is the assertion: an unmarked picture that was not filtered would read as
     // the filter not working.
-    ok((A.project.clips[0].video.src || '').indexOf('/@fx/') === 0,
+    ok((A.project.clips[0].video.getAttribute('src') || '').indexOf('/@fx/') === 0,
        'and the viewer plays the filter rather than the file');
     ok(qq('#viewer .clipframe.filtered').length === 0,
        'so nothing is badged as unshowable');

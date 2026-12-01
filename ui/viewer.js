@@ -352,7 +352,8 @@ export function refreshSources(rebuild) {
     for (const c of project.clips) {
         if (!c.video) continue;
         const want = wantedSrc(c);
-        if (c.video.src === want && !again.has(c.id)) continue;
+        // The attribute: `c.video.src` is the resolved URL, never `want`.
+        if (c.video.getAttribute('src') === want && !again.has(c.id)) continue;
         try {
             c.video.pause();
             c.video.src = want;

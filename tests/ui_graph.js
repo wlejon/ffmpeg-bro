@@ -3138,14 +3138,14 @@ if (!media) {
     const badged = () => classOf().indexOf('filtered') >= 0;
 
     ok(!!clip.video, 'the clip has an element');
-    ok(clip.video.src.indexOf('/@fx/') !== 0,
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') !== 0,
        'a clip with no filters plays its input, plainly');
     ok(!badged(), 'and wears no fx badge');
 
     // The ordinary case: a filter that changes pixels and not shape.
     overlay.insert(anchor, 'negate');
     pump(300);
-    ok(clip.video.src.indexOf('/@fx/') === 0,
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') === 0,
        'a filter on a clip points its element at a filtered view of its input');
     ok(!badged(),
        'and the fx badge goes, because the picture on the screen now has the filter in it');
@@ -3162,7 +3162,7 @@ if (!media) {
     // order the graph runs them, which is the order they were spliced in.
     overlay.insert(anchor, 'hflip');
     pump(300);
-    ok(clip.video.src.indexOf('/@fx/') === 0, 'a second filter is still one chain');
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') === 0, 'a second filter is still one chain');
 
     // **What is actually being played**, which no picture on this screen shows.
     // A chain that ran the right filter over the wrong pixel format, or at the
@@ -3230,7 +3230,7 @@ if (!media) {
     overlay.insert(`clip:${clip.id}/after-decode`, 'crop',
                    { pos: ['iw/2', 'ih', '0', '0'] });
     pump(400);
-    ok(clip.video.src.indexOf('/@fx/') === 0,
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') === 0,
        'a filter that resizes the picture on the way in is played');
     ok(!badged(), 'and wears no badge, because the picture on the screen has it in it');
     const half = A.graph.playback.sizeFor(clip.id);
@@ -3258,7 +3258,7 @@ if (!media) {
     overlay.clear();
     overlay.insert(anchor, 'crop', { pos: ['iw/2', 'ih', '0', '0'] });
     pump(400);
-    ok(clip.video.src.indexOf('/@fx/') !== 0,
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') !== 0,
        'a filter that resizes the picture after the clip is placed is not played');
     ok(badged(), 'the fx badge comes back for it');
     ok((clip.frame.title || '').indexOf('size') >= 0,
@@ -3270,7 +3270,7 @@ if (!media) {
     overlay.clear();
     overlay.insert(anchor, 'eq', { params: { nosuchoption: '3' } });
     pump(400);
-    ok(clip.video.src.indexOf('/@fx/') !== 0, 'a chain that will not parse is not played');
+    ok(clip.video.getAttribute('src').indexOf('/@fx/') !== 0, 'a chain that will not parse is not played');
     ok(badged() && (clip.frame.title || '').length > 0,
        `and says what libav said: ${clip.frame.title}`);
 

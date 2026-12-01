@@ -564,7 +564,7 @@ ok(onClip && String(onClip.params.filename).indexOf('cues.srt') >= 0,
 same(onClip && onClip.params.si, undefined,
      'and saying nothing about which stream, because a file of cues has one');
 
-ok(vclip.video.src.indexOf('/@fx/') === 0,
+ok(vclip.video.getAttribute('src').indexOf('/@fx/') === 0,
    'and the viewer plays the clip with the burn-in on it');
 const burnView = A.graph.playback.viewFor(vclip.id);
 ok(burnView && burnView.video.indexOf('subtitles=') === 0,
@@ -609,7 +609,7 @@ ok(!!inFile && String(inFile.params.filename).indexOf('ui-subs.mp4') >= 0,
    'the node reads the clip’s own file, which is what subtitles= takes');
 same(inFile && inFile.params.si, undefined,
      'and asks for si=0 by saying nothing — the track is stream 2 and the first of its kind');
-ok(sclip.video.src.indexOf('/@fx/') === 0, 'the viewer plays it');
+ok(sclip.video.getAttribute('src').indexOf('/@fx/') === 0, 'the viewer plays it');
 A.graph.overlay.clear();
 pump(200);
 

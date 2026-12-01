@@ -100,7 +100,7 @@ console.log('\nthe compositor');
 
     const v = out();
     ok(!!v, 'there is one element for the whole picture');
-    ok(v.src.indexOf('/@out/') === 0, `pointed at a render: ${v.src}`);
+    ok(v.getAttribute('src').indexOf('/@out/') === 0, `pointed at a render: ${v.getAttribute('src')}`);
     same(clip.frame.style.display, 'none',
          'and the clip it is a render of is not drawn behind it');
     ok(v.videoWidth > 0, 'it has a picture');
