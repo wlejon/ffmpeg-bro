@@ -1,9 +1,11 @@
 name: Nightly
 
 # Builds all three platforms every night and publishes them to a single rolling
-# "nightly" release, marked Latest. The tag is re-pointed each run, so a
-# downloader always finds one "latest nightly". Nightly is the only channel this
-# repository ships, which is why --latest below is unconditional.
+# "nightly" release, marked Latest and made again at each run's commit, so a
+# downloader always finds one "latest nightly" at fixed links:
+# /releases/latest/download/ffmpeg-bro-<platform>.zip. Nightly is the only
+# channel this repository ships, which is why scripts/ci/publish-nightly.sh
+# claims Latest unconditionally.
 #
 # **Everything is in the download.** libav* is linked into these binaries rather
 # than called as a subprocess, so there is no ffmpeg to install, nothing on a
@@ -256,7 +258,9 @@ jobs:
         shell: bash
         working-directory: ffmpeg-bro
         run: |
-          VERSION="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
+          # The commit's date, not the clock's: every job of the run names its
+          # zip alike even when the jobs finish on either side of midnight UTC.
+          VERSION="nightly-$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d)-$(git rev-parse --short HEAD)"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           scripts/package-release.sh --version "$VERSION" --build-dir build --config Release
 
@@ -492,34 +496,20 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      # Re-point the single "nightly" tag and release at this run's commit and
-      # replace its assets. Deleting first, with --cleanup-tag, is the reliable
-      # way to move the tag.
-      #
-      # --latest is explicit and load-bearing: nightly is the only release this
-      # repository publishes, so it must be what GitHub serves at
-      # /releases/latest and shows at the top of the releases page. Without it,
-      # GitHub falls back to "most recent non-prerelease" and picks whatever
-      # else happens to exist.
+      # The release is made again at this run's commit, its zips under fixed
+      # names (ffmpeg-bro-linux-x64.zip ...); scripts/ci/publish-nightly.sh
+      # (kept identical to bro's by bro's scripts/sync-deps.sh) says why.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
-          NOTES="Automated nightly build from \`${GITHUB_SHA::7}\` on $(date -u +%Y-%m-%d).
+          NIGHTLY_NOTES: |-
+            Unzip and run. ffmpeg is linked into these binaries rather than called as a subprocess, so there is nothing else to install and nothing on your PATH is used: 350+ demuxers, 180+ muxers, 500+ filters, x264 and x265, all in the one download.
 
-          Unzip and run. ffmpeg is linked into these binaries rather than called as a subprocess, so there is nothing else to install and nothing on your PATH is used: 350+ demuxers, 180+ muxers, 500+ filters, x264 and x265, all in the one download.
+            Two applications, one build. `ffmpeg-bro` is the workbench over ffmpeg's whole model, from capture through the filter graph to the muxer. `supercut` is the second one: search hours of transcribed recordings for what somebody said, hear it, and cut it together. They share the render and the document format, so a `.fbro` written in either opens in the other. `ffmpeg-bro-headless` is the same engine driven by a script.
 
-          Two applications, one build. \`ffmpeg-bro\` is the workbench over ffmpeg's whole model, from capture through the filter graph to the muxer. \`supercut\` is the second one: search hours of transcribed recordings for what somebody said, hear it, and cut it together. They share the render and the document format, so a \`.fbro\` written in either opens in the other. \`ffmpeg-bro-headless\` is the same engine driven by a script.
+            Transcription runs on the GPU: CUDA on Windows and Linux, Metal on macOS. There is one download per platform and it runs with or without a card, falling back on its own. On an RTX 4090 a six-hour recording is about five minutes, and on a CPU it is far slower, so a card is what makes that feature worth using. The Parakeet weights are not in the zip and are fetched separately: with none on this machine supercut offers no Transcribe, and its `Model…` button points at a checkpoint wherever you put one. A `models/parakeet` folder beside the binaries is where it looks first.
 
-          Transcription runs on the GPU: CUDA on Windows and Linux, Metal on macOS. There is one download per platform and it runs with or without a card, falling back on its own. On an RTX 4090 a six-hour recording is about five minutes, and on a CPU it is far slower, so a card is what makes that feature worth using. The Parakeet weights are not in the zip and are fetched separately: with none on this machine supercut offers no Transcribe, and its \`Model…\` button points at a checkpoint wherever you put one. A \`models/parakeet\` folder beside the binaries is where it looks first.
+            The Windows binaries are code-signed. The Linux and macOS ones are not, so macOS will quarantine them until you run `xattr -dr com.apple.quarantine` on the folder; the README.txt in each zip says so too.
 
-          The Windows binaries are code-signed. The Linux and macOS ones are not, so macOS will quarantine them until you run \`xattr -dr com.apple.quarantine\` on the folder; the README.txt in each zip says so too.
-
-          Pre-alpha. \`docs/manual/not-yet.md\` in the zip is the honest list of what does not work yet."
-          gh release create nightly \
-            --target "$GITHUB_SHA" \
-            --title "Nightly ($(date -u +%Y-%m-%d))" \
-            --notes "$NOTES" \
-            --latest \
-            artifacts/*.zip
+            Pre-alpha. `docs/manual/not-yet.md` in the zip is the honest list of what does not work yet.
+        run: scripts/ci/publish-nightly.sh artifacts
