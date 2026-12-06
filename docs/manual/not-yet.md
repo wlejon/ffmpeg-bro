@@ -69,7 +69,7 @@ about it instead.
     same thread that draws the window. In practice this is quick, because it
     only happens right after a successful probe — but a camera that answers a
     probe and then stops responding can still freeze the window briefly.
-- **A bitmap subtitle drawn as the picture it is, over the monitor.** `Cues`
+- **A bitmap subtitle drawn as the picture it is, over the monitor.** `Subtitles`
   (`T`) draws a soft track's *text* over the picture — see [a soft track on
   the monitor](subtitles.md#a-soft-track-on-the-monitor-as-the-cues-it-is) —
   but `dvdsub` and `hdmv_pgs_subtitle` cues are pictures of characters, not

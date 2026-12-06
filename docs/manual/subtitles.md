@@ -199,7 +199,7 @@ all muxers this build links, and the picker shows them among the others.
 
 ## A soft track on the monitor, as the cues it is
 
-**`Cues` on the program monitor (`T`) draws the output's soft subtitle tracks
+**`Subtitles` under the program monitor (`T`) draws the output's soft subtitle tracks
 over the picture — the words, plainly, and never an imitation of how they
 will look.** It is not a decode path and not the burn-in filter: it is this
 application reading the cues it is about to write and putting them on the

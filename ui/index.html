@@ -209,6 +209,15 @@
                         <option value="4">4&times;</option>
                     </select>
                 </div>
+                <!-- What the picture shows. These four change the viewer, not
+                     the timeline, so they live under the picture; on the
+                     timeline's bar they read as edits to it. -->
+                <div class="group" id="view-tools">
+                    <button id="btn-crop" class="text" title="Crop the selected clip by dragging its edges in the picture (C)">Crop</button>
+                    <button id="btn-grid" class="text" title="Lay every clip out side by side as a grid, instead of stacked (G)">Grid</button>
+                    <button id="btn-output" class="text" title="Show the rendered result, filters and all, instead of the clips (O)">Render</button>
+                    <button id="btn-cues" class="text" title="Show the text of the soft subtitle tracks over the picture (T)">Subtitles</button>
+                </div>
             </div>
 
             <div class="zone center">
@@ -270,29 +279,26 @@
                     <button id="btn-zoom-in" class="icon" data-icon="zoomIn" title="Zoom in (+)"></button>
                     <button id="btn-zoom-fit" class="text" title="Fit the whole timeline (0)">Fit</button>
                 </div>
-                <span id="tl-zoom" class="mono dim"></span>
-                <!-- What a drag on a clip means. Every one of these four edits
-                     already worked and every one of them was reachable only by
-                     holding Alt, which is not an affordance: nothing on the
-                     screen said they existed. The bar is the affordance, and
-                     Alt still inverts whichever of them is showing — see the
-                     block above `MODES` in ui/timeline.js. -->
-                <div class="group" id="tl-modes">
-                    <button class="text on" data-edit-mode="select" title="Move and trim (V)">Select</button>
-                    <button class="text" data-edit-mode="ripple" title="Trim, and the neighbours close up (B)">Ripple</button>
-                    <button class="text" data-edit-mode="slip" title="Slide the footage inside the clip (Y)">Slip</button>
-                    <button class="text" data-edit-mode="rate" title="Drag an edge to change the speed (X)">Rate</button>
+                <span id="tl-zoom" class="dim"></span>
+                <!-- What a drag on a clip means — one choice of four, so it is
+                     drawn as one segmented control with a caption, not as four
+                     more buttons beside the ones that do something when
+                     pressed. Every one of these edits used to be reachable
+                     only by holding Alt; the bar is the affordance, and Alt
+                     still inverts whichever of them is showing — see the block
+                     above `MODES` in ui/timeline.js. -->
+                <span class="tl-caption dim" title="What dragging a clip or its edge does">Drag:</span>
+                <div class="seg" id="tl-modes">
+                    <button class="text on" data-edit-mode="select" title="Drag a clip to move it, or an edge to trim it (V)">Move</button>
+                    <button class="text" data-edit-mode="ripple" title="Drag an edge to trim it, and the clips after it close up (B)">Ripple</button>
+                    <button class="text" data-edit-mode="slip" title="Drag a clip to change which part of its footage plays, without moving it (Y)">Slip</button>
+                    <button class="text" data-edit-mode="rate" title="Drag an edge to speed the clip up or slow it down (X)">Speed</button>
                 </div>
-                <div class="group">
-                    <button id="btn-split" class="text" title="Split at the playhead (S)">Split</button>
-                    <button id="btn-crop" class="text" title="Crop (C)">Crop</button>
-                    <button id="btn-grid" class="text" title="Lay every clip out as a grid (G)">Grid</button>
-                    <button id="btn-output" class="text" title="Show the render itself instead of the clips (O)">Output</button>
-                    <button id="btn-cues" class="text" title="Cues (T)">Cues</button>
-                    <button id="btn-export" class="text" title="Encode (E)">Encode…</button>
-                </div>
-                <button id="btn-add-gen" class="text">+ Add generator…</button>
+                <button id="btn-split" class="text" title="Split the selected clip (or every clip) at the playhead (S)">Split</button>
+                <button id="btn-add-gen" class="text" title="Add a clip made by a filter: a solid colour, a test pattern, a gradient…">+ Generated clip…</button>
                 <span class="spacer"></span>
+                <!-- The next step, at the end of the row the edit is made on. -->
+                <button id="btn-export" class="text" title="Go to Encode: choose the format and write the file (E)">Encode →</button>
             </div>
             <div id="ruler-row">
                 <div class="track-head"></div>

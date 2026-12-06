@@ -763,7 +763,19 @@ input[type=range] { width: 130px; }
 #tl-bar > * + * { margin-left: 10px; }
 #tl-bar > .track-head + * { margin-left: 0; }
 .tl-hint { font-size: 10px; }
-#tl-zoom { font-size: 10px; }
+/* Wide enough for "Showing 1:23:45 – 1:24:10", so the bar does not shuffle as
+   the window moves. */
+#tl-zoom { font-size: 11px; min-width: 150px; white-space: nowrap; }
+.tl-caption { font-size: 11px; }
+#tl-bar > .tl-caption + .seg { margin-left: 6px; }
+#tl-modes > button { flex: 0 0 auto; }
+#view-tools { flex-shrink: 0; }
+/* A narrow window keeps the transport centred by giving up the rate's caption
+   (the select still says 1× and its tooltip says what it is) and some padding. */
+@media (max-width: 1100px) {
+    #buttonrow label[for="rate"] { display: none; }
+    #view-tools > button { padding-left: 6px; padding-right: 6px; }
+}
 #gen-pick { height: 22px; font-size: 11px; max-width: 132px; }
 .gen-popover {
     position: absolute;

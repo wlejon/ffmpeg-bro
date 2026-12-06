@@ -81,24 +81,31 @@ the head, so the pictures under the part you kept do not slide sideways, and a
 trim stops at its neighbours rather than growing over them. The two grips
 appear on the selected clip.
 
-**The four buttons over the tracks say what a drag does** — Select, Ripple,
-Slip, Rate — and the pointer changes shape over a clip to say which of them this
-press would be, before you press it. `V` `B` `Y` `X` are the same four.
+**The four-way switch over the tracks, after "Drag:", says what a drag does** —
+Move, Ripple, Slip, Speed — and the pointer changes shape over a clip to say
+which of them this press would be, before you press it. `V` `B` `Y` `X` are the
+same four.
 
 | | |
 |---|---|
-| **Select** | drag the body to move it, drag an end to trim |
+| **Move** | drag the body to move it, drag an end to trim |
 | **Ripple** | drag an end and everything after closes up behind it |
 | **Slip** | drag the body and the footage slides inside a clip that does not move |
-| **Rate** | drag an end and the *speed* changes so the same footage fills the new length |
+| **Speed** | drag an end and the *speed* changes so the same footage fills the new length |
 
-Rate is the one that is not a trim: nothing is thrown away, the shot just takes
+The rest of the bar is the view (zoom out, in, `Fit`, and what part of the
+timeline is showing), `Split` at the playhead, `+ Generated clip…` and, at the
+far end, `Encode →`, the next step. What changes the *picture* rather than the
+timeline — `Crop`, `Grid`, `Render`, `Subtitles` — is on the row under the
+picture.
+
+Speed is the one that is not a trim: nothing is thrown away, the shot just takes
 longer or less long. When the speed it would need is past what the model holds
 (`0.05×` to `20×`) the edge stops short of the pointer rather than the rate being
 clamped quietly behind an edge that kept going.
 
 **Hold `Alt`** and each target becomes the other reading of itself — whichever
-mode the bar is showing. In **Select** that is the edit about the *cut* rather
+mode the bar is showing. In **Move** that is the edit about the *cut* rather
 than about the clip:
 
 | | | |

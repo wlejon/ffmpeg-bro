@@ -820,9 +820,15 @@ export function drawScrollbar() {
     scrollThumb.style.display = f >= 0.999 ? 'none' : 'block';
     const zoomLabel = ctxRef.zoomLabel();
     if (zoomLabel) {
+        // What is on screen, in the clock the ruler counts in. It read
+        // "2.0×  00:00:03–00:00:34", a factor nobody had asked about in front
+        // of the answer; the factor is the tooltip.
         const z = tot / view.span;
-        zoomLabel.textContent = (z < 10 ? z.toFixed(1) : Math.round(z)) + '×' +
-                                `  ${clock(view.start)}–${clock(view.start + view.span)}`;
+        const short = (s) => clock(s).replace(/^00:/, '');
+        zoomLabel.textContent = z < 1.01 ? 'Whole timeline'
+            : `Showing ${short(view.start)} – ${short(view.start + view.span)}`;
+        zoomLabel.title = `Zoomed ${z < 10 ? z.toFixed(1) : Math.round(z)}×: the part of the ` +
+                          'timeline the lanes show. Fit (0) shows all of it.';
     }
 }
 

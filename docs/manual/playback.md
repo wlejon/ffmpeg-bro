@@ -55,7 +55,7 @@ This is the same machinery `O` uses below, not a mode of its own.
 
 ## The output, instead of the clips
 
-`O`, or **Output** on the timeline bar, puts the actual render on the program
+`O`, or **Render** under the picture, puts the actual render on the program
 monitor instead of the clips. Nothing is encoded and no file is written — what
 you see is what a render of the current edit would actually produce.
 
@@ -96,7 +96,7 @@ own words, rather than showing black.
 
 ## The cues, over whichever picture it is
 
-`T`, or **Cues** on the same bar, draws the output's [soft subtitle
+`T`, or **Subtitles** beside it, draws the output's [soft subtitle
 tracks](subtitles.md#a-soft-track-on-the-monitor-as-the-cues-it-is) over
 whichever picture is showing, clips or the render alike. It draws the cue text
 only, unstyled, and says so on screen — a soft track is styled by whatever

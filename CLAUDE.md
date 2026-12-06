@@ -338,7 +338,7 @@ counters are told what a document has already handed out.
 
 `ui/softcues.js` is the *reader* of the output's soft subtitle rows (`copy:` and
 `decode:`), drawing them over the program monitor
-(`Cues`, `T`), and the one thing it must never grow is a **style**: a soft track
+(`Subtitles`, `T`), and the one thing it must never grow is a **style**: a soft track
 is styled by whatever player opens the file, so it draws `text`, says on the
 canvas that this is what the cues say and not how they will look, and switches
 off the way the thing it previews does. It computes no rectangle — the layer is a
