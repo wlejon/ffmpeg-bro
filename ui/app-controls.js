@@ -568,6 +568,13 @@ export function setCropMode(on) {
     if (btn) btn.classList.toggle('on', on);
     updateCropUI();
     if (project.selected) showTransform(project.selected);
+    // The Transform and Crop rows are below the clip's track, opacity, speed
+    // and sound, out of sight in a short panel; turning the handles on is
+    // asking about the picture, so they are brought into view.
+    if (on) {
+        const rows = document.querySelector('#transform [data-crop]');
+        if (rows) rows.scrollIntoView({ block: 'nearest' });
+    }
     ctx.flash(on ? 'Crop handles on' : 'Crop handles off');
 }
 
