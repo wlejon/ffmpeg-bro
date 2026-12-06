@@ -2702,6 +2702,8 @@ if (!media) {
            `a window four seconds in is put four seconds along: ${shifted.pos[0]}`);
         ok(/\+4\/TB/.test(d.graph.byAnchor('base/setpts').pos[0]),
            'and the canvas it is composited against goes with it');
+        same(String((d.graph.byAnchor('base/settb') || {}).pos), 'AVTB',
+             'on a clock fine enough that a part-frame offset is not rounded off the clips');
         // Without one — which is what a spec written by hand has — nothing
         // moves, so an export is exactly what it was.
         const plain = derive(A.exporter.previewSpec({ start: 4, end: 6, origin: 4 }), null,

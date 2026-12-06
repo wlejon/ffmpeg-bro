@@ -388,6 +388,11 @@ export function derive(spec, sources, opts = {}) {
     const base = shown.length ? g.run([], [
         { filter: 'color', anchor: 'base',
           params: { c: 'black', s: `${W}x${H}`, r: n(fps, 6), d: n(length, 6) } },
+        // `settb` first: `color` counts in 1/fps, so an offset that is not a
+        // whole number of frames (4.5 s at 25 fps) rounds to a frame either
+        // side, the canvas lands half a frame from the clips, and overlay hands
+        // over the canvas alone — a black node card, a black still.
+        ...(off ? [{ filter: 'settb', anchor: 'base/settb', posNames: ['expr'], pos: ['AVTB'] }] : []),
         ...(off ? [{ filter: 'setpts', anchor: 'base/setpts', posNames: ['expr'],
                      pos: [`PTS-STARTPTS+${n(off, 6)}/TB`] }] : []),
     ], 'base') : null;

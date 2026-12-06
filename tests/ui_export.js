@@ -4679,6 +4679,21 @@ console.log('\nkeep trying if it drops');
     same(JSON.stringify([S.container, S.path, S.streams, S.rangeIn, S.rangeOut, S.extraFormat]), before,
          'without touching what Write is set to');
     ok(A.exporter.lastStatus() === statusBefore, 'nor the last word of the export');
+
+    // **With a range that starts between frames** the graph's clock is shifted
+    // by a part of a frame, and the canvas used to round to a frame either side
+    // of the clips — overlay handed over the black canvas alone. A black PNG of
+    // this size is a few KB; the picture is several times that.
+    const keepIn = S.rangeIn, keepOut = S.rangeOut;
+    S.rangeIn = 2.33; S.rangeOut = 0;
+    const out2 = `${bro.appDir}/../out/ui-export-menu-still-offgrid.png`;
+    same(A.exporter.saveStill(out2, 4.5), '', 'a still inside a range that starts off the frame grid');
+    waitFor('the second still', () => !A.exporter.currentJob || !bro.ffmpeg.render.poll().running, 60000);
+    pump(10);
+    S.rangeIn = keepIn; S.rangeOut = keepOut;
+    const size = (f) => require('fs').statSync(f).size;
+    ok(size(out2) > size(out) * 0.5,
+       `is the picture, not the canvas (${size(out2)} B against ${size(out)} B)`);
 }
 
 console.log(`\n${checks} checks passed`);

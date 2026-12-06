@@ -648,6 +648,8 @@ export function saveStill(path, t) {
     let spec = null;
     try {
         const step = 1 / Math.max(1, outputFps());
+        // The viewer's clock: the graph runs from where the export range starts.
+        const clock = range().start;
         settings.rangeIn = 0; settings.rangeOut = 0;
         const total = range().end;
         // On the frame grid: the frame showing at 4.5 s of a 25 fps render is
@@ -662,11 +664,13 @@ export function saveStill(path, t) {
         settings.streams = [{ id: 1, kind: 'video', source: 'composite' }];
         settings.audio = false;
         settings.videoCodec = bro.ffmpeg.guessCodec('image2', settings.path) || 'png';
-        // The frame as a window on the timeline's clock, not a range of its
-        // own: a range starts the graph's clock at its start, so the still of
-        // 4.5 s rendered with t = 0 and a burned-in subtitle cue timed at 4 s
-        // was not in it. `origin: 0` is the clock the viewer shows.
-        spec = buildSpec({ start: at, end: Math.min(total, at + step), origin: 0 });
+        // The frame as a window on the clock the viewer shows, not a range of
+        // its own: a range starts the graph's clock at its start, so the still
+        // of 4.5 s rendered with t = 0 and a burned-in subtitle cue timed at
+        // 4 s was not in it. That clock begins where the export range does,
+        // and a frame before the range has only the timeline's.
+        spec = buildSpec({ start: at, end: Math.min(total, at + step),
+                           origin: at >= clock ? clock : 0 });
     } finally {
         for (const k of keys) settings[k] = kept[k];
     }
