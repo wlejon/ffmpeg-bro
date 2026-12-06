@@ -8,6 +8,7 @@ extern "C" {
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace ffmpegbro {
 
@@ -150,14 +151,30 @@ void SourceVideo::seekTo(double t) {
     // With `-stream_loop` the clock this reader answers on is continuous
     // across the passes and the file's is not, so the loop is asked which pass
     // the target is in and the demuxer is only ever given a moment inside one.
+    const double want = t;
     loop_.seekTo(t, &t);
-    const int64_t target = static_cast<int64_t>(
-        std::llround(std::max(0.0, t + startOffset_) / av_q2d(timeBase_)));
-    av_seek_frame(fmt_, stream_, target, AVSEEK_FLAG_BACKWARD);
-    avcodec_flush_buffers(dec_);
-    haveCur_ = havePending_ = haveRgba_ = false;
-    drained_ = eof_ = false;
-    started_ = true;
+    // **A seek is checked by the first picture it decodes.** A file with an
+    // index lands on the keyframe at or before the time. One without — MPEG-TS,
+    // which is what OBS and every broadcast capture write — lands on the packet
+    // before the time, the decoder drops everything up to the next keyframe,
+    // and a clip 26 s into a TS started at 28 s: two seconds of the wrong
+    // picture, at the right length. So when the first picture is later than
+    // asked for, the seek goes again from further back, until it lands before
+    // the time or reaches the start of the file. The picture it decoded stays
+    // pending, which is where `advanceTo` and `nextRaw` look first.
+    static constexpr double kLead[] = {0.0, 2.0, 5.0, 10.0, 30.0};
+    for (double lead : kLead) {
+        const double at = std::max(0.0, t - lead);
+        const int64_t target = static_cast<int64_t>(
+            std::llround(std::max(0.0, at + startOffset_) / av_q2d(timeBase_)));
+        av_seek_frame(fmt_, stream_, target, AVSEEK_FLAG_BACKWARD);
+        avcodec_flush_buffers(dec_);
+        haveCur_ = havePending_ = haveRgba_ = false;
+        drained_ = eof_ = false;
+        started_ = true;
+        if (at <= 0.0 || lead == kLead[std::size(kLead) - 1]) break;
+        if (!decodeOne() || pendingPts_ <= want + 1e-3) break;
+    }
 }
 
 bool SourceVideo::advanceTo(double t) {

@@ -36,6 +36,7 @@
 // Usage: ffmpeg-bro-exporttest <media-file> [<second-file>]
 
 #include "export_copy.h"
+#include "export_source.h"
 #include "export_writer.h"
 #include "fetch_queue.h"
 #include "ffmpeg_backend.h"
@@ -3533,6 +3534,26 @@ int main(int argc, char* argv[]) {
             std::string cerr;
             const bool gotCues = cueTimesOf(scanned, -1, 0, 0, 0, 1, &cues, &cerr);
             check(!gotCues, "a track with no subtitles in it is still refused by name");
+
+            // **A seek into a file with no index starts on a picture at or
+            // before the time.** mpegts seeks to the packet before the time and
+            // not to a keyframe, and the decoder drops everything up to the next
+            // one: a clip 26 s into a TS rendered from 28 s. Keyframes here are
+            // two seconds apart, so the middle of a GOP is a second past one.
+            SourceVideo sv;
+            std::string verr;
+            if (sv.open(scanned, &verr)) {
+                const double mid = whole.times.size() >= 3
+                    ? whole.times[2] + 1.0 : 1.0;
+                sv.seekTo(mid);
+                const AVFrame* f = sv.nextRaw();
+                const double at = f ? f->pts * av_q2d(sv.timeBase()) : -1.0;
+                checkf(f && at <= mid + 1e-3,
+                       "a seek into a TS starts at or before the time (%.3f for %.3f)",
+                       at, mid);
+            } else {
+                checkf(false, "the TS opens for a seek (%s)", verr.c_str());
+            }
         }
 
         // A rewrap: the same packets, a different container. This is the whole
