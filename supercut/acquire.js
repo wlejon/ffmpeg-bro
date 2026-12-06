@@ -189,10 +189,31 @@ export function note() {
 /// Show what is already known about a channel. Synchronous, and touches no
 /// network — which is what makes the tab full on the frame the window opens and
 /// what a suite drives. `lookUp` is the one call that asks Twitch anything.
+const CHANNEL_KEY = 'sc.channel';
+
+/// The channel or folder to open on: the one shown last, while it is still here,
+/// else the first folder adopted. **A folder is not in the corpus manifest until
+/// something in it has been transcribed**, so a window that opened on the
+/// manifest alone forgot a folder adopted a minute earlier and said `no corpus
+/// yet` over two recordings it had just measured.
+export function remembered() {
+    let saved = '';
+    try { saved = localStorage.getItem(CHANNEL_KEY) || ''; } catch (e) { saved = ''; }
+    if (saved && (local.isLocal(saved) || loadChannel(saved))) return saved;
+    const folders = local.localChannels();
+    return folders.length ? folders[0].channel : '';
+}
+
+function remember(name) {
+    if (!name) return;
+    try { localStorage.setItem(CHANNEL_KEY, name); } catch (e) { /* no store */ }
+}
+
 export function open(name) {
     const next = String(name || '').trim().toLowerCase().replace(/^@/, '');
     if (next !== login) said = '';
     login = next;
+    remember(login);
     // A folder adopted in an earlier session whose probes never finished — the
     // window was closed while they ran — picks them up again on the frame it is
     // opened, because a recording with no length is one nothing offers to
@@ -233,6 +254,7 @@ export async function lookUp(name) {
     }
     looking = '';
     login = next;
+    remember(login);
     // The corpus may already hold this channel — a look-up of the one being
     // searched must leave the Words tab searching it rather than pointing the
     // finder somewhere nobody asked for.
@@ -295,6 +317,7 @@ function take(run) {
     catch (e) { said = String((e && e.message) || e); needRows = true; return said; }
 
     login = got.channel;
+    remember(login);
     local.measure(login);
     if (library.available()) library.pick(login);
     scan();

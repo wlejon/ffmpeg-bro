@@ -101,8 +101,13 @@ export function initResults(refs, h) {
 export function start() {
     const had = library.available();
     if (had) library.pick();
+    // What was on screen last time, when it is still here; the manifest's
+    // channel otherwise. The search follows it, so the two tabs are about one
+    // channel from the first frame.
+    const back = acquire.remembered();
+    if (back && had && library.channels().some((c) => c.channel === back)) library.pick(back);
     const here = library.current();
-    acquire.open(here ? here.channel : '');
+    acquire.open(back || (here ? here.channel : ''));
     search();
     draw();
     return had;
