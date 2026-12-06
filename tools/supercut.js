@@ -54,6 +54,7 @@ import { startModel, pollModel, modelNote,
          fetching as fetchingModel } from '../ui/speech-model.js';
 import { writeManifest } from '../corpus/index.js';
 import * as local from '../corpus/local.js';
+import { CORPUS } from '../corpus/files.js';
 import { readSrt, countPhrases, ranked } from './transcript.js';
 import { cutClips } from './clips.js';
 import { build as buildFlipbook } from './flipbook.js';
@@ -444,7 +445,7 @@ function doClips() {
     const hits = hitsFor(phrase);
     assert(hits.length, `"${phrase}" is never said in ${channel}'s transcripts`);
     const slug = String(phrase).replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    const dir = abs(opt('out', `build/corpus/${channel}/clips/${slug}`));
+    const dir = abs(opt('out', `${CORPUS}/${channel}/clips/${slug}`));
     console.log(`"${phrase}" — ${hits.length} instance${hits.length === 1 ? '' : 's'} ` +
                 `across ${new Set(hits.map((h) => h.vodId)).size} recording(s)`);
     const res = cutClips(A, driver, {

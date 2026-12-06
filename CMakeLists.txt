@@ -808,5 +808,6 @@ foreach(t ui-player ui-sources ui-hardware ui-export ui-sequence ui-report ui-me
           actuate-nav actuate-compose-transport actuate-compose-timeline actuate-compose-viewer
           actuate-sources actuate-capture actuate-graph actuate-export actuate-shortcuts)
     set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "BRO_APP_HOME=${UI_APP_HOME}/${t}")
+    # The scratch profile holds the suite's corpus too (`ui/root.js` `CORPUS`).
 endforeach()
 

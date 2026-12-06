@@ -30,7 +30,7 @@
 // make a stale copy the first time a recording was transcribed again.
 
 import { clock } from './format.js';
-import { abs } from './root.js';
+import { abs, CORPUS } from './root.js';
 import { parseSrtFrom, emptyStream, growStream, find, spaced, monologues, bare, gapsOf } from './phrase.js';
 import * as loudness from './loudness.js';
 
@@ -42,7 +42,7 @@ const fs = require('fs');
 /// window happened to be started from: a double-clicked application found no
 /// corpus and said so over a full one, and everything it then transcribed went
 /// into a store this could not read.
-const ROLL = abs('build/corpus/find.json');
+const ROLL = `${CORPUS}/find.json`;
 
 /// How close two hits have to be to count as one moment. The same default
 /// `tools/supercut.js` uses for `--spacing`, and the same rule — see `spaced`.

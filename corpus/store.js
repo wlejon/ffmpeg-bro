@@ -55,7 +55,7 @@
 // throws an `Error` with the same sentence in it.
 
 import { channel as listChannel, pageFor } from './vod.js';
-import { abs, exists, readJson, writeJson } from './files.js';
+import { abs, CORPUS, exists, readJson, writeJson } from './files.js';
 
 const fs = require('fs');
 
@@ -70,7 +70,7 @@ const fs = require('fs');
 /// repository root, which is the same place from either application — the one
 /// thing to check before importing this into a window, and `files.js` says why
 /// it holds.
-const STORE = abs('build/corpus');
+const STORE = CORPUS;
 
 export const dirFor = (login) => `${STORE}/${String(login).toLowerCase()}`;
 export const channelFile = (login) => `${dirFor(login)}/channel.json`;

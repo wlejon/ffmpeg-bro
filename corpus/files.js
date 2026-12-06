@@ -34,8 +34,8 @@ const fs = require('fs');
 /// Imported and then exported rather than passed straight through, because
 /// every read and write below is written against `abs` and a bare re-export
 /// binds no local name.
-import { ROOT, abs } from '../ui/root.js';
-export { ROOT, abs };
+import { ROOT, abs, CORPUS } from '../ui/root.js';
+export { ROOT, abs, CORPUS };
 
 // ── saying how big and how long ────────────────────────────────────────────
 

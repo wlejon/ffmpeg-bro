@@ -31,7 +31,7 @@ import * as library from '/app/../ui/library.js';
 import * as phrase from '/app/../ui/phrase.js';
 // Where this checkout is, which is the one thing the fixture paths below have to
 // agree with the application about — see `dir`.
-import { ROOT, abs } from '/app/../corpus/files.js';
+import { ROOT, abs, CORPUS } from '/app/../corpus/files.js';
 // The two halves of "footage that is already on this disk": what makes a folder
 // into a channel, and where the store then says that channel's recordings are.
 // Reached the same way `library` is, so this drives the modules the window is
@@ -891,7 +891,7 @@ console.log('\nfootage already here');
     const CHAN = 'sc-fixture';
     const rmrf = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); }
                           catch (e) { /* never existed */ } };
-    rmrf(`${ROOT}/build/corpus/${CHAN}`);
+    rmrf(`${CORPUS}/${CHAN}`);
 
     const got = local.adopt([media], CHAN);
     ok(got.added.length === 1, `the file was adopted (${got.added.length})`);
@@ -941,7 +941,7 @@ console.log('\nfootage already here');
     ok(!!row && row.local, 'its row says so');
     ok(row.state === 'pulled' || row.state === 'silent',
        `and the recording is here rather than something to fetch (${row && row.state})`);
-    ok(row.vod.media && row.vod.media.toLowerCase().indexOf('build/corpus/') < 0,
+    ok(row.vod.media && row.vod.media.toLowerCase().indexOf(`${CORPUS.toLowerCase()}/`) < 0,
        'with the row pointing at the original file and not into the store');
 
     // A file measured while its channel is on screen is drawn when its probe
@@ -973,7 +973,7 @@ console.log('\nfootage already here');
         ok(drawn, 'its probe landing draws it, measured, with nothing pressed');
     }
 
-    rmrf(`${ROOT}/build/corpus/${CHAN}`);
+    rmrf(`${CORPUS}/${CHAN}`);
     try { fs.unlinkSync(junk); } catch (e) { /* fine */ }
 }
 
@@ -1074,7 +1074,7 @@ console.log('\nwhere the corpus is');
 {
     library.useCorpus('');       // back to the well-known one
     library.reload();
-    const there = fs.existsSync(`${ROOT}/build/corpus/find.json`);
+    const there = fs.existsSync(`${CORPUS}/find.json`);
     ok(library.available() === there,
        `the default corpus is the one beside the application (${there ? 'one here' : 'none here'})`);
 

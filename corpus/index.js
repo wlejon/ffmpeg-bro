@@ -32,11 +32,11 @@
 
 import { transcribed, dirFor } from './store.js';
 import { readSrt } from './srt.js';
-import { abs, readJson, writeJson } from './files.js';
+import { abs, CORPUS, readJson, writeJson } from './files.js';
 
 /// The path of the roll-up: one well-known file, so a corpus that has never been
 /// indexed is simply an absent file and every view is absent with it.
-export const ROLL = abs('build/corpus/find.json');
+export const ROLL = `${CORPUS}/find.json`;
 
 /// Where one channel's manifest goes — beside its recordings, through `dirFor`
 /// rather than built here, so a channel named `Turk` and one named `turk` index

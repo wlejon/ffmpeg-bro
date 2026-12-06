@@ -71,7 +71,7 @@
 
 import { dirFor, channelFile, loadChannel, loadState, saveState, vodPaths }
     from './store.js';
-import { abs, exists, mkdirp, readJson, writeJson, modifiedAt } from './files.js';
+import { abs, CORPUS, exists, mkdirp, readJson, writeJson, modifiedAt } from './files.js';
 import { looksLikeMedia } from '../ui/inputs.js';
 
 const fs = require('fs');
@@ -129,7 +129,7 @@ export function folderOf(login) {
 /// this file's distinction and nothing else asks it.
 export function localChannels() {
     let names = [];
-    try { names = fs.readdirSync(abs('build/corpus')); } catch (e) { return []; }
+    try { names = fs.readdirSync(CORPUS); } catch (e) { return []; }
     const out = [];
     for (const name of names) {
         const ch = readJson(channelFile(name), null);
