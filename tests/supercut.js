@@ -994,6 +994,24 @@ console.log('\nfootage already here');
                     listText().indexOf('measuring') < 0;
         }
         ok(drawn, 'its probe landing draws it, measured, with nothing pressed');
+
+        // **Both at once.** Two recordings with no words were two presses,
+        // the second waiting on the first.
+        const waiting = A.acquire.untranscribed();
+        ok(waiting.length === 2, `both recordings are waiting to be read (${waiting.length})`);
+        const button = () => document.getElementById('f-transcribe-all');
+        if (A.acquire.speech()) {
+            for (let i = 0; i < 20 && !button(); i++) pump(20);
+            ok(!!button() && /Transcribe all 2/.test(button().textContent),
+               `with a model, the tab offers to read them all (${button() && button().textContent})`);
+        }
+        ok(A.acquire.transcribeAll() === 2 && A.acquire.untranscribed().length === 0,
+           'Transcribe all queues every one of them');
+        if (A.acquire.speech()) {
+            for (let i = 0; i < 20 && button(); i++) pump(20);
+            ok(!button(), 'and the offer goes once there is nothing left to queue');
+        }
+        for (const wid of waiting) A.acquire.stop(wid);
     }
 
     rmrf(`${CORPUS}/${CHAN}`);

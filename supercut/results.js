@@ -246,6 +246,13 @@ export function tick() {
 /// **The controls are deliberately not redrawn**: the channel box is one of them
 /// and rebuilding it under a hand that is typing into it would take the focus and
 /// the caret away every time a progress bar moved a percent.
+/// The Transcribe-all button's label, or '' where there should be none: a model
+/// to read with and at least two recordings waiting.
+function allLabel() {
+    const n = acquire.speech() ? acquire.untranscribed().length : 0;
+    return n >= 2 ? `Transcribe all ${n}` : '';
+}
+
 export function refresh() {
     if (tab === 'recordings') results = acquire.list();
     // A transcription landing changes what every word of the line resolves to.
@@ -258,7 +265,8 @@ export function refresh() {
     // the paragraph above is protecting.
     if (tab === 'recordings' &&
         (!acquire.speech() !== !!document.getElementById('f-model') ||
-         !!acquire.gettingModel() !== !!document.getElementById('f-model-stop')))
+         !!acquire.gettingModel() !== !!document.getElementById('f-model-stop') ||
+         allLabel() !== ((document.getElementById('f-transcribe-all') || {}).textContent || '')))
         drawControls();
     drawNote();
     drawRows();
@@ -563,6 +571,18 @@ function drawControls() {
                 }));
                 kids.push(el('span', { cls: 'pair' }, pair));
             }
+            // **Every recording at once**, where there are several waiting.
+            // One is its own row's Transcribe; past that it was a press per
+            // file, each queued behind the last, and coming back to press the
+            // next one.
+            if (allLabel())
+                kids.push(el('button', {
+                    cls: 'text', id: 'f-transcribe-all', text: allLabel(),
+                    title: 'Read the words of every recording here that has none yet, one after ' +
+                           'another',
+                    on: { click: () => { acquire.transcribeAll(); drawRows(); drawControls();
+                                         drawNote(); } },
+                }));
             // The way back, and only when there is something to come back from.
             // What is *currently* being searched is said by `about()` in the
             // header — a statement that changes — so this is the control and

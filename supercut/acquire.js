@@ -765,6 +765,23 @@ export function transcribe(id) {
     apply();
 }
 
+/// The recordings on disk with no words yet and no read queued: what
+/// `transcribeAll` would queue.
+export function untranscribed() {
+    return rows.filter((r) => r.vod.media && r.state !== 'transcribed' && !work.has(r.id))
+               .map((r) => r.id);
+}
+
+/// Queue every one of them, in list order, behind whatever is reading. A
+/// folder of recordings was one press a file, each waiting on the last, so
+/// reading a morning's worth meant coming back to press the next. Answers how
+/// many were queued.
+export function transcribeAll() {
+    const ids = untranscribed();
+    for (const id of ids) transcribe(id);
+    return ids.length;
+}
+
 /// How far an earlier, unfinished read of this row got — `{ read, words }` — or
 /// null. Transcribe carries on from there (`corpus/words.js`).
 export function partialRead(id) {

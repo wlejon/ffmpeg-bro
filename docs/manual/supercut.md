@@ -204,6 +204,10 @@ recording is already here — and with three conditions a download cannot be in:
 recording like any other: the words are searchable, `+` cuts a moment out of it,
 and the Line tab can say things out of it.
 
+**Transcribe all N** sits beside Folder… and Files… when two or more
+recordings have no words yet and a speech model is there. It queues every one
+of them, read one after another, and goes away once nothing is left to queue.
+
 **Re-scan looks at the folder again.** A folder on screen is named above the
 list — `folder vids`, and where it is — with **Re-scan** beside it; the channel
 box stays empty for looking up a broadcaster. Re-scan takes in whatever has
