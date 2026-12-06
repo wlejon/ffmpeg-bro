@@ -3087,6 +3087,8 @@ button.text.primary:hover { background: #ffa063; }
        of a long filename is a row of the layout two lines taller. */
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
 }
 /* The pad this node produces — or the pads, for an input node, which is a file
    and has one per stream it is read for. One line, whatever it says: wrapped,
@@ -3117,6 +3119,7 @@ button.text.primary:hover { background: #ffa063; }
     max-width: 46%;
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
 /* The field takes what is left. Small, flat and borderless until you are on it:
    nine cards of boxed inputs is a form, and this is a graph. */

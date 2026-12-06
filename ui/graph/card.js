@@ -249,7 +249,7 @@ function foldCard(n, ctx) {
             on: { mousedown: (e) => hooks.onDragStart && hooks.onDragStart(key, e) },
         }, [
             span('', 'gn-dot'),
-            span(name, 'gn-name'),
+            el('span', { cls: 'gn-name', text: name, title: name }),
             pad ? span(pad, 'gn-pad mono') : null,
         ].filter(Boolean)),
         el('div', { cls: 'gn-fold-body' }, [
@@ -318,7 +318,7 @@ function header(n, g, key) {
         on: { mousedown: (e) => hooks.onDragStart && hooks.onDragStart(key, e) },
     }, [
         span('', 'gn-dot'),
-        span(name, 'gn-name'),
+        el('span', { cls: 'gn-name', text: name, title: name }),
         n.locked ? span('●', 'gn-lock') : null,
         pad ? span(pad, 'gn-pad mono') : null,
     ]);
@@ -391,7 +391,8 @@ function paramRow(n, label, value, name, commit) {
     // Otherwise using the control drags the node it is on.
     control.addEventListener('mousedown', (e) => e.stopPropagation());
 
-    return div('gn-row', [span(label, 'gn-k'), control]);
+    // Labels are cut to a share of the card; the tooltip has the whole name.
+    return div('gn-row', [el('span', { cls: 'gn-k', text: label, title: label }), control]);
 }
 
 function enumControl(o, value) {
