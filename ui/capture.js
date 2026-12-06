@@ -125,6 +125,7 @@
 // the act, what comes out.
 
 import { div, span, el, put, row } from './dom.js';
+import { showMenu, controlsMenu } from './menu.js';
 import { teeSpec } from './export/destination.js';
 import { changed as projectChanged } from './project.js';
 import { addInput, updateInput, removeInput as dropInput, byId,
@@ -275,6 +276,7 @@ const sharedContext = {
     takesRegion,
     defaultPath,
     activate,
+    releaseDevice,
     change,
     withDevicesFree,
     syncCards,
@@ -652,6 +654,15 @@ export function release(i) {
     syncPreviews();
 }
 
+/// Every input of one device, taken off — the device list row's "Remove its
+/// inputs". From the end, so the indexes still to go stay where they are.
+function releaseDevice(name) {
+    for (let i = capture.inputs.length - 1; i >= 0; i--) {
+        const input = byId(capture.inputs[i]);
+        if (input && input.format === name) release(i);
+    }
+}
+
 /// Change one of the referenced inputs, and put back everything that follows.
 /// `updateInput` reopens it when the change is one that reopens a file, which
 /// for a device is every change there is.
@@ -755,6 +766,12 @@ function buildCard() {
         if (i >= 0 && i !== focus) { focus = i; drawCapture(); }
     });
     wireRegionDrag(card);
+    // The card's own buttons as a menu: its × is "Remove device", and an
+    // opening card's Stop waiting is there too.
+    title.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, controlsMenu(root));
+    });
     return card;
 }
 

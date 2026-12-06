@@ -9,6 +9,7 @@ import { qualityRange } from './export/capabilities.js';
 import { schemeOf, protocolLinked, newDestination,
          destinationRows } from './export/destination.js';
 import { reprobe } from './inputs.js';
+import { showMenu, controlsMenu } from './menu.js';
 import { recordPads } from './graph/record.js';
 import { current as overlayState } from './graph/overlay.js';
 
@@ -54,7 +55,19 @@ function drawDevices() {
                 cls: 'cap-device' + (using ? ' on' : ''),
                 'data-device': d.name,
                 title: `Add ${d.name} input`,
-                on: { click: () => ctx.activate(d.name) },
+                on: {
+                    click: () => ctx.activate(d.name),
+                    // The row's two answers: one more of it, or none of it.
+                    contextmenu: (e) => {
+                        e.preventDefault();
+                        showMenu(e.clientX, e.clientY, [
+                            { label: using ? `Add another ${d.name} input` : `Add a ${d.name} input`,
+                              action: () => ctx.activate(d.name) },
+                            { label: using > 1 ? `Remove its ${using} inputs` : 'Remove its input',
+                              disabled: !using, action: () => ctx.releaseDevice(d.name) },
+                        ]);
+                    },
+                },
             }, [
                 div('cap-device-text', [
                     div('cap-device-name', d.longName || d.name),

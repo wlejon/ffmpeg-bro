@@ -1447,6 +1447,35 @@ console.log('\nleaving gives the device back');
        'can open');
 }
 
+// ── a device row's right-click menu ────────────────────────────────────────
+{
+    A.shell.goTo('capture');
+    pump(20);
+    const before = cap.capture.inputs.length;
+    const rowOf = () => q('[data-device="lavfi"]');
+    const menu = () => Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+    const pick = (label) => Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.querySelector('.ctx-label').textContent === label)
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const rclick = () => rowOf().dispatchEvent(new MouseEvent('contextmenu',
+        { bubbles: true, cancelable: true, button: 2, clientX: 40, clientY: 200 }));
+    rclick();
+    pump(10);
+    ok(menu().some((l) => /^Add (a|another) lavfi input$/.test(l)),
+       `a right click on a device row offers another of it (${menu().join(' | ')})`);
+    pick(menu().find((l) => /^Add (a|another) lavfi input$/.test(l)));
+    pump(60);
+    same(cap.capture.inputs.length, before + 1, 'and Add adds one');
+    rclick();
+    pump(10);
+    const remove = menu().find((l) => /^Remove its/.test(l));
+    ok(!!remove, `and offers to remove them (${remove})`);
+    pick(remove);
+    pump(60);
+    ok(!cap.capture.inputs.some((id) => (A.inputs.byId(id) || {}).format === 'lavfi'),
+       'which takes every lavfi input off');
+}
+
 // ── each device's own spelling of a camera and a mic ───────────────────────
 // `video=Cam:audio=Mic` is dshow's, and avfoundation fails it with an I/O
 // error: there it is `Cam:Mic`, `Cam`, or `:Mic`.
