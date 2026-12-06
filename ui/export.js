@@ -322,7 +322,25 @@ function updateSummary() {
     // never between two.
     // And a still is a still: "00:00:00 · 1 frames · png · silent" was a
     // video's description of one picture.
-    put(el_.summary, () => pictured && frames === 1 ? [
+    // **A copy is described as a copy.** Rewrap or Cut made every row a stream
+    // carried out of a file untouched, and the summary still described the
+    // encode of the edit: "00:00:05 · 125 frames · libx264 · silent · 1 clip
+    // flattened" over a whole 10 s h264 + aac copy. What it says now is what
+    // the rows say — what is carried, over what span, into what.
+    const rows = settings.streams || [];
+    const copiedOnly = rows.length > 0 && rows.every((s) => /^copy:/.test(String(s.source || '')));
+    const said = copiedOnly ? manifest() : null;
+    put(el_.summary, () => copiedOnly ? [
+        div('mono', 'copied as it is — nothing re-encoded'),
+        div('mono', (() => {
+            const name = said[0].from.replace(/^copied( from )?/, '');
+            const span = String(said[0].tail || '').split(' · ')[0];
+            return span === 'all of it' ? `all of ${name || 'the input'}`
+                                        : `${span}${name ? ` of ${name}` : ''}`;
+        })()),
+        div('mono dim', `${said.map((m) => m.codec.replace(/, as it is$/, '')).join(' + ')}` +
+            ` · ${settings.container}`),
+    ] : pictured && frames === 1 ? [
         div('mono', `${settings.width}×${settings.height} · one picture${size}`),
         div('mono dim', `the frame at ${clock(r.start)} · ${codec || '?'} · ${settings.container}`),
     ] : pictured ? [

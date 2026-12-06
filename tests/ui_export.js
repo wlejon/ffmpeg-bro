@@ -4644,6 +4644,26 @@ console.log('\nkeep trying if it drops');
     if (blob !== null) localStorage.setItem(EXPORT_STORE_KEY, blob);
 }
 
+// ── a copy is summarised as a copy ─────────────────────────────────────────
+{
+    const S = A.exporter.currentSettings();
+    const keep = S.streams;
+    A.shell.goTo('write');
+    pump(40);
+    const rewrap = Array.prototype.slice.call(qq('button')).find((b) => /^Rewrap/.test(b.textContent));
+    ok(!!rewrap, 'Write offers a Rewrap');
+    if (rewrap) {
+        rewrap.click();
+        pump(40);
+        const said = el('ex-summary').textContent.replace(/\s+/g, ' ').trim();
+        ok(/copied as it is/.test(said) && !/frames|flattened|silent/.test(said),
+           `after Rewrap the summary describes a copy, not an encode (${said})`);
+    }
+    S.streams = keep;
+    A.exporter.redraw();
+    pump(20);
+}
+
 // ── a still from the picture menu leaves Write alone ───────────────────────
 {
     const out = `${bro.appDir}/../out/ui-export-menu-still.png`;
