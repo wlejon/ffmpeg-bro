@@ -73,9 +73,12 @@ const NOTE = 'the cues as they read — a soft track is styled by whatever playe
              'opens the file, so this is what they say and not how they will look';
 
 /// And when there is nothing. An empty overlay is indistinguishable from a
-/// broken one, which is the failure this sentence exists to prevent.
-const NOTHING = 'no soft subtitle track in this output — a subtitle stream on the ' +
-                'Write stage is what puts one there';
+/// broken one, which is the failure this sentence exists to prevent. It names
+/// both doors, because somebody pressing Subtitles with an `.srt` in hand may
+/// well want it in the picture rather than beside it.
+const NOTHING = 'no soft subtitle track in this output — + Subtitle on the Write stage ' +
+                'adds one; to burn a file of cues into the picture, open it and Place it ' +
+                'on the Sources stage';
 
 let layer = null;       // the lines, over the canvas
 let note = null;        // what they are, and what they are not
