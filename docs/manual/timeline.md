@@ -49,10 +49,21 @@ The envelope is also read from the local copy if one has been pulled, otherwise 
 
 **Zoom** with the wheel, about the pointer — the version that lets you dive
 into a moment instead of steering the window back after every notch.
-`Shift`+wheel pans, the scrollbar under the tracks pans, and `Fit` goes back to
-the whole timeline. Everything is drawn from the visible window rather than the
+A trackpad zooms as far as you swipe; sideways (or `Shift`+wheel) pans, the
+scrollbar under the tracks pans, and `Fit` goes back to the whole timeline.
+While it plays the window follows the playhead — until you zoom or pan
+somewhere else yourself; then it stays where you put it, and picks the playhead
+up again when it walks back into view, when you step a frame, or when you
+press play. Everything is drawn from the visible window rather than the
 whole file, so at high zoom the strip is the individual frames around the
 playhead and the waveform under it is the sound at that instant.
+
+**Right-click** (or `Control`-click on a Mac) anything on the timeline for what
+can be done to it. A clip: split it or cut away either side of where you
+clicked, crop, mute, move it between tracks, delete it with or without closing
+the gap. An empty lane: put the playhead there, add a generated clip, select
+everything. The ruler: put the playhead there, zoom about that point. A track's
+name: its sync lock. Each item shows its key, if it has one.
 
 **Drop more files** to add them. One or two land after what is already there.
 Three or more is a different act — that is a morning's recordings, not an edit —

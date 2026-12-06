@@ -5,7 +5,8 @@
 import { project, projectFps, makeGenerator, applyGenerator,
          addClip, removeClip, duration, clipsAt, changed, select,
          selectMany, isSelected, splitClip, trackCount, rippleTrim, rippleRemove,
-         applyInput, clipsOf, hasPicture } from './project.js';
+         applyInput, clipsOf, hasPicture, isTrackLocked, setTrackLocked } from './project.js';
+import { showMenu, keyLabel } from './menu.js';
 import * as generators from './generator.js';
 import * as assemble from './sequence.js';
 import { analyzeClip, pending, tickAnalysis } from './analysis.js';
@@ -571,7 +572,95 @@ export function setCropMode(on) {
     ctx.flash(on ? 'Crop handles on' : 'Crop handles off');
 }
 
+// ── right click ────────────────────────────────────────────────────────────
+
+/// What a right click on the timeline offers, by what it landed on. Every item
+/// is a command that already exists on a key or a button, named for what it
+/// does, with the key beside it — so a menu is also where the keys are learned.
+/// The ones that cut ("here") act at the moment clicked: the playhead goes
+/// there first, which is also where the picture is of what was cut.
+function timelineMenu(what, e) {
+    const K = keyLabel;
+    const fit = { label: 'Show the whole timeline', keys: '0', action: () => timeline.fitView() };
+    const zoomHere = (f) => () => timeline.zoomBy(f, what.t);
+    const playheadHere = { label: 'Move the playhead here', action: () => setPlayhead(what.t) };
+    let items;
+    if (what.area === 'clip') {
+        const clip = what.clip;
+        if (!isSelected(clip)) select(clip, 'set');
+        const many = project.selection.length > 1;
+        const them = many ? `${project.selection.length} clips` : 'clip';
+        const inside = what.t > clip.start + 1e-3 && what.t < clip.start + clip.length - 1e-3;
+        const at = (fn) => () => { setPlayhead(what.t); fn(); };
+        const muted = project.selection.every((c) => c.muted);
+        const nudge = (d) => () => {
+            for (const c of project.selection) c.track = Math.max(0, Math.min(7, c.track + d));
+            viewer.layout();
+            setPlayhead(transport.t);
+            showProperties();
+            changed('moved');
+        };
+        items = [
+            { label: 'Split here', keys: 'S', disabled: !inside, action: at(splitAtPlayhead) },
+            { label: 'Cut off everything before here', keys: 'Q', disabled: !inside,
+              title: 'Trim the start of the clip to here and close the gap',
+              action: at(() => trimToPlayhead('start')) },
+            { label: 'Cut off everything after here', keys: 'W', disabled: !inside,
+              title: 'Trim the end of the clip to here and close the gap',
+              action: at(() => trimToPlayhead('end')) },
+            '-',
+            { label: 'Crop…', keys: 'C', disabled: many || !hasPicture(clip),
+              action: () => setCropMode(true) },
+            { label: muted ? `Unmute ${them}` : `Mute ${them}`, keys: '',
+              action: () => {
+                  for (const c of project.selection) c.muted = !muted;
+                  applyAudioAll();
+                  timeline.draw();
+                  showProperties();
+                  changed('audio');
+              } },
+            { label: 'Move up a track', disabled: project.selection.every((c) => c.track >= 7),
+              action: nudge(1) },
+            { label: 'Move down a track', disabled: project.selection.every((c) => c.track <= 0),
+              action: nudge(-1) },
+            '-',
+            { label: `Delete ${them}`, keys: K('Backspace'), action: () => removeSelection(false) },
+            { label: `Delete ${them} and close the gap`, keys: K('Shift+Backspace'),
+              action: () => removeSelection(true) },
+        ];
+    } else if (what.area === 'lane' || what.area === 'audio') {
+        const gens = generators.pictureSources();
+        items = [
+            playheadHere,
+            { label: 'Add a generated clip', disabled: !gens.length,
+              items: gens.map((f) => ({ label: f.name, title: f.description || '',
+                                        action: () => addGenerator(f.name) })) },
+            '-',
+            { label: 'Select every clip', keys: K('Mod+A'), disabled: !project.clips.length,
+              action: () => selectMany(project.clips.slice()) },
+            fit,
+        ];
+    } else if (what.area === 'ruler') {
+        items = [
+            playheadHere,
+            '-',
+            { label: 'Zoom in here', keys: '+', action: zoomHere(1 / 1.5) },
+            { label: 'Zoom out here', keys: '−', action: zoomHere(1.5) },
+            fit,
+        ];
+    } else if (what.area === 'head') {
+        const locked = isTrackLocked(what.track);
+        items = [
+            { label: 'Ripple with the other locked tracks', checked: locked,
+              title: 'A ripple edit on a locked track moves every locked track with it',
+              action: () => { if (setTrackLocked(what.track, !locked)) changed('lock'); } },
+        ];
+    }
+    if (items) showMenu(e.clientX, e.clientY, items);
+}
+
 export function initAppControls() {
+    timeline.onContextMenu(timelineMenu);
     const {
         el, stage, cropbox, dropzone, scrub, volume,
         btnStart, btnPrev, btnPlay, btnNext, btnEnd, btnLoop, btnMute, btnFull, rateSel,

@@ -519,6 +519,10 @@ function tracked(el, onDown, onMove, onUp) {
         });
     }
     el.addEventListener('mousedown', (e) => {
+        // Only the left button edits or scrubs. A right press is the start of
+        // a context menu (`contextmenu` below), and it used to seek, select
+        // and start dragging the clip under it.
+        if (e.button !== 0) return;
         if (onDown(e) === false) return;
         dragging = { move: onMove, up: onUp };
         e.preventDefault();
@@ -743,6 +747,35 @@ function cursorFor(edit) {
     return 'grab';
 }
 
+let menuFor = null;
+
+/// Who builds the right-click menu: `fn(what, event)`, where `what` is
+/// `{ area: 'clip' | 'lane' | 'audio' | 'ruler' | 'head', t, track?, clip? }` —
+/// `t` the time under the pointer, `clip` the clip there (on the audio lane, any
+/// clip whose sound is there).
+export function onContextMenu(fn) { menuFor = fn; }
+
+function contextAt(e) {
+    const inside = (node) => node && node.contains(e.target);
+    const timeAt = (node) => Math.max(0, Math.min(total(), xToTime(localX(e, node))));
+    for (const entry of lanes) {
+        if (inside(entry.head)) return { area: 'head', track: entry.track };
+        if (inside(entry.lane)) {
+            const t = timeAt(entry.lane);
+            const clip = clipAtX(localX(e, entry.lane), entry.track);
+            return clip ? { area: 'clip', t, track: entry.track, clip }
+                        : { area: 'lane', t, track: entry.track };
+        }
+    }
+    if (inside(laneAudio)) {
+        const t = timeAt(laneAudio);
+        const clip = project.clips.find((c) => t >= c.start && t <= c.start + c.length) || null;
+        return clip ? { area: 'clip', t, track: clip.track, clip } : { area: 'audio', t };
+    }
+    if (inside(ruler)) return { area: 'ruler', t: timeAt(ruler) };
+    return null;
+}
+
 export function initTimeline(refs) {
     ruler = refs.ruler;
     tracksEl = refs.tracks;
@@ -764,6 +797,16 @@ export function initTimeline(refs) {
 
     scrubOn(ruler);
     scrubOn(laneAudio);
+
+    // A right click asks what it landed on and hands that to whoever builds
+    // the menu (`onContextMenu`): the timeline knows where things are, the
+    // application knows what can be done to them.
+    refs.timeline.addEventListener('contextmenu', (e) => {
+        const what = contextAt(e);
+        if (!what || !menuFor) return;
+        e.preventDefault();
+        menuFor(what, e);
+    });
 
     // Wheel: zoom about the pointer, or pan with shift held. Zooming about the
     // pointer is the only version that lets you dive into a specific moment

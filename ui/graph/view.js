@@ -38,6 +38,7 @@
 //   believed.
 
 import { el } from '../dom.js';
+import { showMenu } from '../menu.js';
 import { buildSpec, previewSpec, specSources, range as exportRange } from '../export/spec.js';
 import { derive } from './derive.js';
 import { print } from './print.js';
@@ -284,17 +285,7 @@ export function initGraphView(r, hooks = {}) {
 
 // ── pointer ────────────────────────────────────────────────────────────────
 
-let activeContextMenu = null;
-
-function dismissContextMenu() {
-    if (activeContextMenu && activeContextMenu.parentNode) {
-        activeContextMenu.parentNode.removeChild(activeContextMenu);
-    }
-    activeContextMenu = null;
-}
-
 function showContextMenu(e) {
-    dismissContextMenu();
     const rect = refs.viewport.getBoundingClientRect();
     const canvasX = (e.clientX - rect.left - panX) / zoom;
     const canvasY = (e.clientY - rect.top - panY) / zoom;
@@ -346,35 +337,7 @@ function showContextMenu(e) {
         });
     }
 
-    const menu = el('div', { cls: 'gr-ctx-menu' });
-    menu.style.left = `${e.clientX}px`;
-    menu.style.top = `${e.clientY}px`;
-    for (const item of items) {
-        const row = el('div', { cls: 'gr-ctx-item', text: item.label, on: {
-            click: (ev) => { ev.stopPropagation(); dismissContextMenu(); item.action(); }
-        } });
-        menu.appendChild(row);
-    }
-    document.body.appendChild(menu);
-    activeContextMenu = menu;
-
-    const onOutside = (ev) => {
-        if (menu.contains(ev.target)) return;
-        dismissContextMenu();
-        document.removeEventListener('mousedown', onOutside, true);
-        document.removeEventListener('keydown', onEsc, true);
-    };
-    const onEsc = (ev) => {
-        if (ev.key === 'Escape') {
-            dismissContextMenu();
-            document.removeEventListener('mousedown', onOutside, true);
-            document.removeEventListener('keydown', onEsc, true);
-        }
-    };
-    setTimeout(() => {
-        document.addEventListener('mousedown', onOutside, true);
-        document.addEventListener('keydown', onEsc, true);
-    }, 0);
+    showMenu(e.clientX, e.clientY, items);
 }
 
 function bindViewport() {

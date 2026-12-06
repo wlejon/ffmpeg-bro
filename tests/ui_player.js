@@ -368,6 +368,43 @@ ok(!(tAway >= away.start && tAway <= away.start + away.span) &&
 el('btn-zoom-fit').click();
 pump(40);
 
+// ── right click ─────────────────────────────────────────────────────────────
+// A menu for the thing under the pointer, and a right press is not a left
+// press: it used to seek, select and start a drag of the clip under it.
+console.log('\nright click');
+const menuItems = () => Array.from(document.querySelectorAll('.ctx-item'),
+                                   (n) => n.querySelector('.ctx-label').textContent);
+const clickItem = (label) => {
+    const row = Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.querySelector('.ctx-label').textContent === label);
+    const r = row.getBoundingClientRect();
+    click(r.left + 20, r.top + r.height / 2);
+    pump(40);
+};
+const v1Rect = rectOf(v1().lane);
+const tBefore = A.transport.t;
+click(v1Rect.left + v1Rect.width * 0.6, v1Rect.top + v1Rect.height / 2, 2);
+pump(40);
+ok(menuItems().includes('Split here') && menuItems().some((s) => s.startsWith('Delete')),
+   `a right click on a clip opens its menu (${menuItems().join(' | ')})`);
+ok(Math.abs(A.transport.t - tBefore) < 1e-6, 'and leaves the playhead where it was');
+const wasMuted = !!clip.muted;
+clickItem(wasMuted ? 'Unmute clip' : 'Mute clip');
+ok(!!clip.muted !== wasMuted && !document.querySelector('.ctx-menu'),
+   'choosing an item does it and closes the menu');
+click(v1Rect.left + v1Rect.width * 0.6, v1Rect.top + v1Rect.height / 2, 2);
+pump(40);
+clickItem(wasMuted ? 'Mute clip' : 'Unmute clip');
+const rulerBox = rectOf(el('ruler'));
+click(rulerBox.left + rulerBox.width * 0.25, rulerBox.top + 5, 2);
+pump(40);
+ok(menuItems().includes('Move the playhead here'), 'the ruler has its own menu');
+keyDown('Escape'); keyUp('Escape');
+pump(40);
+ok(!document.querySelector('.ctx-menu'), 'Escape closes it');
+el('btn-zoom-fit').click();
+pump(40);
+
 // Dragging a clip on V1 moves it in time.
 const wasStart = clip.start;
 const grabX = filmRect.left + filmRect.width * 0.3;
