@@ -46,9 +46,10 @@ import {
 import * as inputsModel from '../ui/inputs.js';
 import * as documentModel from '../ui/document.js';
 import { whenSaved, guardClose } from '../ui/unsaved.js';
+import * as history from '../ui/history.js';
 import { settings } from '../ui/export/state.js';
 import { buildSpec } from '../ui/export/spec.js';
-import { tickAnalysis, landedCount, useWorker } from '../ui/analysis.js';
+import { tickAnalysis, landedCount, useWorker, analyzeClip } from '../ui/analysis.js';
 import * as loudness from '../ui/loudness.js';
 import { transport } from '../ui/transport.js';
 import { clock } from '../ui/format.js';
@@ -184,8 +185,36 @@ function settleWaiting() {
 
 // ── the document ───────────────────────────────────────────────────────────
 
-function touched() {
+/// The edit changed. `by` is who changed it: a person (the default, and a step
+/// of undo) or the application catching up on its own — a copy landing, a
+/// line's takes arriving — which is folded into where undo starts from.
+function touched(by = 'edit') {
     documentModel.touch();
+    if (by === 'self') history.rebaseEdit();
+    else history.record(by);
+    drawDoc();
+}
+
+// ── undo ───────────────────────────────────────────────────────────────────
+//
+// There was none. A drag that missed the grip by a few pixels slipped the
+// footage instead of moving the card, Delete took a card out, Clear emptied the
+// mix, and nothing brought any of it back. The workbench's history, over the
+// same document: a state is the edit minus where the playhead is.
+
+function undoRedo(back) {
+    if (!(back ? history.undo() : history.redo())) {
+        flash(back ? 'nothing to undo' : 'nothing to redo');
+        return;
+    }
+    sortClips();
+    // A card selected in a state that no longer has it is a selection of
+    // nothing, and Delete would act on a clip that is not in the mix.
+    if (project.selection.some((c) => !project.clips.includes(c))) select(null);
+    mix.draw();
+    screen.refresh();
+    screen.warm();
+    drawBar();
     drawDoc();
 }
 
@@ -243,6 +272,9 @@ function adopt() {
     screen.refresh();
     screen.warm();
     drawDoc();
+    // Undo starts over with the cut that was opened: the steps before it were
+    // a different edit.
+    history.reset();
     if (flattened)
         flash(`${before} clips, ${flattened} brought down from higher tracks into one row`);
 }
@@ -409,7 +441,9 @@ line.initLine({
 inflight.initFlight({ button: nodes.flight, panel: nodes.flightList },
                     { render: () => renderJob });
 
-documentModel.initDocument({ detach: () => {} });
+// A clip the document builds — an Open, an undo — is read like one a press adds:
+// without it the cards an undo put back stayed blank, no pictures and no sound.
+documentModel.initDocument({ detach: () => {}, attach: (clip) => analyzeClip(clip) });
 onChange(() => drawDoc());
 
 nodes.open.addEventListener('click', doOpen);
@@ -473,6 +507,13 @@ document.addEventListener('keydown', (e) => {
         if (e.key === 's') { doSave(); e.preventDefault(); return; }
         if (e.key === 'o') { doOpen(); e.preventDefault(); return; }
         if (e.key === 'r') { doRender(); e.preventDefault(); return; }
+        // A box being typed in keeps its own undo: the letters are what the
+        // hand is on, not the mix.
+        if ((e.key === 'z' || e.key === 'Z' || e.key === 'y') && !typing) {
+            undoRedo(e.key === 'z' && !e.shiftKey);
+            e.preventDefault();
+            return;
+        }
         // The line into the mix, from anywhere on its tab — the box included,
         // which stops its own keys and lets this one through.
         if (e.key === 'Enter' && results.currentTab() === 'line') { ruler.commit(); e.preventDefault(); return; }
@@ -579,7 +620,7 @@ function frame() {
         mix.draw();
         screen.refresh();
         screen.warm();
-        touched();
+        touched('self');
     } else if (settled === 'screen') {
         screen.repoint();
         screen.warm();
@@ -608,7 +649,8 @@ function frame() {
     // no card and changes no length, so what it owes is a repaint of the
     // pictures and never a rebuild of the row — unless the commit landed, which
     // is clips arriving and is the row's own hook.
-    if (line.tick()) { mix.repaint(); touched(); }
+    const lined = line.tick();
+    if (lined) { mix.repaint(); touched(lined === 'laid' ? 'line' : 'self'); }
     if (results.currentTab() === 'line') results.repaint();
 
     screen.tick();
@@ -657,6 +699,8 @@ for (const start of Array.from(bro.ffmpeg.openAllOnStart || [], String)) {
         flash(String((e && e.message) || e), true);
     }
 }
+// What the window opened with is where undo starts.
+history.reset();
 
 requestAnimationFrame(frame);
 
@@ -671,4 +715,7 @@ globalThis.__supercut = {
     duration: () => duration(),
     useClipId,
     changed,
+    undo: () => undoRedo(true),
+    redo: () => undoRedo(false),
+    history,
 };

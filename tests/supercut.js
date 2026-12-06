@@ -761,6 +761,57 @@ console.log('\nreorder');
     ok(Math.abs(order()[0].start) < 1e-6, 'and what is now first starts at zero');
 }
 
+// ── undo ───────────────────────────────────────────────────────────────────
+//
+// There was none: a drag that missed the grip by a few pixels slipped the
+// footage instead, and Delete and Clear were for good.
+
+console.log('\nundo');
+{
+    // From here, so the gestures above (milliseconds apart under a test, and
+    // so one coalesced step) are not what the first press takes back.
+    A.history.reset();
+    const cmd = (key, shift) => document.dispatchEvent(new KeyboardEvent('keydown',
+        { key, metaKey: true, shiftKey: !!shift, bubbles: true }));
+    const ids = () => order().map((c) => c.id).join(',');
+    const n = order().length;
+    const first = order()[0];
+    const in0 = first.inPoint;
+    drag(cardEls()[0].querySelector('canvas'), -25);
+    ok(order()[0].inPoint > in0 + 0.01, 'a slip to take back');
+    cmd('z');
+    pump(10);
+    ok(Math.abs(order()[0].inPoint - in0) < 1e-6,
+       `Cmd+Z puts the footage back (${order()[0].inPoint.toFixed(3)})`);
+    cmd('z', true);
+    pump(10);
+    ok(order()[0].inPoint > in0 + 0.01, 'and Cmd+Shift+Z slips it again');
+    cmd('z');
+    pump(10);
+
+    const was = ids();
+    A.select(order()[0]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    pump(10);
+    ok(order().length === n - 1, 'Delete takes a card out');
+    cmd('z');
+    pump(20);
+    ok(order().length === n && ids() === was, `and Cmd+Z brings it back where it was (${ids()})`);
+    ok(!packed('after an undo'), packed('after an undo') || 'still packed');
+    ok(!A.project.selection.some((c) => !A.project.clips.includes(c)),
+       'with nothing selected that is not in the mix');
+
+    // Typing keeps its own undo.
+    const box = document.getElementById('f-phrase');
+    if (box) {
+        box.focus();
+        box.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true }));
+        pump(5);
+        ok(order().length === n, 'Cmd+Z in the search box is the box’s, not the mix’s');
+        box.blur();
+    }
+}
+
 // ── the window onto the mix ────────────────────────────────────────────────
 //
 // **The row really moves**, which is the assertion the rest of this rests on:

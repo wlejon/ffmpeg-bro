@@ -256,6 +256,12 @@ export const depth = (which) => trackFor(which).depth();
 /// the answer that cannot drift out of step with what a document holds.
 export function record(what) { edit.record(what); }
 
+/// The edit changed and nobody did it: supercut's copy of a moment landing and
+/// repointing its clip, or a line's takes arriving. Taken as where the edit is
+/// now, so `Ctrl-Z` does not answer with "un-land the copy" — a step the next
+/// tick would only make again.
+export function rebaseEdit() { edit.rebase(); }
+
 /// The settings changed — `onSettingsChange` in `ui/export/state.js`, which is
 /// the one channel saying so. One kind rather than several: the three hooks
 /// there are three consequences of the same fact, and a step is decided by

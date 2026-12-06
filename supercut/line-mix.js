@@ -391,8 +391,12 @@ function startRead() {
     }
 }
 
+/// What moved: `'laid'` when a commit's takes went into the mix (somebody's
+/// press, finished — a step of undo), `'snapped'` when only a take was put on
+/// its onset (the application's own correction), false when nothing did.
 export function tick() {
     let moved = false;
+    let laid = false;
     if (job) {
         const timedOut = (Date.now() - job.began) > 8000;
         if (timedOut || job.inputs.every((i) => !i || i.probe || i.error)) {
@@ -400,7 +404,7 @@ export function tick() {
             job = null;
             lay(plan().pieces);
             if (bad.length) said += ` · ${bad.length} would not open`;
-            moved = true;
+            laid = true;
         }
     }
     if (reading) {
@@ -415,7 +419,7 @@ export function tick() {
         }
     }
     startRead();
-    return moved;
+    return laid ? 'laid' : moved ? 'snapped' : false;
 }
 
 function measure(item, result) {
