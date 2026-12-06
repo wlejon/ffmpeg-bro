@@ -230,6 +230,10 @@ Walking a list pressing `+` on one row after another is what this is for and wha
 it is built around: each press is its own copy, they run several at a time beside
 everything else, and none of them blocks the next.
 
+**Add all N**, beside the count once a search has finished, is every `+` of the
+list pressed in order: the whole of a search into the mix, which is what a
+supercut of a word is. Hits whose recording is not on disk are left out.
+
 What you get for it is a mix that is its own footage. Thirteen moments taken out
 of four six-hour recordings read **270 MB** instead of sixty gigabytes, and the
 recordings are not needed again — you can put the drive away.

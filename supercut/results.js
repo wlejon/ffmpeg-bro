@@ -326,6 +326,20 @@ export function add(n) {
     return true;
 }
 
+/// Put every hit at the end of the mix, in the order listed — the whole of a
+/// search, which is what a supercut of a word *is*. Seventy-three `+` presses
+/// for seventy-three `okay`s was the step this replaces. Hits whose recording
+/// is not on disk are left out, as their own `+` is refused. Answers how many.
+export function addAll() {
+    let n = 0;
+    for (const item of results) {
+        if (item.kind === 'vod' || !item.vod.media) continue;
+        hooks.add(library.asClip(item));
+        n++;
+    }
+    return n;
+}
+
 /// Is this the row being auditioned?
 ///
 /// **By identity, and by id for a recording**, because the inventory hands over
@@ -630,16 +644,34 @@ function drawNote() {
         const modeLabel = talkingMode === 'activated' ? 'activated stretches'
                         : talkingMode === 'yelling'   ? 'yelling / high-energy stretches'
                         : 'stretches';
-        nodes.note.textContent =
+        noteWithAddAll(
             `${results.length} ${modeLabel} found` +
             (results.length > SHOWN ? ` · ${SHOWN} shown` : '') +
-            (gone ? ` · ${gone} not on disk` : '');
+            (gone ? ` · ${gone} not on disk` : ''), results.length - gone);
         return;
     }
-    nodes.note.textContent =
+    noteWithAddAll(
         `${results.length} found` +
         (results.length > SHOWN ? ` · ${SHOWN} shown` : '') +
-        (gone ? ` · ${gone} not on disk` : '');
+        (gone ? ` · ${gone} not on disk` : ''), results.length - gone);
+}
+
+/// The count, and beside it the press that takes every hit — only once the
+/// search has finished, so it never adds half of what a reading will find.
+function noteWithAddAll(text, addable) {
+    put(nodes.note, () => {
+        const parts = [el('span', { text })];
+        if (addable > 1)
+            parts.push(el('button', {
+                cls: 'text', id: 'f-add-all', text: `Add all ${addable}`,
+                title: 'Put every hit at the end of the mix, in this order',
+                on: { click: () => {
+                    const n = addAll();
+                    if (hooks.flash) hooks.flash(`added ${n} to the mix`);
+                } },
+            }));
+        return parts;
+    });
 }
 
 // ── which recordings a search runs over ───────────────────────────────────

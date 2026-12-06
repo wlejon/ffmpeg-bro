@@ -374,6 +374,7 @@ results.initResults({
     audition: (path, from, until, rate) => { screen.audition(path, from, until, rate); drawBar(); },
     hush: () => { screen.stopAudition(); drawBar(); },
     add: addMoment,
+    flash,
     warmPath: (path) => { screen.warmPath(path); },
 });
 

@@ -109,6 +109,8 @@ label.check { display: inline-flex; align-items: center; gap: 5px; color: var(--
 #f-controls input[type=text] { flex: 1 1 190px; }
 #f-controls input[type=number] { width: 62px; }
 .note { padding: 0 10px 8px; font-size: 11px; }
+/* The press that takes every hit, beside the count it takes. */
+#f-add-all { margin-left: 10px; padding: 1px 8px; font-size: 11px; }
 
 /* Two pixels, because it is a statement about a search and not a control: it
    says the list is still filling in and it is never the thing being looked at. */
