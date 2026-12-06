@@ -448,8 +448,17 @@ function formatRows(kind, ctx) {
         }),
     ]);
 
-    const rows = [stated,
-                  div('ex-note dim', [m.longName, describeMuxer(m)].filter(Boolean).join(' · '))];
+    // **Pictures are described as pictures.** libavformat's own words for
+    // image2 — "image2 sequence", its first extension `.bmp`, and "writes
+    // through a protocol" (it opens each file itself) — sat under a `.png` of
+    // one frame saying sequence, BMP and no file. The extension is what picks
+    // the kind of picture, so that is what is said.
+    const ext = (/\.([A-Za-z0-9]+)$/.exec(String(settings.path || '')) || [])[1];
+    const said = settings.container === 'image2'
+        ? [settings.extraFormat.update === '1' ? 'one picture file' : 'a numbered picture file per frame',
+           ext ? `.${ext.toLowerCase()}, which picks the kind of picture` : 'its extension picks the kind of picture']
+        : [m.longName, describeMuxer(m)];
+    const rows = [stated, div('ex-note dim', said.filter(Boolean).join(' · '))];
     if (formatOpen) rows.push(formatPicker(ctx));
     return rows;
 }
@@ -587,6 +596,16 @@ let rangeBeforeStill = null;
 
 /// The frame under the playhead as the whole range: what "one picture" means.
 /// The strip will not draw a range under a tenth of a second, so it is set here.
+/// **One picture is the frame at the playhead every time the stage is come
+/// to.** It was the frame wherever the playhead stood when `.png` was typed,
+/// so "park on a frame, Write, Export; park on the next, Write, Export" wrote
+/// the first frame twice unless "Take the frame at the playhead" was pressed in
+/// between. Called on arrival, where what is filled in is the baseline and not
+/// a step to undo.
+export function stillToPlayhead(ctx) {
+    if (settings.container === 'image2' && settings.extraFormat.update === '1') rangeToPlayhead(ctx);
+}
+
 function rangeToPlayhead(ctx) {
     const keepIn = settings.rangeIn, keepOut = settings.rangeOut;
     // The range it replaces, the first time: a second press moves the frame

@@ -34,7 +34,7 @@ import { noteRender } from './report.js';
 import { intents, activeIntent, applyIntent, clampToEncoder } from './export/presets.js';
 import { warnings } from './export/warnings.js';
 import { restore, remember, isFirstRun, noLongerFirstRun } from './export/store.js';
-import { initForm, drawForm } from './export/form.js';
+import { initForm, drawForm, arriveForm } from './export/form.js';
 import { initStreams, drawStreams, defaultStreams, manifest,
          copyOfInput } from './export/streams.js';
 import { initPreview, drawPreview, drawPreviewStats, chasePreview, startPreview,
@@ -156,6 +156,7 @@ export function prepare() {
     open = true;
 
     clampToEncoder();
+    arriveForm();
     showPanel('form');
     drawAll();
     if (hooks.workspace) hooks.workspace();

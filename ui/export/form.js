@@ -27,7 +27,7 @@ import { isHardwareEncoder, deviceOfEncoder,
 import { inputs } from '../inputs.js';
 import { optionColumn } from '../opttable.js';
 import { setAudioIncluded } from './streams.js';
-import { outputRows, formatOptionRows, isFormatOptionsShown } from './form-output.js';
+import { outputRows, formatOptionRows, isFormatOptionsShown, stillToPlayhead } from './form-output.js';
 
 let panes = {};
 let hooks = {};
@@ -40,6 +40,9 @@ const formCtx = {
     hooks: () => hooks,
     drawForm: () => drawForm(),
 };
+
+/// The stage being come to: what the form takes from the edit as it stands.
+export function arriveForm() { stillToPlayhead(formCtx); }
 
 export function initForm(refs, h) {
     panes = refs;

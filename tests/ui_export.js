@@ -4709,6 +4709,20 @@ console.log('\nkeep trying if it drops');
     ok(localStorage.getItem(EXPORT_STORE_KEY) === storedBefore,
        'and is not what the next session opens with — a still is a one-off');
 
+    // Park on another frame and come back: the picture is that frame. It was
+    // the one the .png was typed on, so a second still wrote the first again.
+    A.shell.goTo('compose');
+    pump(20);
+    A.setPlayhead(3.0);
+    pump(20);
+    A.shell.goTo('write');
+    pump(40);
+    ok(Math.abs(S.rangeIn - 3.0) < 1e-6 && S.rangeOut - S.rangeIn < 0.05,
+       `coming back to Write after moving the playhead takes that frame (${S.rangeIn})`);
+    ok(/one picture file/.test(document.body.textContent) &&
+       !/image2 sequence/.test(document.body.textContent),
+       'and the format is described as one picture, not libavformat’s "image2 sequence"');
+
     f('path').value = out.replace(/\.png$/, '.mp4');
     f('path').dispatchEvent(new Event('change'));
     pump(60);
