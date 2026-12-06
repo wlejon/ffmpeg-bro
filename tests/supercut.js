@@ -441,6 +441,46 @@ console.log('\nwhat is running');
 // asserted here is the *end* of that, because the beginning is a race by design
 // — see supercut/cuts.js.
 
+// ── a card's menu ──────────────────────────────────────────────────────────
+// A right click on a card is where it is in the mix and taking it out, and a
+// right press is not a slip: it used to move the playhead on release.
+console.log('\ncard menu');
+{
+    const seq0 = order().map((c) => c.id);
+    const first = order()[0];
+    const canvas = document.querySelectorAll('#mix-cards .card canvas, .card canvas')[0];
+    const tWas = A.transport.t;
+    const r = canvas.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, button: 2,
+                 clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    canvas.dispatchEvent(new MouseEvent('mousedown', at));
+    document.body.dispatchEvent(new MouseEvent('mouseup', at));
+    canvas.dispatchEvent(new MouseEvent('contextmenu', at));
+    pump(20);
+    const labels = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+    ok(labels.includes('Move to the end') && labels.includes('Remove'),
+       `a right click on a card opens its menu (${labels.join(' | ')})`);
+    ok(Math.abs(A.transport.t - tWas) < 1e-6, 'and leaves the playhead where it was');
+    const item = Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.querySelector('.ctx-label').textContent === 'Move to the end');
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    pump(20);
+    ok(order()[order().length - 1] === first,
+       `Move to the end puts the first card last (${seq0.join(',')} → ${order().map((c) => c.id).join(',')})`);
+    // And back, so what follows sees the mix it was given.
+    const fresh = Array.from(document.querySelectorAll('.card canvas'));
+    const lastCanvas = fresh[fresh.length - 1];
+    const r2 = lastCanvas.getBoundingClientRect();
+    lastCanvas.dispatchEvent(new MouseEvent('contextmenu',
+        { bubbles: true, cancelable: true, button: 2, clientX: r2.left + 5, clientY: r2.top + 5 }));
+    pump(20);
+    Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.querySelector('.ctx-label').textContent === 'Move to the start')
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    pump(20);
+    ok(order().map((c) => c.id).join(',') === seq0.join(','), 'and Move to the start puts it back');
+}
+
 console.log('\ncutting');
 {
     const before = order().map((c) => ({ id: c.id, len: c.length, at: c.start }));

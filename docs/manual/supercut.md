@@ -334,6 +334,11 @@ nothing to switch on and nothing to leave switched on.
 | the **picture** | **slip** — the card stays put and the footage moves inside it |
 | the **rate badge** | **speed** — the same footage, in more or less time |
 
+A **right click** on a card is its menu: **Go to its start**, **Move to the
+start**, **Move earlier**, **Move later**, **Move to the end**, and **Remove**.
+The moves are the grip's reorder in words, for a mix zoomed in too far to drag
+a card the length of it.
+
 **Trimming always ripples**, because the mix has no holes in it: shorten a piece
 and the rest pulls back, lengthen it and the rest moves along. On the workbench
 that is a second gesture behind a mode, and rightly so — there a clip may be

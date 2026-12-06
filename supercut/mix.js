@@ -70,6 +70,7 @@ import { transport } from '../ui/transport.js';
 import { el, div, put } from '../ui/dom.js';
 import { clock } from '../ui/format.js';
 import * as cuts from './cuts.js';
+import { showMenu } from '../ui/menu.js';
 
 /// Far enough that no edit can reach a neighbour. Seconds — a clip cannot be
 /// grown past its own file and no file is eleven days long.
@@ -154,6 +155,28 @@ export function initMix(refs, h) {
     nodes.strip.addEventListener('mousedown', (e) => {
         if (e.target !== nodes.strip && e.target !== nodes.cards) return;
         hooks.seek(timeAt(e));
+    });
+    // A right click on a card: where it is in the mix, and taking it out. The
+    // reorder grip is a drag across a strip that may be metres wide at a
+    // trimming zoom, so "to the start" and "to the end" are here as words.
+    nodes.cards.addEventListener('contextmenu', (e) => {
+        const card = e.target.closest && e.target.closest('.card');
+        const clip = card && sequence().find((c) => cards.get(c.id) === card);
+        if (!clip) return;
+        e.preventDefault();
+        const order = sequence();
+        const i = order.indexOf(clip), last = order.length - 1;
+        const move = (to) => () => { reorderTo(clip, to); edited(); };
+        showMenu(e.clientX, e.clientY, [
+            { label: 'Go to its start', action: () => hooks.seek(clip.start) },
+            '-',
+            { label: 'Move to the start', disabled: i === 0, action: move(0) },
+            { label: 'Move earlier', disabled: i === 0, action: move(i - 1) },
+            { label: 'Move later', disabled: i === last, action: move(i + 1) },
+            { label: 'Move to the end', disabled: i === last, action: move(last) },
+            '-',
+            { label: 'Remove', action: () => drop(clip) },
+        ]);
     });
     // On the document, not on the card: a hand dragging an edge leaves the card
     // within a few pixels and the gesture must not end when it does. The same
@@ -389,6 +412,14 @@ function onDown(e, clip, kind, edge) {
     e.preventDefault();
     e.stopPropagation();
     select(clip, 'pick');
+    // A right press picks the card for its menu and starts nothing: as a slip
+    // it moved the playhead on release, under the menu it had opened.
+    // The outline moved by class rather than by a redraw: rebuilding the row
+    // here would detach the card the menu is about to be opened on.
+    if (e.button !== 0) {
+        for (const [id, card] of cards) card.classList.toggle('sel', id === clip.id);
+        return;
+    }
     drag = {
         clip, kind, edge,
         x0: e.clientX,
