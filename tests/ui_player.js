@@ -1418,6 +1418,27 @@ console.log('\none waveform, not one per clip');
     ok(under.hi[at] <= 1 && under.lo[at] < -1 && under.clipped[at] === 1,
        `a mix that only goes over downwards is still clipping (${under.lo[at].toFixed(3)})`);
 
+    // Back to back is not together. Two clips at 0.6 that meet inside one
+    // column — the end of one, the start of the next — were summed there, and
+    // two recordings opened one after the other put "over" on A1.
+    {
+        const keep = { track: b.track, start: b.start };
+        a.peaks = flat(0.6); b.peaks = flat(0.6);
+        b.track = a.track;
+        b.start = a.start + a.length;
+        A.timeline.fitView();
+        const wide = A.timeline.laneWidthPx();
+        const seam = A.timeline.mixColumns(wide);
+        ok(!seam.clipped.some((v) => v),
+           'two clips back to back at 0.6 do not go over where they meet');
+        const x = Math.floor(A.timeline.timeToX(b.start));
+        ok(Math.abs(seam.hi[x] - 0.6) < 0.02,
+           `the column where they meet reads the louder, not the sum (${seam.hi[x].toFixed(3)})`);
+        b.track = keep.track; b.start = keep.start;
+        a.peaks = flat(0.5); b.peaks = flat(0.5);
+        A.timeline.fitView();
+    }
+
     // Back to one clip, so everything after this is the timeline it was.
     const whole = a.length + b.length;
     A.select(b);

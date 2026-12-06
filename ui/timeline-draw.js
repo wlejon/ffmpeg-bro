@@ -280,6 +280,15 @@ export function mixColumns(w) {
     const quiet = [];
     let mixed = false;
 
+    // **Only clips that sound together are summed.** A column is a span of
+    // time, and two clips that merely meet inside one — the end of one and the
+    // start of the next, back to back — were added as if they played at once:
+    // two recordings at -6 dB opened one after the other made a column at
+    // +0.2 dB, and A1 said "over" for a mix that never goes near full scale.
+    // So the contributions to a column are kept apart, the clips whose times
+    // overlap are summed, and a column holding clips that follow one another
+    // reads the louder of them.
+    const parts = new Array(w);
     for (const clip of project.clips) {
         const col = columnsOf(clip, w);
         if (!col) continue;
@@ -290,9 +299,35 @@ export function mixColumns(w) {
             const s = at(x);
             if (!s) continue;
             mixed = true;
-            power[x] += (s.rms * g) * (s.rms * g);
-            lo[x] += s.min * g;
-            hi[x] += s.max * g;
+            (parts[x] || (parts[x] = [])).push({ clip, p: (s.rms * g) * (s.rms * g),
+                                                  lo: s.min * g, hi: s.max * g });
+        }
+    }
+    for (let x = 0; x < w; x++) {
+        const list = parts[x];
+        if (!list) continue;
+        if (list.length === 1) {
+            power[x] = list[0].p; lo[x] = list[0].lo; hi[x] = list[0].hi;
+            continue;
+        }
+        // Groups of clips that overlap in time, by start: a clip joins the
+        // group whose span it starts inside, else begins its own.
+        list.sort((a, b) => a.clip.start - b.clip.start);
+        let g = null;
+        const groups = [];
+        for (const e of list) {
+            const s = e.clip.start, end = e.clip.start + e.clip.length;
+            if (g && s < g.end - 1e-6) {
+                g.p += e.p; g.lo += e.lo; g.hi += e.hi; g.end = Math.max(g.end, end);
+            } else {
+                g = { p: e.p, lo: e.lo, hi: e.hi, end };
+                groups.push(g);
+            }
+        }
+        for (const k of groups) {
+            power[x] = Math.max(power[x], k.p);
+            lo[x] = Math.min(lo[x], k.lo);
+            hi[x] = Math.max(hi[x], k.hi);
         }
     }
     const clipped = new Uint8Array(w);
