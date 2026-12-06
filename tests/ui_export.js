@@ -4732,6 +4732,24 @@ console.log('\nkeep trying if it drops');
            `and frames after the first store what changed (${perPixel.toFixed(3)} bytes a pixel a ` +
            `frame, ${(bytes / 1e6).toFixed(2)} MB for ${frames} frames of ` +
            `${spec.width}×${spec.height})`);
+
+        // And a preset afterwards is a whole file again: the GIF took the mix
+        // out, and Web / YouTube picked next wrote a silent MP4.
+        A.shell.goTo('encode');
+        pump(40);
+        const web = Array.prototype.slice.call(document.querySelectorAll('button'))
+            .find((b) => /Web \/ YouTube/.test(b.textContent));
+        ok(!!web, 'the Web / YouTube preset is on the Encode stage');
+        if (web) {
+            web.click();
+            pump(40);
+            const W = A.exporter.currentSettings();
+            ok(W.container === 'mp4' && W.streams.some((s) => s.kind === 'audio' && s.source === 'mix') &&
+               W.audio,
+               `Web / YouTube after a GIF has its sound back (${W.streams.map((s) => s.kind).join(', ')})`);
+        }
+        A.shell.goTo('write');
+        pump(40);
     }
 
     if (blob !== null) {

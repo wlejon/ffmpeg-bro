@@ -106,6 +106,35 @@ export function madeStream(kind) {
     return { id: newId(), kind, source: kind === 'video' ? 'composite' : 'mix' };
 }
 
+/// **A format takes out what it cannot hold, and gives back what the last one
+/// took.** MP3 picked left the composite on the list and Export refused with
+/// "take the video stream out"; image2 left the mix and refused with "no audio
+/// encoder can go in image2" — the choice made and then asked for again. So a
+/// made stream of a kind the new format has no encoder for goes (`+ Video` /
+/// `+ Audio` bring one back), and a kind the *previous* format could not hold
+/// comes back as the made stream it always is, so MP3 and back to MP4 is the
+/// file it was. Read from the previous format rather than remembered, because
+/// the list is stored and the memory would not survive a restart; a kind the
+/// user took out of a format that held it stays out.
+///
+/// For a preset as much as for a format picked from the list: Web / YouTube
+/// picked after a GIF wrote a silent MP4, the GIF having taken the mix out.
+export function fitStreamsTo(c, previous) {
+    if (!c) return;
+    const was = previous && previous !== 'tee' ? muxerInfo(previous) : null;
+    const holds = { video: c.videoCodecs.length > 0, audio: c.audioCodecs.length > 0 };
+    const held = { video: !was || was.videoCodecs.length > 0, audio: !was || was.audioCodecs.length > 0 };
+    for (const kind of ['video', 'audio']) {
+        if (!holds[kind]) {
+            settings.streams = settings.streams.filter((s) => s.kind !== kind || isCopy(s));
+        } else if (!held[kind] && !settings.streams.some((s) => s.kind === kind)) {
+            const row = madeStream(kind);
+            settings.streams = kind === 'video' ? [row, ...settings.streams] : [...settings.streams, row];
+        }
+    }
+    settings.audio = settings.streams.some((s) => s.kind === 'audio' && !isCopy(s));
+}
+
 export function defaultStreams() {
     return [{ id: newId(), kind: 'video', source: 'composite' },
             { id: newId(), kind: 'audio', source: 'mix' }];

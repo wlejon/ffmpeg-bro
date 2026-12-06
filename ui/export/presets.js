@@ -7,9 +7,10 @@
 
 import { settings, activeVideoCodec, outputExt } from './state.js';
 import { encoderInfo, audioInfo, audioEncoders,
-         rateModes, qualityRange, takesGlobalQuality } from './capabilities.js';
+         rateModes, qualityRange, takesGlobalQuality, muxerInfo } from './capabilities.js';
 import { withExtension } from './spec.js';
 import { present } from '../hardware.js';
+import { fitStreamsTo } from './streams.js';
 
 function firstAvailable(...ids) {
     for (const id of ids) if (encoderInfo(id)) return id;
@@ -119,7 +120,11 @@ export function activeIntent() {
 export function applyIntent(id) {
     const it = intents().find((x) => x.id === id);
     if (!it) return false;
+    const previous = settings.container;
     Object.assign(settings, it.apply);
+    // What the format before it took out comes back: after a GIF the list
+    // had no mix, and Web / YouTube wrote a silent MP4.
+    if (previous !== settings.container) fitStreamsTo(muxerInfo(settings.container), previous);
     if (settings.path) settings.path = withExtension(settings.path, outputExt());
     clampToEncoder();
     return true;

@@ -9,7 +9,7 @@ import { settings, activeVideoCodec, activeAudioCodec, outputExt,
          outputFps } from './state.js';
 import { muxers, muxerInfo, formatOptionsOf, muxerForExtension } from './capabilities.js';
 import { isCopy } from './copy.js';
-import { madeStream } from './streams.js';
+import { fitStreamsTo } from './streams.js';
 import { defaultPath, withExtension, withPattern, withoutPattern,
          range } from './spec.js';
 import { optionColumn } from '../opttable.js';
@@ -564,30 +564,6 @@ function formatOfExtension(path) {
     return next && next !== settings.container ? next : '';
 }
 
-/// **A format takes out what it cannot hold, and gives back what the last one
-/// took.** MP3 picked left the composite on the list and Export refused with
-/// "take the video stream out"; image2 left the mix and refused with "no audio
-/// encoder can go in image2" — the choice made and then asked for again. So a
-/// made stream of a kind the new format has no encoder for goes (`+ Video` /
-/// `+ Audio` bring one back), and a kind the *previous* format could not hold
-/// comes back as the made stream it always is, so MP3 and back to MP4 is the
-/// file it was. Read from the previous format rather than remembered, because
-/// the list is stored and the memory would not survive a restart; a kind the
-/// user took out of a format that held it stays out.
-function fitStreamsTo(c, previous) {
-    const was = previous && previous !== 'tee' ? muxerInfo(previous) : null;
-    const holds = { video: c.videoCodecs.length > 0, audio: c.audioCodecs.length > 0 };
-    const held = { video: !was || was.videoCodecs.length > 0, audio: !was || was.audioCodecs.length > 0 };
-    for (const kind of ['video', 'audio']) {
-        if (!holds[kind]) {
-            settings.streams = settings.streams.filter((s) => s.kind !== kind || isCopy(s));
-        } else if (!held[kind] && !settings.streams.some((s) => s.kind === kind)) {
-            const row = madeStream(kind);
-            settings.streams = kind === 'video' ? [row, ...settings.streams] : [...settings.streams, row];
-        }
-    }
-    settings.audio = settings.streams.some((s) => s.kind === 'audio' && !isCopy(s));
-}
 
 /// The range in force before a one-picture still narrowed it to a frame, given
 /// back when the still is left. Held here rather than in the settings, which
