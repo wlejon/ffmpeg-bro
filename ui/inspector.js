@@ -338,8 +338,14 @@ function speedRows(again) {
     // changed nothing, ahead of the `asetrate` that still moved the pitch.
     const list = subjects();
     const kept = list.length > 0 && list.every((c) => c.keepPitch);
-    const chip = span(kept ? 'pitch held in the output (O to hear it)' : 'pitch follows speed',
-                      'gp-badge');
+    // What the speed does to the sound, in the words you would hear it in.
+    // "pitch follows speed" restated the button beside it, and at 1× there is
+    // nothing to say at all.
+    const rate = mixed ? 0 : value;
+    const chip = kept ? span('pitch kept in the render · O plays it', 'dim gp-help')
+        : rate > 1.001 ? span('sounds higher, as sped up', 'dim gp-help')
+        : rate > 0 && rate < 0.999 ? span('sounds lower, as slowed', 'dim gp-help')
+        : null;
     const keepPitchBtn = el('button', {
         cls: 'tiny' + (kept ? ' on' : ''), text: 'Keep pitch',
         'data-keep-pitch': '1',
