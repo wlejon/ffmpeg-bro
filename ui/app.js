@@ -704,6 +704,11 @@ function stageState(id) {
     if (!clips.length) return ['—', ''];
     const s = exporter.currentSettings();
     if (id === 'encode') {
+        // With every row a copy nothing goes through an encoder, and the card
+        // read "libx264 · 4000k" over a lossless cut.
+        const rows = s.streams || [];
+        if (rows.length && rows.every((r) => /^copy:/.test(String(r.source || ''))))
+            return ['nothing encoded', 'every stream copied'];
         const rate = s.rate === 'quality' ? `q ${s.quality}`
                    : s.rate === 'lossless' ? 'lossless'
                    : `${s.videoBitrate}k`;

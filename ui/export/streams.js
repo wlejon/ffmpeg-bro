@@ -569,24 +569,28 @@ function rewrapRow() {
     const buttons = [];
     for (const input of usable) {
         const index = inputs.indexOf(input);
-        buttons.push(el('button', {
+        const whole = el('button', {
             cls: 'tiny', text: `Rewrap ${input.name}`,
             'data-rewrap': input.id,
-            title: 'Rewrap',
+            title: 'Every stream of the whole file, copied into the format below — nothing re-encoded',
             on: { click: () => rewrap(index, null) },
-        }));
+        });
         // **The lossless cut, which is a rewrap with the edit's span on it.**
         // Offered only where the timeline says something a whole-file rewrap
         // does not: a clip nobody has trimmed describes the same file, so a
         // second button beside the first would be two names for one operation.
+        // And **first** when it is there: somebody who has just trimmed a clip
+        // came for the trimmed part, and the whole file sat in front of it.
         const sp = timelineSpan(index).span;
         if (sp && !sp.whole)
             buttons.push(el('button', {
                 cls: 'tiny', text: `Cut ${input.name}`,
                 'data-cut': input.id,
-                title: 'Lossless cut',
+                title: `Only ${sp.from.toFixed(2)} s → ${sp.to.toFixed(2)} s, the part on the timeline, ` +
+                       'copied without re-encoding — from the keyframe at or before the start',
                 on: { click: () => rewrap(index, sp) },
             }));
+        buttons.push(whole);
     }
     return [
         head('Copy it instead'),
