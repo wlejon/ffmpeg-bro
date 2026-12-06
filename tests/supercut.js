@@ -968,8 +968,8 @@ console.log('\nthe document');
     if (clear) clear.click();
     pump(20);
     const cleared = (document.getElementById('t-time') || {}).textContent || '';
-    ok(order().length === 0 && /\/ 00:00:00$/.test(cleared),
-       `Clear empties the mix and the clock says so ("${cleared}")`);
+    ok(order().length === 0 && cleared === '00:00:00 / 00:00:00',
+       `Clear empties the mix and the clock says so, the playhead with it ("${cleared}")`);
     A.doc.save(bro.ffmpeg.tempPath('supercut-empty.fbro'));   // or Open asks first
     fs.writeFileSync(path, keep);
     pump(20);

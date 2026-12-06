@@ -192,6 +192,9 @@ function touched(by = 'edit') {
     documentModel.touch();
     if (by === 'self') history.rebaseEdit();
     else history.record(by);
+    // A playhead past the end of a mix that got shorter is somewhere that is
+    // not in it: Clear left "00:00:01 / 00:00:00".
+    if (transport.t > duration()) screen.moveTo(duration());
     // The clock under the picture says how long the mix is, so every change to
     // the mix redraws it: Clear left "/ 00:00:12" over an empty mix.
     drawBar();
