@@ -8,6 +8,7 @@
 
 import { el, div, span } from './dom.js';
 import { clock } from './format.js';
+import { showMenu, controlsMenu } from './menu.js';
 import { streamsWorthReading, readingOf, readStream, dropReading,
          isPicked, pick, labelOf } from './telemetry.js';
 import * as marksModel from './marks.js';
@@ -29,8 +30,25 @@ export function readRows(input, ctx) {
             span('Reading it', 'src-sec-title'),
             span('what takes this machine time, asked for one at a time', 'dim'),
         ]),
-        div('src-reads', rows),
+        readsWithMenu(rows),
     ];
+}
+
+/// A right click on a read — the words, the marks, a data stream — is its own
+/// buttons as a menu, the finder rows' rule. A line with nothing to press is
+/// left to the source's menu around it.
+function readsWithMenu(rows) {
+    const node = div('src-reads', rows);
+    node.addEventListener('contextmenu', (e) => {
+        const line = e.target.closest && e.target.closest('.src-read-line, .src-read-more');
+        if (!line) return;
+        const items = controlsMenu(line);
+        if (!items.length) return;
+        e.preventDefault();
+        e.stopPropagation();
+        showMenu(e.clientX, e.clientY, items);
+    });
+    return node;
 }
 
 function readLine(what, of, ofWhy, said, acts) {

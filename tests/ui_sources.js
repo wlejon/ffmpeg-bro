@@ -109,6 +109,23 @@ ok(el('src-detail').textContent.indexOf('What came back') >= 0,
     keyDown('Escape'); keyUp('Escape');
     pump(20);
     ok(!document.querySelector('.ctx-menu'), 'and Escape closes it');
+
+    // A read in the panel — the words, the marks — is its own buttons as a menu.
+    const read = Array.from(document.querySelectorAll('.src-read-line'))
+        .find((n) => n.querySelector('button'));
+    ok(!!read, 'the panel has a read with something to press');
+    if (read) {
+        const rb = read.getBoundingClientRect();
+        mouseDown(rb.left + 20, rb.top + rb.height / 2, 2);
+        mouseUp(rb.left + 20, rb.top + rb.height / 2, 2);
+        pump(40);
+        const items = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+        const btns = Array.from(read.querySelectorAll('button'), (b) => b.textContent.trim());
+        ok(items.length === btns.length && !items.includes('Copy its path'),
+           `a right click on a read is its own buttons, not the source's (${items.join(' | ')})`);
+        keyDown('Escape'); keyUp('Escape');
+        pump(20);
+    }
 }
 // One line per stream, not six rows: the codec, and what that kind of stream is
 // described by. The rest — profile, language, pixel aspect — is on the line's
