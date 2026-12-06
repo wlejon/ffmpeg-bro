@@ -61,8 +61,9 @@ export function inputsOf(graph) {
 
 /// `buildSpec()`'s output → the inputs and the graph that would render it.
 ///
-/// Returns `{ ok: true, inputs, inputRefs, chains, video, audio, colour, caveats,
-/// graph }` — `inputRefs` saying which of the document's inputs each `-i` is,
+/// Returns `{ ok: true, inputs, inputRefs, inputFrom, chains, video, audio, colour,
+/// caveats, graph }` — `inputRefs` saying which of the document's inputs each `-i`
+/// is, `inputFrom` where on its file's clock that `-i`'s window begins,
 /// — `chains` being the filtergraph's semicolon-separated parts, unjoined, so
 /// the caller can lay them out one per line or all on one. `video` and `audio`
 /// are the pad names to map, and `graph` is what they were printed from. On
@@ -93,8 +94,8 @@ export function filtergraph(spec, sources, opts) {
     if (!d.ok) return d;
     const broken = refuseIfBroken(d);
     if (broken) return broken;
-    const { chains, inputs, inputRefs, video, audio } = print(d.graph);
-    return { ok: true, inputs, inputRefs, chains, video, audio, colour: d.colour,
+    const { chains, inputs, inputRefs, inputFrom, video, audio } = print(d.graph);
+    return { ok: true, inputs, inputRefs, inputFrom, chains, video, audio, colour: d.colour,
              caveats: d.caveats, graph: d.graph, overrides: d.overrides };
 }
 

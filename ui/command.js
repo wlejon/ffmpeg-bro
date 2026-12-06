@@ -137,6 +137,14 @@ function bsfArgs(out, s, kind, idx, count) {
 /// of what the encoder ends up configured with — the named fields below are
 /// settings of the renderer's own, and a command missing them describes a
 /// different file from the one about to be written.
+/// The input `-ss` a graph input whose window begins at `from` is printed with:
+/// `SEEK_LEAD` early (see `parts()`), and none in the first `SEEK_LEAD` seconds.
+const SEEK_LEAD = 10;
+export function inputSeek(from) {
+    const f = Number(from) || 0;
+    return f > SEEK_LEAD ? f - SEEK_LEAD : 0;
+}
+
 export function parts() {
     // One derivation for this whole invocation. `warnings()` opens its own for
     // the same reason: a memo that lived past a synchronous answer would have
@@ -229,12 +237,40 @@ export function parts() {
     // `-i` are output options meaning something else entirely — `-ss` after it
     // seeks the *output*, and a command that put them there would produce a
     // different file while looking almost right.
+    // Where each graph input's window begins, as an input `-ss`. **Without it a
+    // clip an hour into a recording decodes the hour first**, which the renderer
+    // stopped doing long ago (`ExportGraphInput::from`). `trim` in the graph
+    // matches on the file's own clock, so the seek has to leave that clock
+    // alone: `-copyts` keeps the timestamps a seek would otherwise restart at
+    // zero, and `-start_at_zero` keeps the one shift ffmpeg makes without a
+    // seek — the file's start time — so every `trim` means what it meant with
+    // no `-ss` at all. Both are global, and `-copyts` would carry a copied
+    // stream's file timestamps into the output too, so a command that copies
+    // anything decodes from the start as before; so does an input with a
+    // window or a loop of its own, whose clock the graph is not measured on.
+    //
+    // **Ten seconds early.** A file with no index — MPEG-TS, which is what a
+    // broadcast recording is — seeks to the packet before the time, not to a
+    // keyframe, and every picture until the next keyframe is lost: a clip 5 s
+    // in came out a second short. Starting a GOP's worth before the window
+    // decodes clean into it, and `trim` cuts where it always did. So a window
+    // in the first ten seconds is not seeked at all, which costs nothing.
+    const graphSeek = (i) => {
+        if (!g.ok || copies.length || i >= (g.inputs || []).length) return 0;
+        const src = (spec.inputs || [])[order[i]];
+        if (src && (src.ss || src.to || src.itsoffset || src.streamLoop)) return 0;
+        return inputSeek((g.inputFrom || [])[i] || 0);
+    };
+    if (printedPath.some((p, i) => graphSeek(i) > 0)) pre.push('-copyts', '-start_at_zero');
+
     const inputs = [];
     {
         printedPath.forEach((p, i) => {
             const which = order[i];
             const src = (spec.inputs || [])[which];
             const seek = copySeek.get(which);
+            const from = graphSeek(i);
+            if (from > 0) inputs.push('-ss', String(Number(from.toFixed(3))));
             if (src) {
                 // First of the input options, because it is the one that says
                 // there is more of this input than the file has in it. The

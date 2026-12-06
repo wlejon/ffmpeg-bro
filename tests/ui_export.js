@@ -692,6 +692,17 @@ console.log('\nthe command says what will happen');
     ok(graph.chains.join(';').indexOf('amix') < 0 || A.project.clips.length > 1,
        'and a single clip needs no mixer');
 
+    // Where each `-i`'s window begins, which is the printed command's `-ss`.
+    // A clip an hour into a recording used to be printed with no seek at all,
+    // so the command decoded the hour first; it is now seeked to ten seconds
+    // before its window (a recording with no index loses everything up to the
+    // next keyframe after a seek, and `trim` cuts the rest as before).
+    const first = A.project.clips[0];
+    ok(graph.inputFrom && Math.abs(graph.inputFrom[0] - (first.inPoint || 0)) < 0.01,
+       `each -i says where its window begins (${graph.inputFrom && graph.inputFrom[0]})`);
+    ok(A.command.inputSeek(5) === 0 && A.command.inputSeek(3600) === 3590,
+       'and the command seeks ten seconds before a window, never inside the first ten');
+
     // Put back what this section moved. The script is straight-line and later
     // sections stand on the state earlier ones leave. `slow` in particular is
     // not neutral to leave behind: with it set, the cancellation check further

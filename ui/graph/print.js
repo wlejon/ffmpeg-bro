@@ -158,10 +158,14 @@ export function print(g) {
     // that printed the path without them would be a command that opens a
     // different file.
     const inputRefs = [];
+    // Where each `-i`'s window begins on the file's clock: the renderer's seek
+    // (`ExportGraphInput::from`), and the printed command's `-ss`.
+    const inputFrom = [];
     for (const node of g.nodes) {
         if (node.kind !== 'input' || !node.path) continue;
         inputs[node.index] = node.path;
         inputRefs[node.index] = node.input === undefined ? -1 : node.input;
+        inputFrom[node.index] = Number(node.from) > 0 ? Number(node.from) : 0;
     }
 
     // A sink does not impose a name, it reports one. With a single audible clip
@@ -183,5 +187,5 @@ export function print(g) {
         return null;
     };
 
-    return { chains, inputs, inputRefs, video: pad('v'), audio: pad('a') };
+    return { chains, inputs, inputRefs, inputFrom, video: pad('v'), audio: pad('a') };
 }

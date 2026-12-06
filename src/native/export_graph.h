@@ -43,11 +43,10 @@
 // refused when the input is opened, because painting characters is libass's job
 // and the `subtitles` filter is where it is done.
 //
-// **Every input decodes from the start of its file.** `-filter_complex` with no
-// `-ss` does the same, and `trim` throws away what it does not want. It is the
-// honest reading of the graph and the wrong thing for a clip an hour into a
-// file; when the derivation starts telling this path where each input's window
-// begins, that is where the seek belongs.
+// **Every input seeks to where its window begins** (`ExportGraphInput::from`),
+// at or before it, and its frames keep their file timestamps, which is what
+// `trim` matches on. The printed command does the same with an input `-ss` under
+// `-copyts -start_at_zero` (`ui/command.js`).
 //
 // **A graph ends in as many pads as it ends in.** One sink is opened per
 // unconsumed output, and which of them is the composite is a rule rather than a
