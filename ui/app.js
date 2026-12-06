@@ -10,7 +10,7 @@
 import * as doc from './document.js';
 import * as history from './history.js';
 import { project, projectFps, isGenerator, duration,
-         resolveOverlaps, changed, select, selectMany, trackCount,
+         resolveOverlaps, changed, select, selectMany,
          clipsOf, retainTracks, isTrackLocked, setTrackLocked, ripplesWith, sortClips,
          rippleTrim, rollCut, slipClip, rateStretch, trimClip,
          SPEED_MIN, SPEED_MAX, setSpeed, speedOf, sourceSpan, sourceTime, timelineTime } from './project.js';
@@ -681,10 +681,12 @@ function stageState(id) {
     }
     if (id === 'compose') {
         if (!clips.length) return ['empty', ''];
-        const v = trackCount();
+        // The tracks with something on them. `trackCount()` counts the spare
+        // lane too, and "2 V" over one clip was two of something unexplained.
+        const v = new Set(clips.map((c) => c.track)).size;
         return [`${project.width}×${project.height} · ${projectFps().toFixed(0)}p`,
-                `${v} V · ${clips.length} clip${clips.length === 1 ? '' : 's'} · ` +
-                clock(duration())];
+                `${clips.length} clip${clips.length === 1 ? '' : 's'}` +
+                (v > 1 ? ` on ${v} tracks` : '') + ` · ${clock(duration())}`];
     }
 
     if (id === 'graph') {

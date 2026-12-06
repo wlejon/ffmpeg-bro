@@ -209,12 +209,13 @@
                         <option value="4">4&times;</option>
                     </select>
                 </div>
-                <!-- What the picture shows. These four change the viewer, not
-                     the timeline, so they live under the picture; on the
-                     timeline's bar they read as edits to it. -->
+                <!-- What the picture shows. These change the viewer, not the
+                     timeline, so they live under the picture; on the
+                     timeline's bar they read as edits to it. Grid is not one
+                     of them: it is the canvas's Layout, in the Canvas panel
+                     (and G), and two switches for one setting read as two. -->
                 <div class="group" id="view-tools">
                     <button id="btn-crop" class="text" title="Crop the selected clip by dragging its edges in the picture (C)">Crop</button>
-                    <button id="btn-grid" class="text" title="Lay every clip out side by side as a grid, instead of stacked (G)">Grid</button>
                     <button id="btn-output" class="text" title="Show the rendered result, filters and all, instead of the clips (O)">Render</button>
                     <button id="btn-cues" class="text" title="Show the text of the soft subtitle tracks over the picture (T)">Subtitles</button>
                 </div>
@@ -310,7 +311,7 @@
                 <div id="playhead"></div>
             </div>
             <div id="audio-row" class="track-row">
-                <div class="track-head"><span class="track-name">A1</span></div>
+                <div class="track-head"><span class="track-name" title="The sound of every clip, mixed">A1</span></div>
                 <div class="track-lane" id="lane-audio"><canvas id="wave"></canvas></div>
             </div>
             <div id="tl-scroll-row">

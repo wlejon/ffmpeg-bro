@@ -96,8 +96,8 @@ same four.
 The rest of the bar is the view (zoom out, in, `Fit`, and what part of the
 timeline is showing), `Split` at the playhead, `+ Generated clip…` and, at the
 far end, `Encode →`, the next step. What changes the *picture* rather than the
-timeline — `Crop`, `Grid`, `Render`, `Subtitles` — is on the row under the
-picture.
+timeline — `Crop`, `Render`, `Subtitles` — is on the row under the picture,
+and stack-or-grid is the canvas's **Layout** (or `G`).
 
 Speed is the one that is not a trim: nothing is thrown away, the shot just takes
 longer or less long. When the speed it would need is past what the model holds

@@ -208,12 +208,16 @@ export function showTransform(clip) {
         ])),
 
         head(many ? `Properties · ${list.length} clips` : `Properties · ${clip.name}`),
+        // Where it is first, then the two ways to move it: it read "Down Up
+        // V1", two verbs in front of the thing they were about.
         controlRow('Track', div('btns', [
-            el('button', { cls: 'tiny', text: 'Down', 'data-track': -1,
-                           on: { click: () => nudgeTrack(-1) } }),
-            el('button', { cls: 'tiny', text: 'Up', 'data-track': 1,
+            span(common((k) => k.track) === undefined ? 'mixed' : 'V' + (clip.track + 1), 'mono'),
+            el('button', { cls: 'tiny', text: '▲ Up', 'data-track': 1,
+                           title: 'Move to the track above: drawn in front of the tracks below',
                            on: { click: () => nudgeTrack(1) } }),
-            span(common((k) => k.track) === undefined ? 'mixed' : 'V' + (clip.track + 1), 'mono dim'),
+            el('button', { cls: 'tiny', text: '▼ Down', 'data-track': -1,
+                           title: 'Move to the track below: drawn behind the tracks above',
+                           on: { click: () => nudgeTrack(-1) } }),
         ])),
         controlRow('Opacity', percentSlider('opacity',
             common((k) => k.xform.opacity),

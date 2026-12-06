@@ -335,7 +335,10 @@ function syncLanes() {
         row.className = 'track-row';
         const lock = lockButton(track);
         const head = el('div', { cls: 'track-head' },
-                        [el('span', { cls: 'track-name', text: `V${track + 1}` }), lock]);
+                        [el('span', { cls: 'track-name', text: `V${track + 1}`,
+                                      title: `Video track ${track + 1}` +
+                                             (track ? `: drawn over V${track}` : ': the bottom of the picture') +
+                                             '. Right-click for its sync lock.' }), lock]);
         const lane = document.createElement('div');
         lane.className = 'track-lane';
         const canvas = document.createElement('canvas');

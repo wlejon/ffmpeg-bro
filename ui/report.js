@@ -487,9 +487,11 @@ function headline() {
     const what = state.job ? 'this render'
                : state.lastJob ? 'the last render'
                : 'ffmpeg';
+    // Not "Report" again: the tab beside it already says that, and the bar
+    // read "▸ Report  Report".
     if (!bits.length)
-        return ['Report', n, series.length];
-    return [`Report · ${what}: ${bits.join(' · ')}`, n, series.length];
+        return ['Nothing to report', n, series.length];
+    return [`${what[0].toUpperCase()}${what.slice(1)}: ${bits.join(' · ')}`, n, series.length];
 }
 
 export function draw() {

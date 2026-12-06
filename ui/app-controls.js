@@ -267,7 +267,6 @@ export function splitAt(t, useSelection) {
 export function setLayout(mode) {
     if (project.layout === mode) return;
     project.layout = mode;
-    ctx.el('btn-grid').classList.toggle('on', mode === 'grid');
     viewer.refreshAll();
     updateCropUI();
     showProperties();
@@ -1004,8 +1003,6 @@ export function initAppControls() {
 
     el('btn-split').addEventListener('click', splitAtPlayhead);
     el('btn-crop').addEventListener('click', () => setCropMode(!cropMode));
-    el('btn-grid').addEventListener('click',
-        () => setLayout(project.layout === 'grid' ? 'stack' : 'grid'));
     el('btn-output').addEventListener('click', () => ctx.setOutputPreview(!output.isOn()));
     el('btn-cues').addEventListener('click', () => ctx.setSoftCues(!softcues.isOn()));
     el('btn-export').addEventListener('click', () => shell.goTo('encode'));
