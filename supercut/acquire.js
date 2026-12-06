@@ -191,17 +191,15 @@ export function note() {
 /// what a suite drives. `lookUp` is the one call that asks Twitch anything.
 const CHANNEL_KEY = 'sc.channel';
 
-/// The channel or folder to open on: the one shown last, while it is still here,
-/// else the first folder adopted. **A folder is not in the corpus manifest until
-/// something in it has been transcribed**, so a window that opened on the
-/// manifest alone forgot a folder adopted a minute earlier and said `no corpus
-/// yet` over two recordings it had just measured.
+/// The channel or folder shown last, while it is still here, else ''.
+/// **A folder is not in the corpus manifest until something in it has been
+/// transcribed**, so a window that opened on the manifest alone forgot a folder
+/// adopted a minute earlier and said `no corpus yet` over two recordings it had
+/// just measured.
 export function remembered() {
     let saved = '';
     try { saved = localStorage.getItem(CHANNEL_KEY) || ''; } catch (e) { saved = ''; }
-    if (saved && (local.isLocal(saved) || loadChannel(saved))) return saved;
-    const folders = local.localChannels();
-    return folders.length ? folders[0].channel : '';
+    return saved && (local.isLocal(saved) || loadChannel(saved)) ? saved : '';
 }
 
 function remember(name) {
