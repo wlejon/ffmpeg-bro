@@ -80,11 +80,17 @@ export function setPlayhead(t, seek = true) {
     if (Number.isNaN(t)) return;
     const d = duration();
     transport.t = Math.max(0, Math.min(d, t));
-    const here = clipsAt(transport.t);
+    // **The end of the edit shows its last frame.** The playhead may stand at
+    // the duration itself — a timeline that got shorter under it, a paste at
+    // the end — and that instant is one past every clip, so nothing was in
+    // view and the viewer went black at "00:00:10:00". What is shown is the
+    // frame just before; where the playhead *is* stays the duration.
+    const look = d > 0 ? Math.min(transport.t, d - 1e-4) : transport.t;
+    const here = clipsAt(look);
     // Before the active set, and before the loop below reads `clip.video`: a
     // clip only holds a decoder while the playhead is near it (ui/residency.js),
     // and the ones it has just landed on may not have had one a moment ago.
-    residency.retain(transport.t);
+    residency.retain(look);
     const changedSet = viewer.setActiveSet(here);
     // A clip that has just come into view has its decoder parked wherever it
     // was left, so it always needs the seek even when the caller said not to.
@@ -107,7 +113,7 @@ export function setPlayhead(t, seek = true) {
         // played and left alone, which is also why `viewer.activeClip()` will not
         // take one as the master clock.
         if (!isGenerator(clip)) {
-            const want = sourceTime(clip, transport.t);
+            const want = sourceTime(clip, look);
             if ((seek || changedSet) && Math.abs(clip.video.currentTime - want) > 0.0005)
                 clip.video.currentTime = want;
         }

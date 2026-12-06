@@ -463,6 +463,46 @@ mouseUp(filmRect.left + 2, midY);
 pump(60);
 ok(clip.start === 0, `dragging it back put it at the start (${clip.start.toFixed(4)}s)`);
 
+// Dropped on the spare lane above, a clip is one track up. The new lane made
+// every lane shorter under a pointer that had not moved, the pointer was over
+// the next spare lane, and the clip climbed until the lanes hit their floor:
+// dropped where V2 was, it landed on V4.
+{
+    const yOf = (track) => {
+        const r = rectOf(A.timeline.laneOf(track).lane);
+        return r.top + r.height / 2;
+    };
+    const x = filmRect.left + filmRect.width * 0.3;
+    const y = yOf(1);                 // where the spare lane is at the press
+    mouseDown(x, yOf(0));
+    pump(20);
+    mouseMove(x + 6, yOf(0));
+    pump(20);
+    // Up into the spare lane, then held still there: a real pointer keeps
+    // reporting moves, and each one read the lanes as they had become.
+    for (let i = 0; i < 4; i++) { mouseMove(x + 8, y); pump(30); }
+    mouseUp(x + 8, y);
+    pump(60);
+    ok(clip.track === 1, `dropped on the spare lane, the clip is on V2 (V${clip.track + 1})`);
+    mouseDown(x + 8, yOf(1));
+    pump(20);
+    mouseMove(x + 2, yOf(1));
+    pump(20);
+    for (let i = 0; i < 3; i++) { mouseMove(x, yOf(0)); pump(30); }
+    mouseUp(x, yOf(0));
+    pump(60);
+    ok(clip.track === 0, `and dragged back down it is on V1 again (V${clip.track + 1})`);
+}
+
+// A playhead standing at the very end — where a timeline that got shorter
+// under it leaves it — shows the last frame, not black.
+A.setPlayhead(A.duration());
+pump(60);
+ok(A.viewer.activeClips().length > 0,
+   `at the end of the edit a clip is in view (${A.viewer.activeClips().length})`);
+A.setPlayhead(0);
+pump(40);
+
 // Dragging the ruler scrubs.
 const rulerRect = rectOf(el('ruler'));
 const scrubTo = rulerRect.left + rulerRect.width * 0.35;

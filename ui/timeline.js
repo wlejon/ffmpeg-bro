@@ -660,6 +660,8 @@ function wireVideoLane(entry) {
                 grabTime: xToTime(x), origin: grab.clip.start,
                 originIn: grab.clip.inPoint,
                 originTrack: grab.clip.track, moved: false,
+                // The spare lane as the press found it: see `move` below.
+                topTrack: trackCount() - 1,
             } : null;
         },
         (e) => {
@@ -706,7 +708,15 @@ function wireVideoLane(entry) {
             } else if (drag.edit === 'rate') {
                 rateStretch(drag.clip, drag.what, snapTime(t, drag.clip));
             } else if (drag.edit === 'move') {
-                const track = laneAtY(e.clientY);
+                // **One new track a drag.** Onto the spare top lane, the clip
+                // is on a new track, a lane is added and all of them get
+                // shorter — and the pointer, which has not moved, is now over
+                // the *new* spare lane, so the clip climbed again, and again,
+                // until the lanes hit their floor: dropped where V2 was, it
+                // landed on V4. The spare lane the press saw is as high as
+                // one drag goes.
+                const over = laneAtY(e.clientY);
+                const track = over === null ? null : Math.min(over, drag.topTrack);
                 moveClip(drag.clip, snapStart(drag.clip, drag.origin + delta, playheadTime()),
                          track === null ? drag.originTrack : track);
             } else {
