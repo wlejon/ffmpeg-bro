@@ -83,7 +83,7 @@ export function showProperties() {
         panel.filename.textContent = clip.name;
         panel.filename.classList.remove('dim');
     }
-    showChips(clip.probe);
+    showChips(clip.probe, clip);
     showTransform(clip);
 }
 
@@ -155,9 +155,19 @@ function deadened(rows) {
 
 // ── the chips, in the title bar ────────────────────────────────────────────
 
-function showChips(p) {
+/// **Whose they are, once there is a choice.** With two files on the timeline
+/// the bar read "360×640 · 30 fps" beside a 640×360 25p canvas, and nothing
+/// said those were the portrait clip's numbers rather than the render's — so
+/// with more than one clip the first chip names the clip, and the row says on
+/// hover what it describes.
+function showChips(p, clip) {
     const chip = (text, hot) => span(String(text), 'chip' + (hot ? ' hot' : ''));
+    if (panel.chips) panel.chips.title = clip
+        ? `${clip.name}, as it was recorded — the selected clip's file, not the render`
+        : '';
+    const named = clip && project.clips.length > 1;
     put(panel.chips, () => [
+        named && span(clip.name, 'chip dim'),
         chip(p.format.name.split(',')[0], true),
         p.video && chip(`${p.video.displayWidth}×${p.video.displayHeight}`),
         p.video && chip(p.video.codec),

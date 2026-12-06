@@ -1309,6 +1309,12 @@ console.log('\none waveform, not one per clip');
     const pair = A.project.clips.slice().sort((a, b) => a.start - b.start);
     const a = pair[0], b = pair[1];
 
+    // With two clips the title bar's chips name the one they describe.
+    A.select(b, 'set');
+    pump(10);
+    ok(el('chips').textContent.indexOf(b.name) === 0,
+       `the chips name their clip once there are two (${el('chips').textContent})`);
+
     // Laid over each other on two tracks, covering exactly the same seconds:
     // overlapping in time is the whole case, and tracks are how it is reached.
     b.track = 1;
