@@ -22,7 +22,7 @@
 
 import { project, duration } from './project.js';
 import { el, div, span, put, byId, show } from './dom.js';
-import { bytes, clock } from './format.js';
+import { bytes, clock, basename } from './format.js';
 
 import { settings, preview, currentJob, setJob, onJobChange, isRendering,
          settingsChanged, activeVideoCodec, activeAudioCodec,
@@ -419,7 +419,10 @@ function launch(spec, kind) {
         // be recorded at the start and not when the first message arrives: the
         // channel says which render spoke and never what it was shown, and a
         // subject read later is a subject read after the edit could have moved.
-        noteRender(job, renderSubject(spec));
+        // Not a still: the Report describes the edit's render, and a frame saved
+        // from the picture menu is not one — read as one, it flagged every finding
+        // "measured before the last edit".
+        if (kind !== 'still') noteRender(job, renderSubject(spec));
         setJob(kind);
         lastPoll = bro.ffmpeg.render.poll();
     } catch (e) {
@@ -515,7 +518,10 @@ function begin() {
         return;
     }
     settings.path = spec.path;
-    remember();
+    // Not a still. What a render starts is what the next session opens with,
+    // and one PNG written this way made every later session open on image2 —
+    // a picture where the video was expected. A still is a one-off.
+    if (!(settings.container === 'image2' && settings.extraFormat.update === '1')) remember();
 
     try {
         noteRender(Number(bro.ffmpeg.render.start(spec)) || 0, renderSubject(spec));
@@ -562,6 +568,18 @@ export function tick() {
     // A measurement writes nothing and has nothing on screen of its own: what
     // it produces arrives in the Report drawer, which drains the channel from
     // the frame loop whether or not this workspace is open.
+    if (currentJob() === 'still') {
+        if (p.state === 'running') return;
+        setJob(null);
+        // The export's last word stays the export's: the Write card read the
+        // still's size as the size of the file Write makes.
+        lastPoll = pollBeforeStill;
+        if (hooks.flash)
+            hooks.flash(p.state === 'done' ? `Saved ${basename(stillPath)}`
+                                           : `The frame was not saved: ${p.error || p.state}`);
+        return;
+    }
+
     if (currentJob() === 'measure') {
         if (p.state === 'running') return;
         setJob(null);
@@ -593,6 +611,47 @@ export function tick() {
                                    startQuality(); }
     else { showPanel('form'); drawPreview(); updateSummary(); }
 }
+
+// ── one frame, from the picture's own menu ─────────────────────────────────
+
+/// Write the frame at `t` to `path` as one picture, leaving the Write stage as
+/// it was. Getting a still out used to mean setting that stage up for it —
+/// image2, one picture, a one-frame range — and then setting it back for the
+/// video it was set up for in the first place. The render is the same one
+/// Export runs, so it is the composite with every filter, at the canvas size.
+///
+/// Returns '' when the render started, else why not.
+export function saveStill(path, t) {
+    if (isRendering()) return 'a render is running — wait for it to finish';
+    const keys = ['container', 'path', 'streams', 'rangeIn', 'rangeOut', 'extraFormat',
+                  'videoCodec', 'audio'];
+    const kept = {};
+    for (const k of keys) kept[k] = settings[k];
+    let spec = null;
+    try {
+        const step = 1 / Math.max(1, outputFps());
+        settings.rangeIn = 0; settings.rangeOut = 0;
+        const total = range().end;
+        const at = Math.max(0, Math.min(Number(t) || 0, total - step));
+        settings.container = 'image2';
+        settings.path = String(path);
+        settings.extraFormat = { update: '1' };
+        settings.streams = [{ id: 1, kind: 'video', source: 'composite' }];
+        settings.audio = false;
+        settings.videoCodec = bro.ffmpeg.guessCodec('image2', settings.path) || 'png';
+        settings.rangeIn = at;
+        settings.rangeOut = Math.min(total, at + step);
+        spec = buildSpec();
+    } finally {
+        for (const k of keys) settings[k] = kept[k];
+    }
+    stillPath = String(path);
+    pollBeforeStill = lastPoll;
+    return launch(spec, 'still') ? '' : (preview.error || 'the still could not be started');
+}
+
+let stillPath = '';
+let pollBeforeStill = null;
 
 // ── what the app and the tests reach for ───────────────────────────────────
 

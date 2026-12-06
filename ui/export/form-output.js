@@ -559,7 +559,10 @@ function pickMuxer(name, ctx, opts = {}) {
     settings.container = name;
     const c = muxerInfo(name);
     if (c) {
-        if (c.videoCodecs.indexOf(settings.videoCodec) < 0) settings.videoCodec = c.videoCodec;
+        // Leaving pictures, the picture codec goes too: MJPEG is legal in MP4 and
+        // is not what anyone leaving a still for a video means.
+        if (c.videoCodecs.indexOf(settings.videoCodec) < 0 ||
+            (previous === 'image2' && name !== 'image2')) settings.videoCodec = c.videoCodec;
         if (c.audioCodecs.indexOf(settings.audioCodec) < 0) settings.audioCodec = c.audioCodec;
         if (name !== 'tee') fitStreamsTo(c, previous);
     }

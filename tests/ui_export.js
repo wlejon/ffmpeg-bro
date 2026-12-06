@@ -4614,17 +4614,23 @@ console.log('\nkeep trying if it drops');
        `and the range is the frame at the playhead (${S.rangeIn}–${S.rangeOut})`);
     ok(/one picture/.test(el('ex-summary').textContent), 'the summary says one picture');
     ok(!!f('still-here'), 'with a button to take the playhead frame again');
-    const job = bro.ffmpeg.render.start(A.exporter.buildSpec());
-    ok(job > 0, 'the still render starts');
+    const storedBefore = localStorage.getItem(EXPORT_STORE_KEY);
+    el('ex-go').click();
+    pump(5);
     waitFor('the still render', () => !bro.ffmpeg.render.poll().running, 60000);
-    same(bro.ffmpeg.render.poll().state, 'done', 'and finishes');
+    pump(10);
+    same(bro.ffmpeg.render.poll().state, 'done', 'the still exported from Write finishes');
     const p = bro.ffmpeg.probe(out);
     ok(!!p && p.video && p.video.codec === 'png', 'and writes one PNG');
+    ok(localStorage.getItem(EXPORT_STORE_KEY) === storedBefore,
+       'and is not what the next session opens with — a still is a one-off');
 
     f('path').value = out.replace(/\.png$/, '.mp4');
     f('path').dispatchEvent(new Event('change'));
     pump(60);
     same(S.container, 'mp4', 'an .mp4 path afterwards leaves pictures for MP4');
+    ok(S.videoCodec !== 'png' && S.videoCodec !== 'mjpeg',
+       `with a video encoder rather than the picture one (${S.videoCodec || 'the default'})`);
     ok(S.streams.some((s) => s.source === 'mix'), 'with the mix back, which pictures could not hold');
     ok(S.rangeIn === 0 && S.rangeOut === 0, 'and the whole range back, not the one frame');
 
@@ -4636,6 +4642,23 @@ console.log('\nkeep trying if it drops');
     A.exporter.redraw();
     pump(20);
     if (blob !== null) localStorage.setItem(EXPORT_STORE_KEY, blob);
+}
+
+// ── a still from the picture menu leaves Write alone ───────────────────────
+{
+    const out = `${bro.appDir}/../out/ui-export-menu-still.png`;
+    const S = A.exporter.currentSettings();
+    const before = JSON.stringify([S.container, S.path, S.streams, S.rangeIn, S.rangeOut, S.extraFormat]);
+    const statusBefore = A.exporter.lastStatus();
+    const why = A.exporter.saveStill(out, 1.5);
+    same(why, '', 'saveStill starts');
+    waitFor('the still', () => !A.exporter.currentJob || !bro.ffmpeg.render.poll().running, 60000);
+    pump(10);
+    const p = bro.ffmpeg.probe(out);
+    ok(!!p && p.video && p.video.codec === 'png', 'and writes one PNG');
+    same(JSON.stringify([S.container, S.path, S.streams, S.rangeIn, S.rangeOut, S.extraFormat]), before,
+         'without touching what Write is set to');
+    ok(A.exporter.lastStatus() === statusBefore, 'nor the last word of the export');
 }
 
 console.log(`\n${checks} checks passed`);

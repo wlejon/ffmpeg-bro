@@ -721,7 +721,22 @@ function pictureMenu(clip, e) {
         changed('edit');
     };
     const fit = clip.xform.fit;
+    // **The still in front of you, from the picture itself.** The way to it was
+    // the Write stage set up as image2, one picture, one frame — and set back
+    // after. This writes the render's frame (the composite, every filter) and
+    // leaves Write alone.
+    const saveFrame = () => {
+        if (typeof showSaveFileDialog !== 'function') return;
+        const t = transport.t;
+        const name = `${String(clip.path || 'frame').replace(/\.[^./\\]*$/, '')}-${t.toFixed(2)}s.png`;
+        const path = showSaveFileDialog('Picture|png;jpg;bmp;webp', name);
+        if (!path) return;
+        const why = exporter.saveStill(path, t);
+        ctx.flash(why || `Saving the frame at ${clock(t)}…`);
+    };
     const items = [
+        { label: 'Save this frame as a picture…', action: saveFrame },
+        '-',
         { label: 'Fit inside the frame', checked: fit === 'contain', action: xf((x) => { x.fit = 'contain'; }) },
         { label: 'Fill the frame (crop the overflow)', checked: fit === 'cover', action: xf((x) => { x.fit = 'cover'; }) },
         { label: 'Stretch to the frame', checked: fit === 'stretch', action: xf((x) => { x.fit = 'stretch'; }) },

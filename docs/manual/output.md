@@ -171,12 +171,17 @@ Under it, the names that will actually land on disk — the first few and the
 last — because a `%04d` pattern is easy to get wrong once and then not trust.
 `-start_number` sits beside them, since a run does not have to begin at one.
 
-One PNG of the frame at the playhead is the fastest way to get a still out of
-an edit: type a name ending in `.png` (or `.jpg`, `.bmp`) into **Write to**.
+The fastest way to get a still out of an edit is the picture's own right-click
+menu: **Save this frame as a picture…** asks for a name and writes the frame at
+the playhead — the composite, every filter, at the canvas size — without
+touching anything on this stage.
+
+From this stage, type a name ending in `.png` (or `.jpg`, `.bmp`) into **Write to**.
 A single name is `One picture`, and `One picture` is the frame at the playhead:
 the range becomes that one frame, and **Take the frame at the playhead** takes
 it again after the playhead moves. Picking a video format afterwards gives the
-whole range back.
+whole range back and a video encoder. A still is a one-off: what a render
+starts is what the next session opens with, except a still.
 
 Any extension typed into **Write to** picks its format the same way — `.mp3`
 is MP3 — and a format takes out the made streams it cannot hold (the picture
