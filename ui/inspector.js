@@ -168,12 +168,22 @@ function showChips(p, clip) {
     const named = clip && project.clips.length > 1;
     put(panel.chips, () => [
         named && span(clip.name, 'chip dim'),
-        chip(p.format.name.split(',')[0], true),
+        chip(formatChip(p.format.name, clip && clip.input && clip.input.path), true),
         p.video && chip(`${p.video.displayWidth}×${p.video.displayHeight}`),
         p.video && chip(p.video.codec),
         p.video && p.video.fps && chip(p.video.fps.toFixed(3) + ' fps'),
         p.audio && chip(`${p.audio.codec} ${p.audio.channels}ch`),
     ]);
+}
+
+/// One name for the demuxer. libavformat's is a list for a family —
+/// `mov,mp4,m4a,3gp,3g2,mj2` — and its first entry put "mov" beside an `.mp4`;
+/// the entry the file's own extension names is the one somebody recognises.
+export function formatChip(name, path) {
+    const names = String(name || '').split(',');
+    const m = /\.([A-Za-z0-9]+)$/.exec(String(path || ''));
+    const ext = m ? m[1].toLowerCase() : '';
+    return names.indexOf(ext) >= 0 ? ext : names[0];
 }
 
 // ── the transform panel ────────────────────────────────────────────────────

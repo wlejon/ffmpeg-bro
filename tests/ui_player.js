@@ -110,6 +110,9 @@ ok(Math.abs(clip.length - p.video.duration) < 0.01,
 ok(el('src-detail').textContent.indexOf('What came back') >= 0,
    'the Sources stage read the input');
 ok(el('chips').textContent.length > 0, `chips: ${el('chips').textContent.replace(/\s+/g, ' ').trim()}`);
+if (/\.mp4$/i.test(args[0]))
+    ok(el('chips').textContent.indexOf('mp4') >= 0 && el('chips').textContent.indexOf('mov') < 0,
+       'an .mp4 is called mp4, not the first name of libavformat’s mov,mp4,… family');
 ok(el('tc-duration').textContent !== '00:00:00:00',
    `duration timecode ${el('tc-duration').textContent}`);
 
