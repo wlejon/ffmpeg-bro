@@ -193,7 +193,7 @@ void capture(void* ptr, int level, const char* fmt, va_list vl) {
     // not anybody is looking. libav writes to stderr by default, which for a
     // windowed build goes nowhere, so the printing half routes into bro's
     // logger with everything else.
-    const bool print = level <= av_log_get_level();
+    bool print = level <= av_log_get_level();
     if (!print && level > kCapture) return;
 
     char line[1024];
@@ -214,6 +214,18 @@ void capture(void* ptr, int level, const char* fmt, va_list vl) {
     if (!len) return;
 
     const char* src = sourceOf(ptr);
+
+    // swscale's "No accelerated colorspace conversion found from X to Y" is a
+    // note about its own speed (no SIMD path for that pair on this CPU), said at
+    // AV_LOG_WARNING. A render that converts for its preview says it every time,
+    // and the Report then calls a perfectly good render "1 warning" with nothing
+    // anybody could do about it. Kept, as information: it is true and it is
+    // under Everything.
+    if (level == AV_LOG_WARNING && src && std::strcmp(src, "swscaler") == 0 &&
+        std::strncmp(line, "No accelerated colorspace conversion", 36) == 0) {
+        level = AV_LOG_INFO;
+        print = level <= av_log_get_level();
+    }
 
     // **The one place a recovery can be counted**, because the fifo muxer keeps
     // no counter and publishes nothing. These three strings are
