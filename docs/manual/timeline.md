@@ -63,7 +63,10 @@ can be done to it. A clip: split it or cut away either side of where you
 clicked, crop, mute, move it between tracks, delete it with or without closing
 the gap. An empty lane: put the playhead there, add a generated clip, select
 everything. The ruler: put the playhead there, zoom about that point. A track's
-name: its sync lock. Each item shows its key, if it has one.
+name: its sync lock. A clip's picture on the monitor: fit, fill, stretch or
+actual size, reset its position or crop, then the clip's own items at the
+playhead. A source on the Sources stage: use it, copy its path, read it again,
+remove it. Each item shows its key, if it has one.
 
 **Drop more files** to add them. One or two land after what is already there.
 Three or more is a different act — that is a morning's recordings, not an edit —

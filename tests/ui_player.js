@@ -402,6 +402,21 @@ ok(menuItems().includes('Move the playhead here'), 'the ruler has its own menu')
 keyDown('Escape'); keyUp('Escape');
 pump(40);
 ok(!document.querySelector('.ctx-menu'), 'Escape closes it');
+
+// The picture has one too: how it sits in the frame, then the clip's own.
+const stageBox = rectOf(el('stage'));
+const picAt = [stageBox.left + stageBox.width / 2, stageBox.top + stageBox.height / 2];
+click(picAt[0], picAt[1], 2);
+pump(40);
+ok(menuItems().includes('Fill the frame (crop the overflow)') &&
+   menuItems().some((s) => s.startsWith('Split at the playhead')),
+   'a right click on the picture opens its menu, with the clip\'s after it');
+const fitWas = clip.xform.fit;
+clickItem('Fill the frame (crop the overflow)');
+ok(clip.xform.fit === 'cover', `and Fill sets the clip to cover the frame (${clip.xform.fit})`);
+clip.xform.fit = fitWas;
+A.viewer.refreshAll();
+pump(20);
 el('btn-zoom-fit').click();
 pump(40);
 

@@ -204,6 +204,17 @@ let held = false;
 /// the default `scrollSpeed` of 48 everywhere else (src/platform/wheel.h).
 const NOTCH_PX = (typeof process !== 'undefined' && process.platform === 'darwin') ? 10 : 48;
 
+/// A wheel event as notches, one way or the other: `{dx, dy}`, the one the
+/// wheel mostly went along and 0 for the other, each at most 5 a event.
+/// Shift turns a vertical wheel sideways (bro already does that off macOS).
+export function wheelNotches(e) {
+    const unit = e.deltaMode === 1 ? NOTCH_PX : e.deltaMode === 2 ? NOTCH_PX * 10 : 1;
+    let dx = (e.deltaX || 0) * unit, dy = (e.deltaY || 0) * unit;
+    if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+    const n = (d) => Math.max(-5, Math.min(5, d / NOTCH_PX));
+    return Math.abs(dx) > Math.abs(dy) ? { dx: n(dx), dy: 0 } : { dx: 0, dy: n(dy) };
+}
+
 function hold() { held = true; }
 
 /// Follow the playhead again — playback starting.
@@ -823,17 +834,14 @@ export function initTimeline(refs) {
     // fifth of the window.
     refs.timeline.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const unit = e.deltaMode === 1 ? NOTCH_PX : e.deltaMode === 2 ? NOTCH_PX * 10 : 1;
-        let dx = (e.deltaX || 0) * unit, dy = (e.deltaY || 0) * unit;
-        if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+        const { dx, dy } = wheelNotches(e);
         if (!dx && !dy) return;
         hold();
-        const notches = (d) => Math.max(-5, Math.min(5, d / NOTCH_PX));
-        if (Math.abs(dx) > Math.abs(dy)) {
-            panBy(notches(dx) * 0.2 * view.span);
+        if (dx) {
+            panBy(dx * 0.2 * view.span);
         } else {
             const x = lanes.length ? localX(e, lanes[0].canvas) : 0;
-            zoomBy(Math.pow(1.25, notches(dy)), xToTime(x));
+            zoomBy(Math.pow(1.25, dy), xToTime(x));
         }
     });
 

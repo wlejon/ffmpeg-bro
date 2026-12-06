@@ -579,6 +579,11 @@ export function setCropMode(on) {
 /// The ones that cut ("here") act at the moment clicked: the playhead goes
 /// there first, which is also where the picture is of what was cut.
 function timelineMenu(what, e) {
+    const items = timelineItems(what);
+    if (items) showMenu(e.clientX, e.clientY, items);
+}
+
+function timelineItems(what) {
     const K = keyLabel;
     const fit = { label: 'Show the whole timeline', keys: '0', action: () => timeline.fitView() };
     const zoomHere = (f) => () => timeline.zoomBy(f, what.t);
@@ -599,13 +604,19 @@ function timelineMenu(what, e) {
             showProperties();
             changed('moved');
         };
+        // "here" is where the click was on the timeline; from the picture it
+        // is the playhead, and the menu says so.
+        const here = what.atPlayhead ? 'at the playhead' : 'here';
+        const toHere = what.atPlayhead ? 'to the playhead' : 'to here';
         items = [
-            { label: 'Split here', keys: 'S', disabled: !inside, action: at(splitAtPlayhead) },
-            { label: 'Cut off everything before here', keys: 'Q', disabled: !inside,
-              title: 'Trim the start of the clip to here and close the gap',
+            { label: `Split ${here}`, keys: 'S', disabled: !inside, action: at(splitAtPlayhead) },
+            { label: `Cut off everything before ${what.atPlayhead ? 'the playhead' : 'here'}`,
+              keys: 'Q', disabled: !inside,
+              title: `Trim the start of the clip ${toHere} and close the gap`,
               action: at(() => trimToPlayhead('start')) },
-            { label: 'Cut off everything after here', keys: 'W', disabled: !inside,
-              title: 'Trim the end of the clip to here and close the gap',
+            { label: `Cut off everything after ${what.atPlayhead ? 'the playhead' : 'here'}`,
+              keys: 'W', disabled: !inside,
+              title: `Trim the end of the clip ${toHere} and close the gap`,
               action: at(() => trimToPlayhead('end')) },
             '-',
             { label: 'Crop…', keys: 'C', disabled: many || !hasPicture(clip),
@@ -655,7 +666,33 @@ function timelineMenu(what, e) {
               action: () => { if (setTrackLocked(what.track, !locked)) changed('lock'); } },
         ];
     }
-    if (items) showMenu(e.clientX, e.clientY, items);
+    return items;
+}
+
+/// A right click on a clip's picture: how it sits in the frame, then the same
+/// clip menu the timeline gives it, about the moment the playhead is on.
+function pictureMenu(clip, e) {
+    if (!isSelected(clip)) select(clip, 'set');
+    const xf = (write) => () => {
+        for (const k of subjects()) write(k.xform);
+        viewer.refreshAll();
+        updateCropUI();
+        showProperties();
+        changed('edit');
+    };
+    const fit = clip.xform.fit;
+    const items = [
+        { label: 'Fit inside the frame', checked: fit === 'contain', action: xf((x) => { x.fit = 'contain'; }) },
+        { label: 'Fill the frame (crop the overflow)', checked: fit === 'cover', action: xf((x) => { x.fit = 'cover'; }) },
+        { label: 'Stretch to the frame', checked: fit === 'stretch', action: xf((x) => { x.fit = 'stretch'; }) },
+        { label: 'Actual size (1:1)', checked: fit === 'actual', action: xf((x) => { x.fit = 'actual'; }) },
+        { label: 'Reset position and zoom', action: xf((x) => { x.panX = x.panY = 0; x.zoom = 1; }) },
+        { label: 'Reset the crop', action: xf((x) => { x.crop = { l: 0, t: 0, r: 0, b: 0 }; }) },
+        '-',
+    ];
+    const rest = timelineItems({ area: 'clip', clip, track: clip.track, t: transport.t,
+                                 atPlayhead: true });
+    showMenu(e.clientX, e.clientY, items.concat(rest || []));
 }
 
 export function initAppControls() {
@@ -737,12 +774,24 @@ export function initAppControls() {
 
     // ── the viewer: pan, zoom and crop the picture ─────────────────────────────
 
+    stage.addEventListener('contextmenu', (e) => {
+        const r = stage.getBoundingClientRect();
+        const hit = viewer.clipAtPoint(e.clientX - r.left, e.clientY - r.top);
+        if (!hit) return;
+        e.preventDefault();
+        pictureMenu(hit, e);
+    });
+
     stage.addEventListener('wheel', (e) => {
         const r = stage.getBoundingClientRect();
         const hit = viewer.clipAtPoint(e.clientX - r.left, e.clientY - r.top);
         const c = hit || project.selected;
         if (!c) return;
-        const f = e.deltaY > 0 ? 1 / 1.1 : 1.1;
+        // By how far the wheel went, as on the timeline (`wheelNotches`): a
+        // sideways swipe is not a zoom, and a trackpad is not a run of notches.
+        const notches = timeline.wheelNotches(e).dy;
+        if (!notches) { e.preventDefault(); return; }
+        const f = Math.pow(1.1, -notches);
         // Scaling the whole selection at once is the useful version when a grid of
         // twelve wants pushing in together — but only when the pointer is over one
         // of them, so a stray wheel on the background changes nothing.
@@ -759,6 +808,8 @@ export function initAppControls() {
     {
         let pan = null;
         stage.addEventListener('mousedown', (e) => {
+            // A right press is a menu (below), not a pan.
+            if (e.button !== 0) return;
             if (cropMode) return;
             // Clicking a picture picks it. With several clips on screen — a stack
             // or a grid — "the selected one" and "the one you are pointing at"
