@@ -508,6 +508,19 @@ public:
                 continue;
             }
 
+            // **After a seek, video starts at a keyframe.** A file with no
+            // index lands mid-GOP, and the pictures before the next keyframe
+            // refer to ones the decoder never saw: h264 drops them anyway and
+            // says `mmco: unref short failure` for each, which reached the
+            // Report as errors on merely opening a TS. Bounded, so a stream
+            // that never flags a keyframe (intra refresh) still plays.
+            if (keyWait_ > 0 && pkt_->stream_index >= 0 &&
+                static_cast<unsigned>(pkt_->stream_index) < fmt_->nb_streams &&
+                startsAtKeyframe(fmt_->streams[pkt_->stream_index]->codecpar)) {
+                if (pkt_->flags & AV_PKT_FLAG_KEY) keyWait_ = 0;
+                else { --keyWait_; continue; }
+            }
+
             if (StreamFilter* f = filterFor(pkt_->stream_index)) {
                 std::string why;
                 if (!f->push(pkt_, &why)) {
@@ -648,6 +661,7 @@ public:
         // Audio packets between the keyframe and the target are skipped
         // in `readPacket` and `emitFiltered` — see the floor logic there.
         seekFloorNs_ = pts;
+        keyWait_ = kKeyWait;
         drained_ = false;
         for (auto& f : filtered_) {
             f->filter->reset();
@@ -802,6 +816,12 @@ private:
     /// position, playing content from before the moment on screen. Set
     /// in `seekTo`, cleared on the first audio packet at or past it.
     TimeNs seekFloorNs_ = 0;
+    /// How many more video packets may be dropped waiting for a keyframe: set
+    /// at the start and on every seek, zero once one has been read (see
+    /// `readPacket`). 600 is twenty seconds at 30 fps, past any GOP a seek
+    /// lands in, and short of losing a stream that never flags one.
+    static constexpr int kKeyWait = 600;
+    int keyWait_ = kKeyWait;
     bool endless_ = false;
 };
 

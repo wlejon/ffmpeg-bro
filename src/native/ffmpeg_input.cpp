@@ -383,6 +383,13 @@ double inputEpoch(const MediaInput& in, double containerStart) {
     return containerStart + in.ss - in.itsoffset;
 }
 
+bool startsAtKeyframe(const AVCodecParameters* par) {
+    if (!par || par->codec_type != AVMEDIA_TYPE_VIDEO) return false;
+    if (par->codec_id == AV_CODEC_ID_WRAPPED_AVFRAME) return false;
+    const AVCodecDescriptor* d = avcodec_descriptor_get(par->codec_id);
+    return d && !(d->props & AV_CODEC_PROP_INTRA_ONLY);
+}
+
 double inputLimit(const MediaInput& in) {
     return in.duration > 0.0 ? in.duration + in.itsoffset : 0.0;
 }

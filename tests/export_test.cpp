@@ -3542,6 +3542,7 @@ int main(int argc, char* argv[]) {
             // two seconds apart, so the middle of a GOP is a second past one.
             SourceVideo sv;
             std::string verr;
+            const uint64_t logFrom = drainReport(0, 0, 1 << 20).logCursor;
             if (sv.open(scanned, &verr)) {
                 const double mid = whole.times.size() >= 3
                     ? whole.times[2] + 1.0 : 1.0;
@@ -3551,6 +3552,14 @@ int main(int argc, char* argv[]) {
                 checkf(f && at <= mid + 1e-3,
                        "a seek into a TS starts at or before the time (%.3f for %.3f)",
                        at, mid);
+                // And it says nothing doing it: the pictures before the first
+                // keyframe are not decoded, so h264 has no missing references
+                // to complain of (`mmco: unref short failure` in the Report).
+                int complaints = 0;
+                for (const auto& r : drainReport(logFrom, 0, 1 << 20).logs)
+                    if (r.level <= AV_LOG_ERROR) ++complaints;
+                checkf(complaints == 0, "and the decoder reports no errors doing it (%d)",
+                       complaints);
 
                 // **Where the timeline draws a keyframe is where its picture
                 // is.** The list counts decode stamps from the stream's origin

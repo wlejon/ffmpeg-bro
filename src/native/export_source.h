@@ -135,6 +135,10 @@ private:
     double curPts_ = 0.0, pendingPts_ = 0.0, rgbaPts_ = -1.0;
     bool haveCur_ = false, havePending_ = false, haveRgba_ = false;
     bool started_ = false, eof_ = false, drained_ = false;
+    /// Packets still to drop waiting for a keyframe after a seek or the open;
+    /// see `nextRaw`. Bounded so a stream that never flags one still decodes.
+    static constexpr int kKeyWait = 600;
+    int keyWait_ = kKeyWait;
 };
 
 /// Pulled a block at a time at the output rate, so the mixer can ask for

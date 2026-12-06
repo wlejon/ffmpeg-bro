@@ -24,6 +24,7 @@ bool SourceVideo::open(const MediaInput& in, std::string* err) {
     AVStream* st = fmt_->streams[stream_];
     rotation_ = rotationOf(st);
     timeBase_ = st->time_base;
+    keyWait_ = startsAtKeyframe(st->codecpar) ? kKeyWait : 0;
     // Where this input's zero is. The container's own start time is part of it
     // and always was; `-ss` and `-itsoffset` are the rest, which is why they
     // are one number here rather than a special case at every point of use.
@@ -171,6 +172,7 @@ void SourceVideo::seekTo(double t) {
         avcodec_flush_buffers(dec_);
         haveCur_ = havePending_ = haveRgba_ = false;
         drained_ = eof_ = false;
+        keyWait_ = startsAtKeyframe(fmt_->streams[stream_]->codecpar) ? kKeyWait : 0;
         started_ = true;
         if (at <= 0.0 || lead == kLead[std::size(kLead) - 1]) break;
         if (!decodeOne() || pendingPts_ <= want + 1e-3) break;
@@ -239,6 +241,14 @@ bool SourceVideo::decodeOne() {
         rc = loop_.read(fmt_, pkt_);
         if (rc < 0) { eof_ = true; continue; }
         if (pkt_->stream_index != stream_) continue;
+        // **From a keyframe.** A seek into a file with no index lands mid-GOP,
+        // and pictures before the next keyframe refer to ones never decoded:
+        // h264 drops them anyway, saying `mmco: unref short failure` for each,
+        // and that reached the Report as errors on playing a TS.
+        if (keyWait_ > 0) {
+            if (pkt_->flags & AV_PKT_FLAG_KEY) keyWait_ = 0;
+            else { --keyWait_; continue; }
+        }
         if (avcodec_send_packet(dec_, pkt_) < 0) {
             // A damaged packet is not the end of the clip; the next
             // keyframe picks the picture back up.

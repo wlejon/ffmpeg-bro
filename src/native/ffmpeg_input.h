@@ -366,6 +366,14 @@ bool openInput(AVFormatContext** out, const MediaInput& in, std::string* err,
 /// timestamp so that the input's zero is where the input says it is.
 double inputEpoch(const MediaInput& in, double containerStart);
 
+/// Does a reader of this video stream have to start at a keyframe after a seek?
+///
+/// True for a codec with inter frames, whose pictures before the first
+/// keyframe refer to ones the decoder never saw. False for an intra-only one,
+/// and for lavfi's `wrapped_avframe` (a device or generator), whose packets
+/// carry no keyframe flag and every one of which is a whole picture.
+bool startsAtKeyframe(const AVCodecParameters* par);
+
 /// Where this input ends on its own clock, or 0 for "at the end of the file".
 double inputLimit(const MediaInput& in);
 
