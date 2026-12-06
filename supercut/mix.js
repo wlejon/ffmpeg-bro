@@ -607,7 +607,7 @@ function cardFor(clip) {
             // moment the finder matched: a slip and a trim both move it, and a
             // card showing where the *search* landed would go on saying so
             // after the footage under it had been moved somewhere else.
-            el('span', { cls: 'when mono', text: clock(clip.inPoint) }),
+            el('span', { cls: 'when mono', text: clock(cuts.recordingTime(clip)) }),
             el('span', { cls: 'len mono', text: `${clip.length.toFixed(2)}s` }),
             el('span', { cls: 'spacer' }),
             el('button', { cls: 'rate', title: 'Speed',

@@ -47,7 +47,7 @@ import * as inputsModel from '../ui/inputs.js';
 import * as documentModel from '../ui/document.js';
 import { settings } from '../ui/export/state.js';
 import { buildSpec } from '../ui/export/spec.js';
-import { tickAnalysis, readCount, useWorker } from '../ui/analysis.js';
+import { tickAnalysis, landedCount, useWorker } from '../ui/analysis.js';
 import * as loudness from '../ui/loudness.js';
 import { transport } from '../ui/transport.js';
 import { clock } from '../ui/format.js';
@@ -154,6 +154,7 @@ function placeMoment(spec, input) {
     touched();
     mix.draw();
     screen.refresh();
+    drawBar();
     // Here rather than at the first click on the card — see `screen.warm`.
     screen.warm();
     return clip;
@@ -360,10 +361,12 @@ mix.initMix({
     seek,
     // Under a moving hand: the picture follows the edit, and nothing is written
     // down until the gesture ends.
-    moved: () => screen.refresh(),
-    edited: () => { touched(); screen.refresh(); },
+    // Each redraws the transport too: its "0:00 / 0:00" stayed at nothing
+    // after clips were added, until something played.
+    moved: () => { screen.refresh(); drawBar(); },
+    edited: () => { touched(); screen.refresh(); drawBar(); },
     resized: () => mix.placePlayhead(transport.t),
-    cleared: () => line.forget(),
+    cleared: () => { line.forget(); drawBar(); },
 });
 
 results.initResults({
@@ -550,8 +553,10 @@ function frame() {
     // A reading landing is the one thing that changes what a card looks like
     // without anybody having touched it. Counted rather than watched, because
     // repainting forty canvases every frame to catch the one frame something
-    // arrives is the cost this loop exists to avoid.
-    const reads = readCount();
+    // arrives is the cost this loop exists to avoid. Counted as answers land,
+    // not as reads are sent: counting the sending repainted each card before
+    // its reading came back, and the card stayed blank until a zoom redrew it.
+    const reads = landedCount();
     if (reads !== lastReads) { lastReads = reads; mix.repaint(); }
 
     // A cut landing changes which file a clip is of, and therefore its in-point,

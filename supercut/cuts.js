@@ -356,6 +356,16 @@ function nameFor(clip, from, to) {
     return `${stem}-${from.toFixed(3)}-${to.toFixed(3)}.mkv`;
 }
 
+/// Where in the *recording* a clip starts, which is not its in-point once it is
+/// cut: the cut is its own file and the in-point is rebased onto it, so a word
+/// found at 2:28 showed 0:10 on its card. The cut's name carries where it was
+/// taken from (`nameFor`), and the name is what a saved document keeps, so it
+/// is read back from there rather than held beside the clip.
+export function recordingTime(clip) {
+    const m = /-(\d+\.\d{3})-(\d+\.\d{3})\.mkv$/.exec(String(clip.path || ''));
+    return (m ? Number(m[1]) : 0) + (clip.inPoint || 0);
+}
+
 /// The stream rows a copy of this recording is made of.
 ///
 /// `copyRowsOf` is the one home for which streams can be copied at all — the

@@ -122,6 +122,13 @@ let windowed = 0;       // window reads in flight — see `tickAnalysis`
 /// *replaces* what it produced and leaves the lanes, the strip count and the
 /// coverage mask looking exactly as they did.
 let reads = 0;
+/// How many answers have landed on a clip — a waveform or a strip of pictures
+/// written onto it. What a view with no `changed()` listener of its own (the
+/// supercut window's cards) watches to know to repaint: `reads` counts a read
+/// when it is *sent*, so watching that repainted each card before its answer
+/// came back and never after, and a card stayed blank until something else
+/// redrew it.
+let landed = 0;
 
 /// What each half of each clip is reading and what it has been asked for, by
 /// clip id. Not held on the clip: it is bookkeeping about reads in flight, and
@@ -511,6 +518,7 @@ function receive(msg) {
             if (!clip.peaks || !clip.peaks.have) clip.peaks = newPeaks(clip, msg.peaks, h.about);
             scatter(clip.peaks, msg.peaks);
         }
+        landed++;
         changed('analysis');
         return;
     }
@@ -547,6 +555,7 @@ function receive(msg) {
             (s) => !(s.from >= strip.from - 0.5 && s.to <= strip.to + 0.5 &&
                      s.step >= strip.step - 1e-6)));
         if (clip.film.strips.length > STRIPS_KEPT) clip.film.strips.length = STRIPS_KEPT;
+        landed++;
         changed('analysis');
     });
 }
@@ -610,3 +619,6 @@ export function pending() { return queued + windowed; }
 /// How many reads have been made of anything, ever. See `reads` for why this is
 /// the only thing that can check what this module is for.
 export function readCount() { return reads; }
+
+/// How many answers have landed, ever. See `landed`.
+export function landedCount() { return landed; }

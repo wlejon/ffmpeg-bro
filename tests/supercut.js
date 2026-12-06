@@ -444,8 +444,20 @@ console.log('\nwhat is running');
 console.log('\ncutting');
 {
     const before = order().map((c) => ({ id: c.id, len: c.length, at: c.start }));
+    const whereBefore = order().map((c) => A.cuts.recordingTime(c));
     for (let i = 0; i < 400 && A.cuts.pending(); i++) pump(25);
     ok(!A.cuts.pending(), `every cut settled (${A.cuts.pending()} left)`);
+    // **A card says where in the recording its clip is, cut or not.** The cut
+    // rebases the in-point onto its own file, and the card read that: a word
+    // found at 2:28 showed 0:10.
+    // The fixture is too short to be cut (see below), so the rebase itself is
+    // asserted on a cut's name directly.
+    const t = A.cuts.recordingTime({ path: '/c/vids-output-137.017-160.440.mkv', inPoint: 10.1 });
+    ok(Math.abs(t - 147.117) < 1e-6, `a cut's clip is read back into the recording (${t})`);
+    const whereAfter = order().map((c) => A.cuts.recordingTime(c));
+    ok(whereAfter.every((t, i) => Math.abs(t - whereBefore[i]) < 0.01),
+       `each clip is at the same place in the recording after its cut ` +
+       `(${whereBefore.map((t) => t.toFixed(2))} → ${whereAfter.map((t) => t.toFixed(2))})`);
 
     const isCut = (c) => c.path.replace(/\\/g, '/').indexOf('/build/cuts/') >= 0;
     // **Which branch this is depends on the file, and both are the right
