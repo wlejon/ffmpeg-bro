@@ -528,6 +528,9 @@ function receive(msg) {
             from: msg.to > 0 ? msg.from : 0,
             to: msg.to > 0 ? msg.to : (clip.media || 0),
             step: 0,
+            // The strip so far of a read still going (`analyze-worker.js`); the
+            // finished one covers it and takes its place.
+            partial: msg.done === false,
         };
         // The sampling this strip **answers for**, from what was asked rather
         // than from what came back. A file that ran out of frames gives a short

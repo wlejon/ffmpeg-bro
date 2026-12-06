@@ -230,7 +230,10 @@ const waveFraction = (canvas) => {
     for (let i = 0; i < d.length; i += 4) if (d[i + 1] - d[i] > 40) lit++;
     return lit / (d.length / 4);
 };
-waitFor('the worker to read the clip', () => clip.film && (clip.peaks || !p.audio), 30000);
+// A strip is posted as it grows (`analyze-worker.js`); a finished read is the
+// one with no `partial` on its newest strip.
+const filmDone = (c) => !!c.film && c.film.strips.length > 0 && !c.film.strips[0].partial;
+waitFor('the worker to read the clip', () => filmDone(clip) && (clip.peaks || !p.audio), 30000);
 pump(80);
 ok(film.width > 100, `filmstrip canvas sized ${film.width}x${film.height}`);
 ok(litFraction(film) > 0.5, `filmstrip has picture (${(litFraction(film) * 100).toFixed(0)}% lit)`);
@@ -362,7 +365,7 @@ if (second) {
        `the new clip lands after the first (${b.start.toFixed(3)}s)`);
     ok(A.timeline.getView().span > fitSpan, 'and the view refits to cover both');
 
-    waitFor('the second clip to be read', () => b.film && (b.peaks || !p2.audio), 40000);
+    waitFor('the second clip to be read', () => filmDone(b) && (b.peaks || !p2.audio), 40000);
     pump(80);
     ok(litFraction(film) > 0.5, 'both clips draw on V1');
 
@@ -1949,7 +1952,7 @@ console.log('\na generator on the timeline');
     dropFiles(400, 300, [media]);
     waitFor('the clip to load', () => A.project.clips.length === 1);
     const c = A.project.clips[0];
-    waitFor('it to be read as the local file it is', () => !!c.film, 30000);
+    waitFor('it to be read as the local file it is', () => filmDone(c), 30000);
     ok(!c.peaks || !c.peaks.have,
        'read as a file, the envelope is one whole-file answer with no gaps in it');
     ok(c.film.strips.length === 1 && c.film.strips[0].to > c.length - 0.5,
@@ -1977,7 +1980,7 @@ console.log('\na generator on the timeline');
 
     A.timeline.fitView();
     A.timeline.draw();
-    const whole = waitFor('the overview', () => !!c.film && !!c.peaks, 30000);
+    const whole = waitFor('the overview', () => filmDone(c) && !!c.peaks, 30000);
     ok(whole, 'looking at all of it reads an overview of all of it');
     const coarse = c.film.strips[0];
     ok(coarse.from < 0.5 && coarse.to > c.length - 0.5,
@@ -1990,7 +1993,7 @@ console.log('\na generator on the timeline');
     const span = c.length / 10;
     A.timeline.setView(mid - span / 2, span);
     A.timeline.draw();
-    waitFor('a closer strip', () => c.film.strips.length > 1, 30000);
+    waitFor('a closer strip', () => c.film.strips.length > 1 && filmDone(c), 30000);
     const fine = c.film.strips[0];
     ok(fine.step < coarse.step * 0.6,
        `the close read is finer than the overview (${fine.step.toFixed(2)}s a frame ` +

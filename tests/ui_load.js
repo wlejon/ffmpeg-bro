@@ -150,7 +150,7 @@ console.log('the evicted clip kept its waveform' +
 // its count. Joined wrong, a picture would sit in another's place.
 waitFor('the whole filmstrip', () => {
     const s = clips[0].film && clips[0].film.strips[0];
-    return !!s && s.to >= (clips[0].media || 0) - 0.5 && s.from <= 0.5;
+    return !!s && !s.partial && s.to >= (clips[0].media || 0) - 0.5 && s.from <= 0.5;
 }, 120000);
 {
     const f = clips[0].film, s = f.strips[0];
