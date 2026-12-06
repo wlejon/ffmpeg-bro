@@ -944,6 +944,30 @@ console.log('\nfootage already here');
     ok(row.vod.media && row.vod.media.toLowerCase().indexOf('build/corpus/') < 0,
        'with the row pointing at the original file and not into the store');
 
+    // A file measured while its channel is on screen is drawn when its probe
+    // lands — on the window's own frame loop, with nobody changing tab. It used
+    // to say `measuring` until somebody did, because a row with no job of this
+    // window's was not in what decides a redraw: the probe's answer reached the
+    // disk and the list on screen never asked again.
+    const second = `${ROOT}/build/fixtures/portrait.mp4`;
+    if (fs.existsSync(second)) {
+        document.querySelector('#f-tabs button').click();
+        A.acquire.open(CHAN);
+        const listText = () => (document.getElementById('f-list') || {}).textContent || '';
+        for (let i = 0; i < 50 && listText().indexOf('landscape') < 0; i++) pump(20);
+        ok(listText().indexOf('portrait') < 0, 'the channel is on screen without the second file');
+        const more = local.adopt([second], CHAN);
+        ok(more.added.length === 1, 'a second file is adopted');
+        local.measure(CHAN);
+        let drawn = false;
+        for (let i = 0; i < 300 && !drawn; i++) {
+            pump(20);
+            drawn = !local.measuring() && listText().indexOf('portrait') >= 0 &&
+                    listText().indexOf('measuring') < 0;
+        }
+        ok(drawn, 'its probe landing draws it, measured, with nothing pressed');
+    }
+
     rmrf(`${ROOT}/build/corpus/${CHAN}`);
     try { fs.unlinkSync(junk); } catch (e) { /* fine */ }
 }

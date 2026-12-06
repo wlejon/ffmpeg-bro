@@ -527,7 +527,15 @@ function apply() {
         row.realtime = 0;
         row.error = '';
         row.failedAt = '';
-        if (!w) continue;
+        // **Every row signs, job or none.** A folder's file is measured by the
+        // store's probe queue, not by a job here, and the row that said
+        // `measuring` stayed saying it once the probe had landed — until the tab
+        // was changed — because only rows with a job were in the signature.
+        if (!w) {
+            shape.push(`${row.id}:${row.state}:`);
+            moving.push(`${row.id}:0:${row.vod.words}:${row.bytes}:0:`);
+            continue;
+        }
         const now = conditionOf(w);
         row.state = now.state;
         row.progress = now.progress;
