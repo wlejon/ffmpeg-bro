@@ -132,6 +132,8 @@ const WORDS = [
     ['before', 5.0, 5.4], ['you', 5.5, 5.7], ['crossing', 5.75, 6.3],
     ['and', 7.0, 7.2], ['you', 7.3, 7.5], ['cross', 7.55, 8.0],
     ['once', 8.1, 8.4], ['more', 8.5, 8.9],
+    // A word of one letter, alone and far from the rest: a line says "I".
+    ['I', 30.0, 30.15],
 ];
 fs.writeFileSync(`${dir}/words.srt`,
     WORDS.map((w, i) => `${i + 1}\n${stamp(w[1])} --> ${stamp(w[2])}\n${w[0]}\n`).join('\n'),
@@ -1232,6 +1234,21 @@ console.log('\nthe line');
     ok(blocks().length === 1, 'the ruler draws it as one block');
     ok(!document.getElementById('l-mix').disabled, 'and → Mix is offered');
     A.results.hush();
+
+    // Leaving the box finishes the word at its end, and one letter is a word.
+    type(box, 'cross I');
+    ok(A.line.count() === 1, 'the I being typed is not a word yet');
+    box.blur();
+    pump(40);
+    ok(A.line.count() === 2 && A.line.wordsOf()[1].phrase === 'I',
+       `leaving the box makes it one (${A.line.wordsOf().map((w) => w.phrase).join(' ')})`);
+    ok(!!wordPieces()[1].hit && A.line.plan().missing.length === 0,
+       `and a word of one letter is found (missing: ${A.line.plan().missing.join(', ')})`);
+    ok(blocks().length === 2, 'the ruler draws the two');
+    A.results.hush();
+    box.focus();
+    type(box, 'cross ');
+    ok(A.line.count() === 1, 'and taking it out of the box takes it out of the line');
 
     const firstId = A.line.wordsOf()[0].id;
     type(box, 'cross the ');

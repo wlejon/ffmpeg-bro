@@ -101,6 +101,20 @@ export function drawControls() {
             type: 'text', id: 'l-text', value: line.textOf(), placeholder: 'the line',
             on: {
                 input: () => typed(box),
+                // Leaving the box finishes the word at the end of it. Only
+                // Enter, Say and → Mix did, so a line typed and then left —
+                // Escape, or a click on the ruler — showed every word but the
+                // last, under a count one short. The ruler and the note only:
+                // rebuilding the controls would swallow the click that took
+                // the focus away.
+                blur: () => {
+                    setTimeout(hintsOff, 0);
+                    if (line.textOf() === box.value && line.wordsOf().length ===
+                        line.tokensOf(box.value).length) return;
+                    line.setText(box.value, { all: true });
+                    redrawRuler();
+                    drawNote();
+                },
                 keydown: (e) => {
                     e.stopPropagation();
                     if (e.key === 'Enter') {
@@ -123,7 +137,6 @@ export function drawControls() {
                     }
                     if (e.key === 'Escape') { hintsOff(); box.blur(); }
                 },
-                blur: () => { setTimeout(hintsOff, 0); },
             },
         });
         hintsNode = div('l-hints');

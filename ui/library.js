@@ -336,7 +336,7 @@ export function recordings() {
 /// so the floor is two — expressed against the *letters*, since `|` and spaces
 /// are not part of what is being matched.
 export function searchWords(phrase, opts = {}) {
-    if (!askable(phrase)) return [];
+    if (!askable(phrase, opts)) return [];
     const had = answered.get(keyOf(phrase, opts));
     if (had) return had.slice();
     const out = [];
@@ -432,14 +432,17 @@ export function suggest(prefix, limit = 6) {
     return out;
 }
 
-/// Is this even a question? A phrase of one character finds most of the corpus
-/// and is nobody's, so the floor is two — expressed against the *letters*, since
-/// `|` and spaces are not part of what is being matched. `!` on its own is the
-/// exception and is a real question: every word that was exclaimed.
-function askable(phrase) {
+/// Is this even a question? Inside longer words a phrase of one character finds
+/// most of the corpus and is nobody's, so there the floor is two — expressed
+/// against the *letters*, since `|` and spaces are not part of what is being
+/// matched. As a whole word one letter is a real question: "I" and "a" are
+/// words, and with the floor at two a typed line could never say them — "okay
+/// I am ready" came back with nothing says "I". `!` on its own is a real
+/// question too: every word that was exclaimed.
+function askable(phrase, opts = {}) {
     if (!channel || !phrase) return false;
     if (String(phrase).trim() === '!') return true;
-    return String(phrase).replace(/[^a-z0-9|]/gi, '').length >= 2;
+    return String(phrase).replace(/[^a-z0-9|]/gi, '').length >= (opts.loose ? 2 : 1);
 }
 
 /// Newest recording first, then in time order inside it, which is the order
@@ -610,7 +613,7 @@ export function beginSearch(kind, opts = {}) {
     };
     if (!channel) return reading;
     if (kind === 'words') {
-        if (!askable(opts.phrase)) return reading;
+        if (!askable(opts.phrase, opts)) return reading;
         // Already asked, of this corpus, with this confinement. A score resolves
         // through `searchWords` and shares the same answers.
         const had = answered.get(keyOf(opts.phrase, opts));
