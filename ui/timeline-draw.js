@@ -4,6 +4,7 @@
 import { project, isSelected, hasPicture, isGenerator, isTrackLocked,
          sourceTime, speedOf } from './project.js';
 import { frameAt, soundNote, showing } from './analysis.js';
+import { clipKeyframes } from './keyframes.js';
 import { rulerLabel, clock } from './format.js';
 import { dbHeight, ZERO_DBFS } from './levels.js';
 import { el, put } from './dom.js';
@@ -144,6 +145,21 @@ export function drawVideoLane(track, canvas) {
                 ctx.drawImage(f.bitmap,
                               f.i * tw + u0 * tw, 0, Math.max(1, (u1 - u0) * tw), th,
                               dl, 0, dr - dl, h);
+            }
+        }
+
+        // Where the file has a keyframe: the places a lossless cut can begin
+        // (`keyframes.js`). A tick at the top and bottom edge, out of the
+        // picture's way, and none at all when they would be closer than four
+        // pixels apart — at that zoom a row of ticks is a stripe and says nothing.
+        const keys = sound || gen ? [] : clipKeyframes(clip);
+        if (keys.length && (x1 - x0) / keys.length >= 4) {
+            ctx.fillStyle = '#ffd166';
+            for (const k of keys) {
+                const kx = Math.round(timeToX(k));
+                if (kx < l - 1 || kx > r) continue;
+                ctx.fillRect(kx - 1, 0, 2, 6);
+                ctx.fillRect(kx - 1, h - 6, 2, 6);
             }
         }
 

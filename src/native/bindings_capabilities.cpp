@@ -223,6 +223,7 @@ bronze::Value js_keyframes(bronze::Value, std::span<const bronze::Value> args) {
     setBool(out.get(), "complete", list.complete);
     setNum(out.get(), "from", list.from);
     setNum(out.get(), "to", list.to);
+    setNum(out.get(), "offset", list.offset);
     ev::Persistent arr(createArray());
     uint32_t i = 0;
     for (double t : list.times) arr.set(ev::setElement(arr.get(), i++, ev::fromDouble(t)));

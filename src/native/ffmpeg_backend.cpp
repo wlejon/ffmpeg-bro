@@ -18,6 +18,7 @@
 #include "util/log.h"
 
 #include <algorithm>
+#include <iterator>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -574,6 +575,25 @@ public:
         }
     }
 
+    /// The timestamp of the first keyframe of stream `idx` the demuxer hands
+    /// over from where it is, in that stream's time base — or INT64_MIN when
+    /// none turns up in a few thousand packets or the stream is not being read,
+    /// which `seekTo` takes as "nothing to correct".
+    int64_t firstKeyframeAfterSeek(int idx) {
+        if (fmt_->streams[idx]->discard == AVDISCARD_ALL) return INT64_MIN;
+        AVPacket* p = av_packet_alloc();
+        if (!p) return INT64_MIN;
+        int64_t found = INT64_MIN;
+        for (int budget = 4096; budget > 0 && av_read_frame(fmt_, p) >= 0; --budget) {
+            const bool hit = p->stream_index == idx && (p->flags & AV_PKT_FLAG_KEY);
+            const int64_t ts = p->pts != AV_NOPTS_VALUE ? p->pts : p->dts;
+            av_packet_unref(p);
+            if (hit) { found = ts == AV_NOPTS_VALUE ? INT64_MIN : ts; break; }
+        }
+        av_packet_free(&p);
+        return found;
+    }
+
     bool seekTo(TimeNs pts) override {
         if (!fmt_) return false;
         const int idx = videoStreamIndex_;
@@ -595,7 +615,29 @@ public:
             av_rescale_q_rnd(pts + startOffsetNs_, kNsTimeBase, tb, AV_ROUND_DOWN);
         // BACKWARD lands on the keyframe at or before the target; the pipeline
         // decodes forward from there and drops what it doesn't need.
-        int rc = av_seek_frame(fmt_, idx, target, AVSEEK_FLAG_BACKWARD);
+        //
+        // **Except in a file with no index.** MPEG-TS lands on the packet before
+        // the target, not on a keyframe, the decoder drops everything up to the
+        // next one, and the first picture shown is that keyframe's: a seek to
+        // 5 s in a TS showed 6 s and moved the playhead there. So the first video
+        // keyframe after a landing is looked at, and when it is past the target
+        // the seek goes again from further back. The packets read to find out
+        // are read again: the seek that answered is made once more to rewind.
+        static constexpr double kLead[] = {0.0, 2.0, 5.0, 10.0, 30.0};
+        int64_t landing = target;
+        int rc = 0;
+        for (double lead : kLead) {
+            const int64_t at = target - av_rescale_q(static_cast<int64_t>(lead * 1e9),
+                                                     kNsTimeBase, tb);
+            rc = av_seek_frame(fmt_, idx, at, AVSEEK_FLAG_BACKWARD);
+            if (rc < 0) break;
+            landing = at;
+            if (idx < 0 || lead == kLead[std::size(kLead) - 1]) break;
+            const int64_t origin = fmt_->streams[idx]->start_time;
+            if (origin != AV_NOPTS_VALUE && at <= origin) break;   // nowhere further back
+            if (firstKeyframeAfterSeek(idx) <= target) break;
+        }
+        if (rc >= 0) rc = av_seek_frame(fmt_, idx, landing, AVSEEK_FLAG_BACKWARD);
         if (rc < 0) {
             LOG_WARN("ffmpeg: seek to %.3fs failed: %s", pts / 1e9, avErr(rc).c_str());
             return false;

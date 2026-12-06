@@ -2391,6 +2391,26 @@ console.log('\na stream copied rather than encoded');
            `and a ripple does too (${A.exporter.buildSpec().streams[0].copyFrom} = ` +
            `${clip.inPoint})`);
 
+        // **Snap moves the clip, not just the row** (issue #1). The row's
+        // numbers are the clip's, written again on every edit, so a snap that
+        // set `copyFrom` alone was undone by the next trim and never reached the
+        // timeline. The in-point is between keyframes two seconds apart; the
+        // snap puts the clip's head on the one before, and the row follows.
+        A.exporter.redraw();
+        pump(40);
+        const snapFollowed = q('#ex-streams [data-f="copy-snap"]');
+        ok(!!snapFollowed, `a following row between keyframes offers the snap (in-point ${clip.inPoint})`);
+        if (snapFollowed) {
+            const was = clip.inPoint;
+            snapFollowed.click();
+            pump(80);
+            ok(clip.inPoint < was - 0.001 && Math.abs(clip.inPoint - Math.round(clip.inPoint / 2) * 2) < 0.01,
+               `and pressing it puts the clip's head on that keyframe (${was} → ${clip.inPoint})`);
+            ok(Math.abs(A.exporter.buildSpec().streams[0].copyFrom - clip.inPoint) < 0.001,
+               'with the row following it there');
+            ok(!!q('#ex-streams [data-f="copy-unfollow"]'), 'and still following');
+        }
+
         // Breaking it leaves the numbers exactly where they are: a link broken is
         // not a trim undone.
         const held = A.exporter.buildSpec().streams[0].copyFrom;

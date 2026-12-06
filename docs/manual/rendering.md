@@ -44,7 +44,14 @@ against the picture it accompanies. Encode that stream instead.
 
 **A following row keeps following.** Trim, move or ripple the clip afterward
 and the row's `From`/`To` move with it; `Stop following` breaks the link
-without changing the numbers. Delete the clip and the link breaks and says
+without changing the numbers. On a following row, `Snap` and a click on a
+keyframe mark move the **clip**: its head goes to that keyframe (lengthening
+it if the keyframe is earlier, with what follows moving along), so the timeline
+shows the cut the file will have.
+
+The same keyframes are on the [Compose timeline](timeline.md#keyframes), as
+ticks along each clip, with keys to step the playhead between them — so a
+lossless cut can be made where it is made, without coming here at all. Delete the clip and the link breaks and says
 so, rather than quietly pointing at a shot that is gone.
 
 Reading a copied row's keyframes costs a read of the file (or, for a URL

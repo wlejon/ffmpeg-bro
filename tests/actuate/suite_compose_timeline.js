@@ -168,4 +168,26 @@ ok(Math.abs(A.project.clips[0].start) < 1e-3,
    `and the clip after it closes up to 0 (starts at ${A.project.clips[0].start.toFixed(3)})`);
 ok(Math.abs(A.duration() - 2) < 0.05, 'leaving two seconds with nothing in front of them');
 
+// ── Keyframes on the timeline (issue #1) ───────────────────────────────────
+// What is left is seconds 3 to 5 of a file keyframed every two seconds, at 0
+// on the timeline, so its one keyframe — the file's 4 s — is at 1 s. Alt+→
+// puts the playhead there, and Q there is a head a copy can begin on.
+const kept = A.project.clips[0];
+A.select(kept);
+A.setPlayhead(0.2);
+pump(40);
+pressKey(KEYS.RIGHT, 0x0100);
+pump(40);
+ok(Math.abs(A.transport.t - 1) < 0.02, `Alt+→ goes to the next keyframe (${A.transport.t.toFixed(3)})`);
+pressKey(KEYS.RIGHT, 0x0100);
+pump(40);
+ok(Math.abs(A.transport.t - 1) < 0.02, 'and stays put when the clip has no keyframe after it');
+pressKey(KEYS.LEFT, 0x0100);
+pump(40);
+ok(Math.abs(A.transport.t - 1) < 0.02, 'Alt+← finds none before it either, in seconds 3 to 5');
+pressKey('q');
+pump(60);
+ok(Math.abs(kept.inPoint - 4) < 0.02,
+   `Q there takes the head off at the keyframe (in-point ${kept.inPoint.toFixed(3)})`);
+
 console.log('All ' + checks + ' checks PASS');

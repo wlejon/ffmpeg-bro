@@ -5,6 +5,7 @@
 import { el, div, span, select, row, segmented } from '../dom.js';
 import { basename } from '../format.js';
 import { lengthOf as inputLength } from '../inputs.js';
+import { changed, rippleHeadTo } from '../project.js';
 import { settings } from './state.js';
 import { videoEncoders, audioEncoders, dispositions, codecTags } from './capabilities.js';
 import { optionColumn } from '../opttable.js';
@@ -295,7 +296,7 @@ function copyRows(s, restate) {
         out.push(div('ex-add', el('button', {
             cls: 'tiny', text: `Snap to ${land.toFixed(2)} s`, 'data-f': 'copy-snap',
             title: 'Snap to keyframe',
-            on: { click: () => { s.copyFrom = land; restate(); ctx.drawStreams(); } },
+            on: { click: () => snapCopy(s, land, restate) },
         })));
 
     const last = list.times[list.times.length - 1];
@@ -521,6 +522,22 @@ function nearestCues(cues, w) {
 /// and each one is a thing to click: hit-testing ticks by hand to find out which
 /// was meant is work with a DOM node's name on it, which is the same argument
 /// the Graph stage's `+` is placed by.
+/// Begin a copy at keyframe `t`. **A row that follows a clip moves the clip**:
+/// its numbers are the clip's span, written again on every edit, so setting
+/// `copyFrom` alone was undone by the next trim and never shown on the timeline.
+/// The clip's head goes to the keyframe instead, everything after it on the
+/// tracks a ripple moves goes with it, and the follow writes the row.
+function snapCopy(s, t, restate) {
+    const clip = followedClip(s);
+    // On the clip's clock: the list counts from the stream's first packet.
+    const list = keyframesFor(s);
+    const shift = (list && Number(list.offset)) || 0;
+    if (clip && rippleHeadTo(clip, t + shift)) changed('moved');
+    else s.copyFrom = t;
+    restate();
+    ctx.drawStreams();
+}
+
 function keyframeStrip(s, list, span0, restate) {
     const want = Number(s.copyFrom) || 0;
     const at = (t) => `${Math.max(0, Math.min(100, (t / (span0 || 1)) * 100))}%`;
@@ -529,7 +546,7 @@ function keyframeStrip(s, list, span0, restate) {
         'data-kf': t.toFixed(3),
         title: `${t.toFixed(2)} s`,
         style: { left: at(t) },
-        on: { click: () => { s.copyFrom = t; restate(); ctx.drawStreams(); } },
+        on: { click: () => snapCopy(s, t, restate) },
     }));
     return div('ex-kf-strip', [
         div('ex-kf-track', marks),

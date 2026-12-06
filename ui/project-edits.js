@@ -248,6 +248,28 @@ export function rippleTrim(clip, edge, t) {
     core.sort();
 }
 
+/// Move a clip's in-point to `srcIn` on its file's clock, keeping where it
+/// starts on the timeline, and carry what follows it by however much longer or
+/// shorter that makes it. The keyframe snap: a copy can only begin on a
+/// keyframe, which is usually *before* the in-point, so this lengthens the head
+/// where a trim to the playhead could not — the clip may already start at zero.
+/// Answers false when it would leave nothing of the clip.
+export function rippleHeadTo(clip, srcIn) {
+    const change = (clip.inPoint - srcIn) / speedOf(clip);
+    if (srcIn < 0 || clip.length + change <= 1e-3) return false;
+    const wasEnd = clip.start + clip.length;
+    clip.inPoint = srcIn;
+    clip.length += change;
+    if (Math.abs(change) < 1e-9) return true;
+    const tracks = core.ripplesWith(clip.track);
+    for (const c of core.project.clips) {
+        if (c === clip || tracks.indexOf(c.track) < 0) continue;
+        if (c.start >= wasEnd - 1e-6) c.start = Math.max(0, c.start + change);
+    }
+    core.sort();
+    return true;
+}
+
 /// Take clips out and close the space each one leaves on the tracks a ripple
 /// moves, latest first so an earlier gap is measured on the arrangement as it
 /// was. A clip with another still covering its span on the same track leaves

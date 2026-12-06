@@ -32,7 +32,7 @@ import { shellArg as arg } from './format.js';
 import { filtergraph, outputColor } from './filtergraph.js';
 import { settings, outputExt } from './export/state.js';
 import { freshSpec, specSources, needsGraph } from './export/spec.js';
-import { parseCopy } from './export/copy.js';
+import { parseCopy, clockShift } from './export/copy.js';
 import { parseDecode, defaultSubtitleCodec } from './export/subtitles.js';
 import { parsePad } from './export/pads.js';
 import { kindOf, escapeDictArg } from './export/destination.js';
@@ -223,11 +223,17 @@ export function parts() {
     // — every packet read from the start of the file and then thrown away —
     // which is slower and, with `-c copy`, starts the file on a frame nothing
     // can decode.
+    //
+    // **On the input's clock, which is the one `-ss` counts on.** A copied
+    // video row's numbers count from its stream's first packet (`clockShift`,
+    // `export/copy.js`); printed as they are, a TS's copy seeked a tenth of a
+    // second before its keyframe and the command began a whole GOP early.
     const copySeek = new Map();
     for (const c of copies) {
         const cur = copySeek.get(c.at.input) || { ss: Infinity, to: 0 };
-        cur.ss = Math.min(cur.ss, Number(c.s.copyFrom) || 0);
-        cur.to = Number(c.s.copyTo) > 0 ? Math.max(cur.to, Number(c.s.copyTo)) : cur.to;
+        const shift = c.copied ? clockShift(c.s, c.s.copyFrom) : 0;
+        cur.ss = Math.min(cur.ss, Math.max(0, (Number(c.s.copyFrom) || 0) + shift));
+        cur.to = Number(c.s.copyTo) > 0 ? Math.max(cur.to, Number(c.s.copyTo) + shift) : cur.to;
         copySeek.set(c.at.input, cur);
     }
 

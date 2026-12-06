@@ -124,6 +124,12 @@ struct KeyframeList {
     bool complete = false;
     double from = 0.0, to = 0.0;
     std::vector<double> times;  ///< seconds on the input's clock, ascending
+    /// What to add to a time above to put it on the clock the timeline, the
+    /// player and the renderer read the input on, which counts from the
+    /// container's start rather than this stream's first packet. Zero for most
+    /// files; a tenth of a second for an MPEG-TS whose video starts after its
+    /// audio.
+    double offset = 0.0;
 };
 
 bool keyframesOf(const MediaInput& in, int stream, double from, double to, int max,

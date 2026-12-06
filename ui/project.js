@@ -29,13 +29,13 @@ import {
     bindProjectCore,
     SPEED_MIN, SPEED_MAX, speedOf, sourceSpan, sourceTime, timelineTime, setSpeed,
     selectFollow, select, selectMany, isSelected, deselect,
-    splitClip, trimClip, rippleTrim, rippleRemove, rollCut, rateStretch, slipClip,
+    splitClip, trimClip, rippleTrim, rippleRemove, rippleHeadTo, rollCut, rateStretch, slipClip,
 } from './project-edits.js';
 
 export {
     SPEED_MIN, SPEED_MAX, speedOf, sourceSpan, sourceTime, timelineTime, setSpeed,
     selectFollow, select, selectMany, isSelected,
-    splitClip, trimClip, rippleTrim, rippleRemove, rollCut, rateStretch, slipClip,
+    splitClip, trimClip, rippleTrim, rippleRemove, rippleHeadTo, rollCut, rateStretch, slipClip,
 };
 
 /// How many video tracks there can be, which is a fact about this file and was

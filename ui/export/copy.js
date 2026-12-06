@@ -224,9 +224,28 @@ export function follow(row, clip) {
     broken.delete(row);
     row.followClip = clip.id;
     const sp = clipSpan(clip);
-    row.copyFrom = sp.from;
-    row.copyTo = sp.to;
+    const shift = clockShift(row, sp.from);
+    row.copyFrom = Math.max(0, sp.from - shift);
+    row.copyTo = Math.max(0, sp.to - shift);
     return true;
+}
+
+/// A clip's span is on the input's clock, which counts from the container's
+/// start; a copied video row's numbers are on its stream's, which counts from
+/// the stream's first packet (`streamZero`, export_copy.h). This is the gap —
+/// zero in most files, 34 ms in some recordings and a tenth of a second in a
+/// TS — and without it a followed row snapped to a keyframe came back reading
+/// a tenth of a second past it and offering the snap again. Audio rows keep
+/// zero: they never ask where keyframes are, and asking costs a scan. `at` is
+/// the time being moved between clocks: zero is the start on every clock, and
+/// is answered without asking the file anything — a whole-file copy reads
+/// nothing to be written, which a URL input's two-minute scan made a rule.
+export function clockShift(row, at) {
+    if (!(Number(at) > 0)) return 0;
+    const stream = copiedStream(row);
+    if (!stream || stream.kind !== 'video') return 0;
+    const list = keyframesFor(row);
+    return (list && Number(list.offset)) || 0;
 }
 
 /// Stop following one, **leaving the numbers exactly where they are.**
@@ -289,10 +308,12 @@ export function syncFollowing(rows) {
             continue;
         }
         const sp = clipSpan(clip);
-        if (Math.abs((Number(row.copyFrom) || 0) - sp.from) < 1e-6 &&
-            Math.abs((Number(row.copyTo) || 0) - sp.to) < 1e-6) continue;
-        row.copyFrom = sp.from;
-        row.copyTo = sp.to;
+        const shift = clockShift(row, sp.from);
+        const from = Math.max(0, sp.from - shift), to = Math.max(0, sp.to - shift);
+        if (Math.abs((Number(row.copyFrom) || 0) - from) < 1e-6 &&
+            Math.abs((Number(row.copyTo) || 0) - to) < 1e-6) continue;
+        row.copyFrom = from;
+        row.copyTo = to;
         moved++;
     }
     return { moved, broke };
@@ -320,12 +341,17 @@ const cache = new Map();
 export function keyframesFor(row) {
     const at = parseCopy(row && row.source);
     if (!at) return null;
-    const input = inputs[at.input];
+    return keyframesOfInput(inputs[at.input], at.stream);
+}
+
+/// The keyframes of one stream of one input, from the same cache — `-1` for the
+/// picture the renderer decodes, which is what the Compose timeline marks.
+export function keyframesOfInput(input, stream = -1) {
     if (!input || !input.path) return null;
-    const key = `${input.key}#${at.stream}`;
+    const key = `${input.key}#${stream}`;
     if (!cache.has(key)) {
         try {
-            cache.set(key, bro.ffmpeg.keyframes(asInput(input), { stream: at.stream }));
+            cache.set(key, bro.ffmpeg.keyframes(asInput(input), { stream }));
         } catch (e) {
             cache.set(key, null);
         }
@@ -462,7 +488,7 @@ export function copyRowsOf(probe, inputIndex, newId, span) {
     for (const s of (probe && probe.streams) || []) {
         if (s.kind !== 'video' && s.kind !== 'audio' && s.kind !== 'subtitle' &&
             s.kind !== 'data') continue;
-        rows.push({
+        const row = {
             id: newId(),
             kind: s.kind,
             source: copySource(inputIndex, s.index),
@@ -470,8 +496,11 @@ export function copyRowsOf(probe, inputIndex, newId, span) {
             bsf: [],
             copyFrom: span ? span.from : 0,
             copyTo: span ? span.to : 0,
-        });
-        if (span && span.clip) rows[rows.length - 1].followClip = span.clip.id;
+        };
+        // Through `follow`, so a followed row is on its stream's clock from the
+        // start rather than from the next edit (`clockShift`).
+        if (span && span.clip) follow(row, span.clip);
+        rows.push(row);
     }
     return rows;
 }

@@ -18,6 +18,7 @@ window with a much shorter list of its own, at the end of that part.
 | `C` | crop handles on the picture (`Esc` leaves) |
 | `S` | split the selection at the playhead |
 | `Q` `W` | trim the clip under the playhead to it — `Q` takes off the head, `W` the tail — and close up behind it |
+| `Alt`+`←` `Alt`+`→` (or `<` `>`) | the playhead to the [keyframe](timeline.md#keyframes) before / after it, where a lossless cut can begin |
 | `V` `B` `Y` `X` | what a drag on a clip does: select, ripple, slip, rate |
 | `/` | [find](find.md) a word, or a stretch of talking, in a corpus |
 | `Alt` | while dragging: the other reading of whatever the bar is showing |

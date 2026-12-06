@@ -3551,6 +3551,21 @@ int main(int argc, char* argv[]) {
                 checkf(f && at <= mid + 1e-3,
                        "a seek into a TS starts at or before the time (%.3f for %.3f)",
                        at, mid);
+
+                // **Where the timeline draws a keyframe is where its picture
+                // is.** The list counts decode stamps from the stream's origin
+                // and the decoder shows pictures on the container's clock; a
+                // TS's video starts after its audio and its keyframes are
+                // decoded before they are shown, and `offset` is the two.
+                if (whole.times.size() >= 3) {
+                    const double shown = whole.times[2] + whole.offset;
+                    sv.seekTo(shown);
+                    const AVFrame* k = sv.nextRaw();
+                    const double kat = k ? k->pts * av_q2d(sv.timeBase()) : -1.0;
+                    checkf(k && std::fabs(kat - shown) < 0.005,
+                           "a listed keyframe plus its offset is where it is shown (%.3f, %.3f)",
+                           kat, shown);
+                }
             } else {
                 checkf(false, "the TS opens for a seek (%s)", verr.c_str());
             }

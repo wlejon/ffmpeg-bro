@@ -126,6 +126,18 @@ trim. Seconds 2 to 5 of a clip are: playhead to 2, `Q`, playhead to 3, `W`. It
 works on the selected clips the playhead is inside, else on every clip under
 it.
 
+### Keyframes
+
+The small yellow ticks along the top and bottom edge of a clip are its file's
+**keyframes** — the only places a [copy](rendering.md) (a lossless cut) can
+begin. `Alt`+`←` / `Alt`+`→` (or `<` / `>`) put the playhead on the keyframe
+before or after it, of the selected clips when there is a selection and of every
+clip otherwise; `Q` there takes the head off at a keyframe, which is a copy that
+starts exactly where the clip does. The ticks are left out where they would be
+closer than a few pixels apart; zoom in to see them. They are read the same way
+the Write stage reads them, from the file's index, or from its packets for a
+file with none (half a second's worth, so a long MPEG-TS shows its first stretch).
+
 **Select** by clicking a clip or its picture. `Ctrl`/`Shift`-click adds to the
 selection, `Ctrl`+`A` takes everything, `Esc` narrows back to one. `Delete` (or
 `Backspace`) removes the lot and leaves the space where it was; with `Shift` the

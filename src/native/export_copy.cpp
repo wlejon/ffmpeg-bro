@@ -140,6 +140,13 @@ bool keyframesOf(const MediaInput& in, int stream, double from, double to, int m
     out->stream = stream;
     out->from = from;
     out->to = to;
+    // Where a listed keyframe's *picture* is on the container's clock, which is
+    // the one the timeline and the player count on. A listed time is measured
+    // from this stream's origin; the picture shows at its own first frame's
+    // place in the container. The scan path below adds the one more term it
+    // needs, since it lists decode stamps against a presentation origin.
+    out->offset = (st->start_time != AV_NOPTS_VALUE ? st->start_time * av_q2d(st->time_base) : 0.0)
+                - (fmt->start_time != AV_NOPTS_VALUE ? fmt->start_time / double(AV_TIME_BASE) : 0.0);
 
     // The index first, because a container that has one has already answered.
     // mp4 and Matroska both do, and walking a few thousand entries is free next
@@ -177,6 +184,7 @@ bool keyframesOf(const MediaInput& in, int stream, double from, double to, int m
     AVPacket* pkt = av_packet_alloc();
     if (!pkt) { *err = "out of memory"; avformat_close_input(&fmt); return false; }
     Deadline until(budgetMs);
+    bool delayed = false;
     for (;;) {
         av_packet_unref(pkt);
         // The deadline is judged on packets *read* and not on keyframes kept:
@@ -186,6 +194,15 @@ bool keyframesOf(const MediaInput& in, int stream, double from, double to, int m
         if (av_read_frame(fmt, pkt) < 0) { out->complete = true; break; }
         if (pkt->stream_index != stream || !haveStamp(pkt)) continue;
         const double t = stampOf(pkt) * av_q2d(st->time_base) - epoch;
+        // A keyframe is decoded before it is shown by the stream's reorder
+        // delay, and these times are decode stamps: the picture is that much
+        // later on the container's clock. The same for every keyframe of a
+        // stream, so taken once, for `offset`.
+        if (!delayed && (pkt->flags & AV_PKT_FLAG_KEY) &&
+            pkt->pts != AV_NOPTS_VALUE && pkt->dts != AV_NOPTS_VALUE) {
+            out->offset += (pkt->pts - pkt->dts) * av_q2d(st->time_base);
+            delayed = true;
+        }
         if (to > 0.0 && t > to + 1e-6) { out->complete = true; break; }
         if (t < from - 1e-6) continue;
         if (pkt->flags & AV_PKT_FLAG_KEY) out->times.push_back(t);

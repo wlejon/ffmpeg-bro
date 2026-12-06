@@ -10,6 +10,7 @@ import * as generators from './generator.js';
 import * as assemble from './sequence.js';
 import { analyzeClip, pending, tickAnalysis } from './analysis.js';
 import * as marks from './marks.js';
+import { stepKeyframe } from './keyframes.js';
 import * as viewer from './viewer.js';
 import { initResidency, tick as tickResidency } from './residency.js';
 import * as output from './output.js';
@@ -192,6 +193,19 @@ export function splitAtPlayhead() { splitAt(transport.t, true); }
 /// seconds 2 to 5 of a clip is four keys — to 2, `Q`, to 3, `W` — where a split,
 /// a split, two selections and two deletes left a gap to drag shut. The clips
 /// cut are the selected ones the playhead is inside, else every clip under it.
+/// Put the playhead on the keyframe before (`dir` < 0) or after it — of the
+/// selected clips when there is a selection, of every clip otherwise. `Q` or
+/// `W` there cuts at a place a copy can begin. Answers whether it moved.
+export function toKeyframe(dir) {
+    const k = stepKeyframe(transport.t, dir);
+    if (k === null) {
+        ctx.flash(dir < 0 ? 'No keyframe before the playhead' : 'No keyframe after the playhead');
+        return false;
+    }
+    setPlayhead(k);
+    return true;
+}
+
 export function trimToPlayhead(edge) {
     const t = transport.t;
     const inside = (c) => t > c.start + 1e-3 && t < c.start + c.length - 1e-3;
@@ -811,8 +825,14 @@ export function initAppControls() {
         switch (e.key) {
             // Transport controls (global across stages)
             case ' ':          togglePlay(); break;
-            case 'ArrowLeft':  if (e.shiftKey) setPlayhead(transport.t - 1); else step(-1); break;
-            case 'ArrowRight': if (e.shiftKey) setPlayhead(transport.t + 1); else step(1); break;
+            case 'ArrowLeft':  if (e.altKey) toKeyframe(-1);
+                               else if (e.shiftKey) setPlayhead(transport.t - 1); else step(-1);
+                               break;
+            case 'ArrowRight': if (e.altKey) toKeyframe(1);
+                               else if (e.shiftKey) setPlayhead(transport.t + 1); else step(1);
+                               break;
+            case '<':          toKeyframe(-1); break;
+            case '>':          toKeyframe(1); break;
             case 'Home':       setPlayhead(0); break;
             case 'End':        setPlayhead(Math.max(0, duration() - 1e-4)); break;
             case 'j':          nudgeRate(-1); break;
