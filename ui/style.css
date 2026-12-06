@@ -445,10 +445,14 @@ button.st.on .st-key {
 #dropzone .big { font-size: 16px; margin: 0; }
 #dropzone p { margin: 0; }
 
-/* Transient overlay for speed / mute / seek feedback. */
+/* Transient overlay for speed / mute / seek feedback. Bottom centre, above the
+   report and command bars: at the top left it sat over the stage tiles, and the
+   one it covered was the one being read. */
 #osd {
     position: fixed;
-    top: 42px; left: 20px;
+    bottom: 76px; left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
     z-index: 1000;
     padding: 6px 12px;
     background: rgba(0, 0, 0, 0.72);
