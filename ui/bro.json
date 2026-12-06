@@ -2,6 +2,7 @@
     "app": ".",
     "id": "io.github.wlejon.ffmpeg-bro",
     "title": "ffmpeg-bro",
+    "icon": "icon.svg",
     "width": 1280,
     "height": 800,
     "minWidth": 900,
