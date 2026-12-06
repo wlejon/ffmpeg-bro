@@ -3,6 +3,7 @@
 // input/clip opening (`open`/`openSpec`/`openInput`) for `ui/app.js`.
 
 import * as doc from './document.js';
+import { whenSaved } from './unsaved.js';
 import * as history from './history.js';
 import { project, makeClip, addClip, duration, onChange, changed,
          select, retainTracks } from './project.js';
@@ -456,9 +457,14 @@ export function openDocument() {
     }
     if (!result) return null;
     if (result.isDocument) {
-        documentOpened(result.data);
-        ctx.flash(`Opened ${doc.documentName()}`);
-        return result.data;
+        let data = null;
+        whenSaved('open another document', () => {
+            try { data = doc.load(result.path); }
+            catch (e) { ctx.flash(String((e && e.message) || e)); return; }
+            documentOpened(data);
+            ctx.flash(`Opened ${doc.documentName()}`);
+        });
+        return data;
     }
     if (result.path) {
         const clip = open(result.path);
@@ -487,10 +493,11 @@ export function saveDocument(askWhere) {
 
 export function newDocument() {
     if (!documentReady()) return false;
-    doc.reset();
-    documentOpened({ clips: [], skipped: [] });
-    ctx.flash('New document');
-    return true;
+    return whenSaved('start a new one', () => {
+        doc.reset();
+        documentOpened({ clips: [], skipped: [] });
+        ctx.flash('New document');
+    });
 }
 
 /// Which history a press belongs to: the stage you are standing on.

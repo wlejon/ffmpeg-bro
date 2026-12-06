@@ -45,6 +45,7 @@ import {
 } from '../ui/project.js';
 import * as inputsModel from '../ui/inputs.js';
 import * as documentModel from '../ui/document.js';
+import { whenSaved } from '../ui/unsaved.js';
 import { settings } from '../ui/export/state.js';
 import { buildSpec } from '../ui/export/spec.js';
 import { tickAnalysis, landedCount, useWorker } from '../ui/analysis.js';
@@ -215,7 +216,11 @@ function doOpen() {
         addMoment({ path: picked.path, name: picked.path, from: 0, to: 0 });
         return;
     }
-    adopt();
+    whenSaved('open another cut', () => {
+        try { documentModel.load(picked.path); }
+        catch (e) { flash(String((e && e.message) || e), true); return; }
+        adopt();
+    });
 }
 
 /// Make whatever was opened into something this application can show.

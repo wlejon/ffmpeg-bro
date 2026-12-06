@@ -814,7 +814,9 @@ export function saveHere() {
 /// One Open, two things it can open. The extension decides, and it decides here
 /// rather than in the caller because it is this file that knows what a document
 /// is called. `{ isDocument: false }` is a path and nothing more: importing a
-/// file is the timeline's business, not this one's.
+/// file is the timeline's business, not this one's. A document is named, not
+/// loaded: the caller asks about the edit it would replace first (`unsaved.js`)
+/// and then `load`s it.
 ///
 /// Returns null if it was cancelled.
 export function openDialog() {
@@ -822,7 +824,7 @@ export function openDialog() {
     if (!picked || !picked.length) return null;
     const path = picked[0];
     if (path.toLowerCase().endsWith(`.${EXTENSION}`)) {
-        return { isDocument: true, path, data: load(path) };
+        return { isDocument: true, path };
     }
     return { isDocument: false, path };
 }

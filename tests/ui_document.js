@@ -998,6 +998,71 @@ console.log('\na generator clip, round-tripped');
     pump(100);
 }
 
+// ── New on unsaved work asks first ─────────────────────────────────────────
+//
+// New used to replace a modified edit without a word, and undo starts over
+// with the next document — so the edit was gone.
+{
+    const sheet = () => document.querySelector('.unsaved-shade');
+    const press = (f) => click(document.querySelector(`[data-f="${f}"]`));
+
+    doc.reset();
+    click(el('doc-new'));
+    pump(40);
+    ok(!sheet(), 'New on a document with nothing unsaved asks nothing');
+
+    A.open(media);
+    pump(400);
+    ok(doc.isModified() && A.project.clips.length > 0, 'a clip on an untitled document is unsaved work');
+    click(el('doc-new'));
+    pump(20);
+    ok(!!sheet(), 'and New on it asks whether to save it first');
+    ok(/Untitled/.test(sheet().textContent), `naming the document (${sheet().textContent.slice(0, 60)})`);
+
+    press('unsaved-cancel');
+    pump(20);
+    ok(!sheet() && A.project.clips.length > 0 && doc.isModified(),
+       'Cancel leaves the edit, and its unsaved mark, where they were');
+
+    // Save on an untitled document opens the save dialog; cancelled there, the
+    // New must not go ahead. (Headless accepts a save dialog's default name
+    // unless told to cancel.)
+    click(el('doc-new'));
+    pump(20);
+    setDialogAnswer(false);
+    press('unsaved-save');
+    setDialogAnswer(true);
+    pump(40);
+    ok(A.project.clips.length > 0 && doc.isModified(),
+       `a Save whose dialog is cancelled saves nothing and does not start over (${A.project.clips.length} clips, modified ${doc.isModified()}, at '${doc.documentPath()}')`);
+
+    click(el('doc-new'));
+    pump(20);
+    press('unsaved-drop');
+    pump(80);
+    ok(!sheet() && A.project.clips.length === 0 && !doc.isModified(),
+       "Don't save starts the new document");
+
+    // And with a path to save to, Save writes it and then goes ahead.
+    const saved = `${require('os').tmpdir()}/ffbro-unsaved-${Date.now()}.fbro`;
+    A.open(media);
+    pump(400);
+    doc.save(saved);
+    A.setLayout('grid');
+    pump(60);
+    ok(doc.isModified(), 'an edit on a saved document is unsaved again');
+    const before = fs.readFileSync(saved, 'utf-8');
+    click(el('doc-new'));
+    pump(20);
+    press('unsaved-save');
+    pump(80);
+    ok(A.project.clips.length === 0, 'Save on a named document saves it and starts over');
+    ok(fs.readFileSync(saved, 'utf-8') !== before, 'having written the edit first');
+    fs.unlinkSync(saved);
+    doc.reset();
+    pump(100);
+}
+
 
 
 console.log(`\n${checks} checks passed`);
