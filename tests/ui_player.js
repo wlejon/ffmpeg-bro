@@ -154,6 +154,23 @@ A.setPlayhead(0);
 pump(120);
 ok(A.transport.t < 0.5, `seek back to 0 landed at ${A.transport.t.toFixed(3)}s`);
 
+// The far end of the scrubber is the last frame, as End is. It was the
+// duration, one past the last frame, and the viewer showed black there.
+{
+    const r = el('scrub').getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    mouseDown(r.right - 4, y);
+    mouseMove(r.right + 40, y);
+    mouseUp(r.right + 40, y);
+    pump(120);
+    const d = A.duration();
+    ok(A.transport.t < d && A.transport.t > d - 1 / 20,
+       `the scrubber's far end is the last frame (${A.transport.t.toFixed(4)} of ${d.toFixed(4)}s, ` +
+       `"${el('tc-current').textContent}")`);
+    A.setPlayhead(0);
+    pump(60);
+}
+
 // ── frame stepping moves by pictures, both ways ────────────────────────────
 // The bug this guards: the buttons used to do currentTime += 1/fps, and a back
 // step landed on the frame it started from, so nothing happened.

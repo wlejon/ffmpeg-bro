@@ -815,7 +815,10 @@ export function initAppControls() {
     btnFull.addEventListener('click', toggleFullscreen);
 
     draggable(scrub, (f, press, release) => {
-        const t = f * duration();
+        // The far end of the bar is the last frame, as End and a play that runs
+        // out are: the duration itself is one past it, nothing is there to show,
+        // and the viewer went black at "00:00:10:00".
+        const t = Math.min(f * duration(), Math.max(0, duration() - 1e-4));
         if (release) {
             ctx.finalSeek(t);
         } else if (press) {
