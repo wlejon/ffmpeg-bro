@@ -907,11 +907,22 @@ export function tick() {
     // drops `words.js`'s cached answer on the frame the last file lands — which
     // is the frame every row's `Transcribe` has to appear on, since nothing else
     // about those rows changed.
+    //
+    // **Landing is seen once, by a mark on the job**, not by comparing its
+    // state before and after `pollModel`: the download is async and finishes
+    // between frames, so no frame ever saw it go from `fetching` to `done`, and
+    // the note said `99% of 2.5 GB` over a checkpoint that was whole on disk
+    // until somebody changed tab. Rows are owed as well as a re-read, since
+    // every row's `Transcribe` is the change and no row's shape says so.
     if (model) {
-        const was = model.state;
         pollModel(model);
         if (fetchingModel(model)) needNumbers = true;
-        else if (was === 'fetching') { model = model.state === 'done' ? null : model; settled = true; }
+        else if (!model.landed) {
+            model.landed = true;
+            if (model.state === 'done') model = null;
+            settled = true;
+            needRows = true;
+        }
     }
 
     for (const [id, w] of [...work]) {

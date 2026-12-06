@@ -258,7 +258,9 @@ async function fetchWhole(job, url, dest, need) {
         // range's. A 200 means ranges were ignored and this is the whole file.
         const range = headerOf(res, 'content-range');
         const total = range ? Number(String(range).split('/')[1]) : 0;
-        if (total > 0) job.total = total;
+        // The fraction too, from what is already in the `.part`: a resumed
+        // download said `0% of 2.5 GB` for the whole of its first range.
+        if (total > 0) { job.total = total; job.progress = have / total; }
         if (res.status === 200) { have = 0; try { unlink(part); } catch (e) { /* fresh */ } }
 
         let bytes = null;
