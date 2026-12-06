@@ -84,7 +84,7 @@ Under Advanced, four more that are not encoder options:
   shot interlaced and has come through untouched.
 - **Threads** — `-threads` and `-thread_type`. Zero is all cores and is the
   right default; set this only when the render has to leave a core alone.
-- **Shortest** — end the file where the content ends rather than where the
+- **End at shortest** — end the file where the content ends rather than where the
   range does. Off by default, so a render never quietly writes less than the
   range asked for.
 

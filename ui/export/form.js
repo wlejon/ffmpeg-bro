@@ -412,9 +412,8 @@ function timingRows() {
     rows.push(row('End at shortest', btns(el('button', {
         cls: 'tiny' + (settings.shortest ? ' on' : ''), 'data-f': 'shortest',
         text: settings.shortest ? 'On' : 'Off',
-        title: 'Stop writing when the shortest stream ends (-shortest), so a picture ' +
-               'that runs past the sound — or sound past the picture — is cut there ' +
-               'instead of carrying on alone.',
+        title: 'End the file where the content runs out rather than where the range ' +
+               'does (-shortest). Off, the whole range is written whatever is in it.',
         on: { click: () => { settings.shortest = !settings.shortest; drawForm();
                              hooks.changed(); } },
     }))));
