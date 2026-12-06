@@ -415,6 +415,12 @@ export function tick() {
         }
     }
 
+    // An audition that ends with the mix empty left its last frame up, under
+    // "nothing in the mix yet": nothing parks over it when there is no clip.
+    // Not `reveal('')`: stopping the audition already cleared `shown`.
+    if (state() === 'nothing')
+        for (const h of pool.values()) if (h.video.style.display !== 'none') h.video.style.display = 'none';
+
     if (note) {
         const why = state() === 'nothing' ? 'nothing in the mix yet'
                   : state() === 'building' ? 'building the render…'
