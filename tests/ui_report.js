@@ -298,4 +298,25 @@ ok(cmdBottom <= window.innerHeight + 1,
    `and the command bar is still on the screen (bottom ${Math.round(cmdBottom)} of ` +
    `${window.innerHeight})`);
 
+// ── a damaged file is said as one, not as errors ───────────────────────────
+// An OBS recording whose tail a crash left zeroed: the Matroska demuxer says
+// so once per read of the place, and a seek or a filmstrip picture near it is
+// another read. Counted as errors it put a red "68 errors" on merely opening
+// the file. Said while rendering, the same words stay errors.
+{
+    const ebml = (pos) => ({
+        job: 0, severity: 16, source: 'matroska,webm',
+        text: `0x00 at pos ${pos} (0x0) invalid as first byte of an EBML number`,
+    });
+    const list = [ebml(3440382825), ebml(3440382825), ebml(3440382825), ebml(3595170163)];
+    for (const m of list) m.damage = report.isDamage(m);
+    ok(list.every((m) => m.damage), 'a Matroska read past zeroed bytes is damage');
+    ok(!report.isDamage({ ...ebml(1), job: 7 }), 'but during a render it stays an error');
+    ok(!report.isDamage({ job: 0, severity: 16, source: 'libx264', text: 'broken pipe' }),
+       'and an error of any other kind is still one');
+    const n = report.countsOf(list);
+    ok(n.damage === 2 && n.errors === 0,
+       `counted by place, not by message (${n.damage} places, ${n.errors} errors)`);
+}
+
 console.log(`\n${checks} checks, all passed`);

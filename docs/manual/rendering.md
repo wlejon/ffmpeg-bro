@@ -173,6 +173,13 @@ its own.
 
 ## Measuring, and doing something about it
 
+The Report bar along the bottom counts what libav said: errors in red,
+warnings in amber. **A damaged file is said as one**, in amber rather than as
+errors: a recording whose tail a crash left zeroed, or a stretch the decoder
+has to conceal, reads `2 damaged stretches in the file (it plays on past them)`,
+counted by place however many times playback reads past it. The same words
+during a render stay errors, since the output carries the damage.
+
 Any filter that answers a question rather than changing a picture reports
 here — there is no fixed list, since what qualifies is simply that it emits
 metadata or logs.

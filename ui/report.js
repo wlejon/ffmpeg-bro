@@ -293,7 +293,32 @@ function noteJob(job, at) {
     state.lastJob = job;
 }
 
+/// What libav says on reading bytes that are not what the format promised: a
+/// recording cut short by a crash (zeros where Matroska's next element should
+/// be), or a damaged stretch the decoder conceals. Matched on the front of
+/// libav's own wording.
+const DAMAGE = [
+    /invalid as first byte of an EBML number/,
+    /^Packet corrupt/i,
+    /^corrupt (decoded )?frame/i,
+    /^Invalid NAL unit size/,
+    /^error while decoding MB/,
+    /^concealing \d+ DC, \d+ AC, \d+ MV errors/,
+];
+
+/// **Damage in a file is not an error of the application's.** Said while
+/// nothing renders, these are libav reading past a stretch of a file that is
+/// broken, and the file plays on after it; counted as errors, opening an OBS
+/// recording whose tail a crash left zeroed put a red "2 errors" on the bar
+/// with nothing to do about it. They are counted apart and said as what they
+/// are, in amber. During a render the same words stay errors: the output
+/// carries the damage, and that is the render's to report.
+export function isDamage(m) {
+    return !m.job && m.severity <= ERROR && DAMAGE.some((re) => re.test(m.text || ''));
+}
+
 function addMessage(m) {
+    if (isDamage(m)) m.damage = true;
     noteJob(m.job, m.at);
     state.messages.push(m);
     if (state.messages.length > MAX_MESSAGES)
@@ -411,13 +436,25 @@ function visibleMessages() {
 }
 
 function countsFor(job) {
+    return countsOf(job ? state.messages.filter((m) => m.job === job) : state.messages);
+}
+
+/// Errors, warnings and damaged places among `list` (exported for the test).
+export function countsOf(list) {
     let warnings = 0, errors = 0;
-    for (const m of state.messages) {
-        if (job && m.job !== job) continue;
-        if (m.severity <= ERROR) errors++;
+    // Damage by place, not by message: a broken stretch is read again by every
+    // seek and every filmstrip picture near it, and one place at 3.4 GB into a
+    // recording said so 66 times. Where libav gives a byte position it is the
+    // place; otherwise the words are.
+    const places = new Set();
+    for (const m of list) {
+        if (m.damage) {
+            const pos = /\bpos (\d+)/.exec(m.text || '');
+            places.add(`${m.source}|${pos ? pos[1] : m.text}`);
+        } else if (m.severity <= ERROR) errors++;
         else if (m.severity <= WARNING) warnings++;
     }
-    return { warnings, errors };
+    return { warnings, errors, damage: places.size };
 }
 
 function seriesForSubject() {
@@ -441,6 +478,9 @@ function headline() {
     const bits = [];
     if (n.errors) bits.push(`${n.errors} error${n.errors === 1 ? '' : 's'}`);
     if (n.warnings) bits.push(`${n.warnings} warning${n.warnings === 1 ? '' : 's'}`);
+    if (n.damage)
+        bits.push(`${n.damage === 1 ? 'a damaged stretch' : `${n.damage} damaged stretches`} ` +
+                  'in the file (it plays on past them)');
     if (series.length)
         bits.push(`${series.length} series · ${samples} sample${samples === 1 ? '' : 's'}`);
 
@@ -467,17 +507,17 @@ export function draw() {
             ? span(`${state.dropped.log + state.dropped.meta} dropped`, 'dim rep-dropped')
             : null,
     ]);
-    refs.bar.classList.toggle('warn', !n.errors && n.warnings > 0);
+    refs.bar.classList.toggle('warn', !n.errors && (n.warnings > 0 || n.damage > 0));
     refs.bar.classList.toggle('bad', n.errors > 0);
 
     const badgeEl = refs.toggle ? refs.toggle.querySelector('#rep-badge') : null;
     if (badgeEl) {
-        const activeCount = n.errors + n.warnings + seriesCount;
+        const activeCount = n.errors + n.warnings + n.damage + seriesCount;
         if (activeCount > 0) {
             badgeEl.textContent = String(activeCount);
             badgeEl.classList.remove('hidden', 'warn', 'bad');
             if (n.errors > 0) badgeEl.classList.add('bad');
-            else if (n.warnings > 0) badgeEl.classList.add('warn');
+            else if (n.warnings > 0 || n.damage > 0) badgeEl.classList.add('warn');
         } else {
             badgeEl.textContent = '0';
             badgeEl.classList.add('hidden');
@@ -800,7 +840,8 @@ function drawMessages() {
     // after it is built.
     return [head, div('rep-list', list.map((m) => {
         const node = fromTemplate('tpl-rep-msg');
-        node.classList.add(levelClass(m.severity));
+        node.classList.add(levelClass(m.damage ? WARNING : m.severity));
+        if (m.damage) node.title = 'the file is damaged here; it plays on past it';
         node.setAttribute('data-level', m.level);
         node.querySelector('.rep-lv').textContent = m.level;
         node.querySelector('.rep-src').textContent = m.source || '—';
