@@ -315,6 +315,17 @@ ok(Math.abs(stillUnder - underCursor) < zoomedSpan * 0.02,
 wheel(probeX, midY, 3);
 pump(40);
 ok(A.timeline.getView().span > zoomedSpan, 'and back out again');
+
+// Sideways is a pan, never a zoom: a trackpad swipe (deltaX alone) zoomed in.
+wheel(probeX, midY, -3);
+pump(40);
+const preSwipe = A.timeline.getView();
+wheel(probeX, midY, 0, 3);
+pump(40);
+const swiped = A.timeline.getView();
+ok(Math.abs(swiped.span - preSwipe.span) < 1e-6 && swiped.start > preSwipe.start,
+   `a sideways wheel pans right (${preSwipe.start.toFixed(2)} → ${swiped.start.toFixed(2)}s) ` +
+   `and leaves the zoom alone`);
 el('btn-zoom-fit').click();
 pump(40);
 
@@ -342,6 +353,18 @@ pump(100);
 const t = A.transport.t, back = A.timeline.getView();
 ok(t >= back.start && t <= back.start + back.span, 'pressing play follows the playhead again');
 A.pause();
+// And so does stepping a frame while paused, which is a move somebody made.
+for (let i = 0; i < 3; i++) wheel(farX, midY, -3);
+pump(40);
+const away = A.timeline.getView();
+const tAway = A.transport.t;
+el('btn-next').click();
+pump(100);
+const stepView = A.timeline.getView();
+ok(!(tAway >= away.start && tAway <= away.start + away.span) &&
+   A.transport.t >= stepView.start && A.transport.t <= stepView.start + stepView.span,
+   `a frame step brings the held window back to the playhead (${A.transport.t.toFixed(2)}s in ` +
+   `${stepView.start.toFixed(2)}–${(stepView.start + stepView.span).toFixed(2)})`);
 el('btn-zoom-fit').click();
 pump(40);
 

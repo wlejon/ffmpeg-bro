@@ -594,7 +594,12 @@ export function initAppControls() {
         changed: () => syncUI(),
         // Keeping the playhead in view is the timeline's business, and it only
         // redraws when the window it is showing actually moved.
-        reveal: (t) => { if (timeline.revealTime(t)) timeline.draw(); },
+        // A reveal while paused is a step somebody pressed: they are asking to
+        // see the playhead, wherever the window was held.
+        reveal: (t) => {
+            if (!transport.playing) timeline.followPlayhead();
+            if (timeline.revealTime(t)) timeline.draw();
+        },
         started: () => timeline.followPlayhead(),
     });
 

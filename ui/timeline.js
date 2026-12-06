@@ -199,6 +199,11 @@ export function panBy(seconds) {
 /// walks back into it (then it is followed from there) or play is pressed again.
 let held = false;
 
+/// One mouse-wheel notch in pixels as bro reports it: 10 on macOS (whose
+/// wheel deltas arrive already accelerated, so a fast spin is several), and
+/// the default `scrollSpeed` of 48 everywhere else (src/platform/wheel.h).
+const NOTCH_PX = (typeof process !== 'undefined' && process.platform === 'darwin') ? 10 : 48;
+
 function hold() { held = true; }
 
 /// Follow the playhead again — playback starting.
@@ -763,12 +768,27 @@ export function initTimeline(refs) {
     // Wheel: zoom about the pointer, or pan with shift held. Zooming about the
     // pointer is the only version that lets you dive into a specific moment
     // instead of steering the window back after every notch.
+    //
+    // **By how far the wheel went, and sideways is sideways.** Every event used
+    // to be a whole notch and the sign of deltaY was all that was read: a
+    // trackpad's stream of small deltas zoomed in jumps, a sideways swipe
+    // (deltaY 0) zoomed *in*, and Shift+wheel — which bro hands over as deltaX
+    // off macOS — always panned left. A notch (`NOTCH_PX`) is still 1.25× or a
+    // fifth of the window.
     refs.timeline.addEventListener('wheel', (e) => {
-        const x = lanes.length ? localX(e, lanes[0].canvas) : 0;
-        hold();
-        if (e.shiftKey) panBy((e.deltaY > 0 ? 0.2 : -0.2) * view.span);
-        else zoomBy(e.deltaY > 0 ? 1.25 : 1 / 1.25, xToTime(x));
         e.preventDefault();
+        const unit = e.deltaMode === 1 ? NOTCH_PX : e.deltaMode === 2 ? NOTCH_PX * 10 : 1;
+        let dx = (e.deltaX || 0) * unit, dy = (e.deltaY || 0) * unit;
+        if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+        if (!dx && !dy) return;
+        hold();
+        const notches = (d) => Math.max(-5, Math.min(5, d / NOTCH_PX));
+        if (Math.abs(dx) > Math.abs(dy)) {
+            panBy(notches(dx) * 0.2 * view.span);
+        } else {
+            const x = lanes.length ? localX(e, lanes[0].canvas) : 0;
+            zoomBy(Math.pow(1.25, notches(dy)), xToTime(x));
+        }
     });
 
     // The scrollbar pans; clicking the track jumps there.
