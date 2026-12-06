@@ -516,9 +516,12 @@ export function searchTalking(opts = {}) {
 function talkingIn(v, opts = {}) {
     const out = [];
     for (const m of monologues(streamFor(v).words, opts)) {
-        let tag = '';
-        if (m.exclamations > 0) tag += ` · ${m.exclamations}!`;
-        tag += ` · ${m.rate.toFixed(1)}/s${m.rate >= 3.2 ? ' fast' : ''}`;
+        // Every reason the Yelling order uses is on the row. Capitals counted
+        // and were never shown, so a stretch ranked high for them read as one
+        // with no reason at all; `1!` and `2.5/s` were a key nobody was given.
+        let tag = ` · ${m.rate.toFixed(1)} words/s${m.rate >= 3.2 ? ' fast' : ''}`;
+        if (m.exclamations > 0) tag += ` · ${m.exclamations} exclaimed`;
+        if (m.caps > 0) tag += ` · ${m.caps} in capitals`;
         out.push({
             kind: 'run', vod: v, at: m.at, to: m.to,
             label: `${Math.round(m.seconds)}s · ${m.words} words${tag}`,

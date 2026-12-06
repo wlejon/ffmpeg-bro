@@ -390,7 +390,9 @@ The mode selector offers three distinct ways to audition and rank speech:
 | **Yelling / high energy** | Shouted outbursts, high vocal intensity, and exclamations (ranked first by delivery, then re-ranked by what the sound actually measures) |
 
 Each row displays the duration, word count, speaking cadence (`words/s`), and badges
-for fast delivery (`fast`), exclamation count (`!`), and acoustic loudness (`loud`).
+for fast delivery (`fast`), words that end in `!` (`2 exclaimed`), words written in
+capitals (`3 in capitals`), and acoustic loudness (`loud`) — every reason the
+Yelling order uses.
 
 **Yelling answers twice.** The list arrives on what the words say — pace,
 exclamation marks, words written in capitals — and then the top two dozen
