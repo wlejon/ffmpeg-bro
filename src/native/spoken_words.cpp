@@ -14,6 +14,7 @@
 #include <brotensor/runtime.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -133,6 +134,12 @@ void wordsFrom(const brosoundml::Parakeet::Transcription& res,
     std::string sofar;
     std::string word;
     double wordAt = 0.0;
+    // **Where the word's own last token ends**, from the TDT duration predicted
+    // with it. A word used to end where the next one began, so a word before a
+    // pause owned the pause: an `Okay.` followed by six seconds of game noise
+    // was a six-second word, and a supercut of `okay` had nine-second clips.
+    double wordEnds = 0.0;
+    const bool timed = res.token_durations.size() >= n;
 
     /// Close the word being built and keep it if it began in this window.
     auto flush = [&](double endsAt) {
@@ -145,6 +152,7 @@ void wordsFrom(const brosoundml::Parakeet::Transcription& res,
             ++into.total;
             return;
         }
+        if (timed && wordEnds > wordAt) endsAt = std::min(endsAt, wordEnds);
         SpokenWord w;
         w.start = wordAt;
         w.end = std::max(endsAt, wordAt);
@@ -165,19 +173,32 @@ void wordsFrom(const brosoundml::Parakeet::Transcription& res,
         if (piece.empty()) continue;
 
         const double at = base + res.token_frames[i] * frameSeconds;
+        const double tokenEnds = timed
+            ? base + (res.token_frames[i] + std::max(1, res.token_durations[i])) * frameSeconds
+            : at;
         const bool starts = piece[0] == ' ' || piece[0] == '\t' ||
                             piece[0] == '\r' || piece[0] == '\n';
         if (starts || word.empty()) {
             flush(at);
             wordAt = at;
+            wordEnds = tokenEnds;
             const size_t a = piece.find_first_not_of(" \t\r\n");
             const size_t b = piece.find_last_not_of(" \t\r\n");
             word = a == std::string::npos ? std::string() : piece.substr(a, b - a + 1);
         } else {
             word += piece;
+            // **Punctuation does not move the end.** The model writes a word's
+            // full stop when it hears the *next* word begin, so the `.` of an
+            // `Okay.` before a pause arrives six seconds after the `Okay`.
+            bool sounded = false;
+            for (unsigned char ch : piece)
+                if (std::isalnum(ch) || ch >= 0x80) { sounded = true; break; }
+            if (sounded) wordEnds = std::max(wordEnds, tokenEnds);
         }
     }
-    flush(base + (n ? res.token_frames[n - 1] * frameSeconds : 0.0));
+    flush(base + (n ? (res.token_frames[n - 1] +
+                       (timed ? std::max(1, res.token_durations[n - 1]) : 0)) * frameSeconds
+                    : 0.0));
 }
 
 /// The partial transcript a running entry publishes. Held by the worker and by

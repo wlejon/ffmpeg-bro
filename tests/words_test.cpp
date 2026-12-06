@@ -223,6 +223,20 @@ int main(int argc, char** argv) {
         }
         check(ordered, "the words come out in order");
         check(inside, "and every one of them lands inside the recording");
+
+        // **A word ends where it is said, not where the next one starts.** Every
+        // word used to run up to its successor, so a word before a pause owned
+        // the pause — a six-second `Okay.` — and no gap between two words was
+        // ever more than zero, which is what a take's quiet and a stretch of
+        // talking are measured by.
+        size_t gaps = 0;
+        double longest = 0.0;
+        for (size_t i = 0; i < t.words.size(); i++) {
+            longest = std::max(longest, t.words[i].end - t.words[i].start);
+            if (i + 1 < t.words.size() && t.words[i + 1].start - t.words[i].end > 0.2) gaps++;
+        }
+        checkf(gaps > 0, "a pause is a gap between two words (%zu of them)", gaps);
+        checkf(longest < 3.0, "and no word lasts longer than a word is said (%.2f s)", longest);
         checkf(t.truncated || t.total == (int64_t)t.words.size(),
                "the count is the list when nothing was capped (%lld / %zu)",
                (long long)t.total, t.words.size());
