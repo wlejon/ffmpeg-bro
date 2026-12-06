@@ -153,6 +153,31 @@ export function channelName() { return login; }
 /// Is a look-up in flight? The press that started it is not repeatable.
 export function busy() { return !!looking; }
 
+/// What is on its way to the corpus: the read under way and how many wait
+/// behind it, as a phrase, or '' when nothing is. **The Words and Line tabs say
+/// this in place of `no corpus`**: while the very first transcription runs
+/// there is no corpus, but there is about to be one, and a bare `no corpus`
+/// beside a progress bar reads as the read having gone nowhere.
+export function comingNote() {
+    let running = null, waiting = 0;
+    for (const w of work.values()) {
+        if (w.kind !== 'words' || w.phase === 'failed') continue;
+        if (w.phase === 'queued') waiting++;
+        else running = w;
+    }
+    if (!running && !waiting) return '';
+    const bits = [];
+    if (running) {
+        const title = (running.meta && running.meta.title) || 'a recording';
+        const job = running.job;
+        const pct = job && job.duration > 0 ? ` ${Math.round(100 * (job.read || 0) / job.duration)}%` : '';
+        bits.push(`transcribing "${title}"${pct}`);
+    }
+    if (waiting) bits.push(running ? `${waiting} more waiting`
+                                   : `${waiting} recording${waiting === 1 ? '' : 's'} waiting to be transcribed`);
+    return `${bits.join(' · ')} · its words are searchable when it is done`;
+}
+
 /// The inventory, newest first. Each row is a **superset of a `ui/library.js`
 /// item** — `kind`, `vod`, `at`, `to`, `label`, `detail` — so the one list in
 /// `results.js` draws it, and `play()` and `add()` reach `item.vod.media`

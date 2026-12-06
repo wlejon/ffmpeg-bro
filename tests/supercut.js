@@ -944,6 +944,17 @@ console.log('\nfootage already here');
     ok(row.vod.media && row.vod.media.toLowerCase().indexOf(`${CORPUS.toLowerCase()}/`) < 0,
        'with the row pointing at the original file and not into the store');
 
+    // A read pressed for is what the Words tab says before there is a corpus,
+    // in place of a bare `no corpus` beside the bar. Asked synchronously: the
+    // press queues it, and it is stopped again before a frame can start it.
+    ok(A.acquire.comingNote() === '', 'nothing is coming before a press');
+    A.acquire.transcribe(id);
+    const coming = A.acquire.comingNote();
+    ok(/waiting|transcribing/.test(coming) && /searchable when it is done/.test(coming),
+       `a queued read says it is coming (${JSON.stringify(coming)})`);
+    A.acquire.stop(id);
+    ok(A.acquire.comingNote() === '', 'and stops saying so when it is stopped');
+
     // A file measured while its channel is on screen is drawn when its probe
     // lands — on the window's own frame loop, with nobody changing tab. It used
     // to say `measuring` until somebody did, because a row with no job of this

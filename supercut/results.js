@@ -286,7 +286,8 @@ export function repaint() {
     // so this is one write per frame, and a repaint of the blocks whose sound
     // just arrived, rather than the ruler rebuilt.
     if (tab === 'line') { ruler.repaint(); return; }
-    if (tab !== 'recordings') return;
+    // Before there is a corpus the Words note is the first read's progress.
+    if (tab !== 'recordings') { if (!library.about()) drawNote(); return; }
     for (const item of results) {
         const node = moving.get(item.id);
         if (!node) continue;
@@ -663,7 +664,7 @@ function drawNote() {
     if (!base) {
         // The other two questions cannot be asked of a corpus that does not
         // exist, and saying so is not the same as saying nothing.
-        setText(nodes.note, 'no corpus');
+        setText(nodes.note, acquire.comingNote() || 'no corpus');
         return;
     }
     if (reading && !reading.done) {
