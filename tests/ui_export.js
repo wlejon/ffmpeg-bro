@@ -52,13 +52,17 @@ function pump(ms) {
     for (let i = 0; i < steps; i++) { wallSleep(20); advanceTime(20); flush(); }
 }
 
-function waitFor(what, predicate, timeoutMs = 10000) {
+/// `state`, if given, is asked once on a timeout and printed with it: a wait that
+/// fails only under load says nothing about why unless it says where it was.
+function waitFor(what, predicate, timeoutMs = 10000, state = null) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         if (predicate()) return true;
         pump(40);
     }
-    assert(false, `timed out waiting for ${what}`);
+    let where = '';
+    if (state) { try { where = ` — ${JSON.stringify(state())}`; } catch (e) { where = ` — ${e}`; } }
+    assert(false, `timed out waiting for ${what}${where}`);
     return false;
 }
 
@@ -3676,7 +3680,9 @@ console.log('\nplaying a node');
     const began = A.graph.preview.playStats().at;
     waitFor('the playback to cross into a second rendered piece',
             () => A.graph.preview.playStats() &&
-                  A.graph.preview.playStats().at > began + 2.1, 60000);
+                  A.graph.preview.playStats().at > began + 2.1, 60000,
+            () => ({ began, stats: A.graph.preview.playStats(),
+                     playing: A.graph.preview.playingKey() }));
     const st = A.graph.preview.playStats();
     ok(st.at > began + 2.1, `the clock ran on (${began.toFixed(2)} → ${st.at.toFixed(2)})`);
     ok(st.rate > 0.05 && st.rate <= 1.6,
@@ -3745,7 +3751,9 @@ console.log('\nplaying a sound pad');
     const began = A.graph.preview.playStats().at;
     waitFor('the sound playback to cross into a second rendered piece',
             () => A.graph.preview.playStats() &&
-                  A.graph.preview.playStats().at > began + 2.1, 60000);
+                  A.graph.preview.playStats().at > began + 2.1, 60000,
+            () => ({ began, stats: A.graph.preview.playStats(),
+                     playing: A.graph.preview.playingKey() }));
     const st = A.graph.preview.playStats();
     ok(st.at > began + 2.1, `the clock ran on (${began.toFixed(2)} → ${st.at.toFixed(2)})`);
 
