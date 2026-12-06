@@ -1172,6 +1172,55 @@ console.log('\nchoosing a muxer');
     // filtered here and the codec in hand is left alone.
     same(S.videoCodec, 'libx264',
          'a muxer that does not answer for a codec does not have it taken away');
+
+    // **Across the sound-only line the format's own sound goes with it.** WAV
+    // can hold AAC, so the codec was kept and the .wav held AAC almost nothing
+    // plays; MP3 back to MP4 kept LAME. And the list says what a pick will do
+    // rather than greying MP3 out as "not for these codecs".
+    {
+        const wasAudio = S.audioCodec, wasPath = S.path, wasContainer = S.container;
+        const pick = (name) => {
+            f('container-open').click();
+            pump(30);
+            f('fmtsearch').value = name;
+            f('fmtsearch').dispatchEvent(new Event('input'));
+            pump(30);
+            const row = q(`[data-muxer="${name}"]`);
+            const tail = row ? row.querySelector('.ex-fmt-tail').textContent : '';
+            if (row) row.click();
+            pump(60);
+            return tail;
+        };
+        pick('mp4');
+        S.audioCodec = 'aac';
+        A.exporter.redraw();
+        pump(30);
+        f('container-open').click();
+        pump(30);
+        f('fmtsearch').value = 'mp3';
+        f('fmtsearch').dispatchEvent(new Event('input'));
+        pump(30);
+        const mp3Tail = q('[data-muxer="mp3"] .ex-fmt-tail').textContent;
+        ok(/drops the picture/.test(mp3Tail) && /sound as libmp3lame/.test(mp3Tail),
+           `MP3 says what it does to an H.264 + AAC render ("${mp3Tail}")`);
+        f('container-open').click();
+        pump(30);
+        const wavTail = pick('wav');
+        ok(/sound as pcm_s16le/.test(wavTail), `WAV says the sound becomes PCM ("${wavTail}")`);
+        same(S.audioCodec, 'pcm_s16le', 'and picking it writes PCM, not MP4’s AAC');
+        pick('mp3');
+        same(S.audioCodec, 'libmp3lame', 'MP3 from there is LAME');
+        pick('mp4');
+        same(S.audioCodec, 'aac', 'and back to MP4 is AAC again, not MP3 in an MP4');
+        same(S.videoCodec, 'libx264', 'with the picture’s codec back too');
+        pick('mpegts');
+        same(S.audioCodec, 'aac', 'between two video formats the sound is kept');
+        S.audioCodec = wasAudio;
+        pick(wasContainer);
+        S.path = wasPath;
+        A.exporter.redraw();
+        pump(30);
+    }
     ok(bro.ffmpeg.muxers.find((m) => m.name === 'mpegts').answersCodecs === false,
        'and the fact that it did not answer is reported rather than guessed at');
 

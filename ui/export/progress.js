@@ -209,9 +209,15 @@ function done(p) {
         line(kind === 'stream' ? `Sent to ${p.path}`
                                : `Wrote ${p.pieces > 0 ? `${p.pieces + 1} files` : basename(p.path)}`,
              'good'),
-        line(`${p.frames} ${p.packets ? 'packets' : 'frames'} · ` +
-             `${bytes(p.bytes)}${kind === 'stream' ? ' sent' : ''} · ` +
-             `${elapsed(p.elapsed)} at ${p.fps.toFixed(1)} fps`, 'mono dim'),
+        // A file of sound has no frames to count: "250 frames · 0.1 s at
+        // 3388.8 fps" was a WAV described as the video it was not — the count
+        // is the picture clock the render ran on, not anything in the file.
+        settings.streams.some((s) => s.kind === 'video') || p.packets
+            ? line(`${p.frames} ${p.packets ? 'packets' : 'frames'} · ` +
+                   `${bytes(p.bytes)}${kind === 'stream' ? ' sent' : ''} · ` +
+                   `${elapsed(p.elapsed)} at ${p.fps.toFixed(1)} fps`, 'mono dim')
+            : line(`sound only · ${bytes(p.bytes)}${kind === 'stream' ? ' sent' : ''} · ` +
+                   `written in ${elapsed(p.elapsed)}`, 'mono dim'),
         line(p.path, 'dim'),
         // What "the result" is, when it is not the thing that was named. The
         // playlist is a file that says where the pieces are, and saying so is

@@ -397,6 +397,34 @@ function fits(m) {
     return true;
 }
 
+/// What picking a format does to the codecs, in the words of the change
+/// `pickMuxer` makes ('' when nothing): its own default codec where the one in
+/// use cannot go in it or only followed the old format, and the rows it cannot
+/// hold at all taken out. A misfit said "not for these codecs", greyed, which
+/// read as "cannot be picked" — and MP3 from a video, the commonest reason to
+/// open this list, was one of them.
+function changeOf(m) {
+    const v = activeVideoCodec();
+    const a = activeAudioCodec();
+    const wantsVideo = settings.streams.some((s) => s.kind === 'video');
+    const wantsAudio = settings.audio && settings.streams.some((s) => s.kind === 'audio');
+    // The codec each will be, decided as `pickMuxer` decides it: kept where it
+    // is legal, unless it was only the old format's sound across the
+    // sound-only line (MP4's AAC into a WAV).
+    const was = muxerInfo(settings.container) || {};
+    const next = (chosen, legal, sound, fallback) =>
+        chosen && legal.indexOf(chosen) >= 0 && !(sound && followsFormat(chosen, was, m))
+            ? chosen : fallback;
+    const nv = next(settings.videoCodec, m.videoCodecs, false, m.videoCodec);
+    const na = next(settings.audioCodec, m.audioCodecs, true, m.audioCodec);
+    const said = [];
+    if (wantsVideo && !m.videoCodecs.length) said.push('drops the picture');
+    else if (wantsVideo && nv && nv !== v) said.push(`picture as ${nv}`);
+    if (wantsAudio && !m.audioCodecs.length) said.push('drops the sound');
+    else if (wantsAudio && na && na !== a) said.push(`sound as ${na}`);
+    return said.join(', ');
+}
+
 function inFacet(m, facet) {
     switch (facet) {
         case 'fits':   return fits(m) && !m.device;
@@ -490,7 +518,11 @@ function muxerRows(ctx) {
         else if (m.noFile) tail.push('no file');
         if (m.stills) tail.push('pictures');
         if (!m.answersCodecs) tail.push('does not say');
-        else if (!fits(m)) tail.push('not for these codecs');
+        else {
+            const change = changeOf(m);
+            if (change) tail.push(change);
+            else if (!fits(m)) tail.push('not for these codecs');
+        }
         out.push(el('button', {
             cls: 'ex-fmt-row' + (m.name === settings.container ? ' on' : '') +
                  (fits(m) ? '' : ' misfit'),
@@ -572,16 +604,35 @@ function rangeToPlayhead(ctx) {
     settings.rangeOut = Math.min(total, t + step);
 }
 
+/// **Into or out of a sound-only format, the old format's own audio codec goes
+/// with it.** WAV can hold AAC and MP4 can hold MP3, so the rule "keep the codec
+/// wherever it is legal" wrote MP4's AAC into a `.wav` almost nothing plays,
+/// and brought MP3's LAME back into the next MP4. A codec that is the format's
+/// default was the format's choice and changes with it, as `ffmpeg -i in.mp4
+/// out.wav` does; one picked to be something else stays wherever it is legal.
+/// Only across the sound-only line: between two video formats the default is
+/// kept, because MPEG-TS's default is MPEG-2 and nobody moving an H.264 + AAC
+/// render to .ts wants either changed.
+function followsFormat(codec, from, to) {
+    const soundOnly = (m) => !!m && Array.isArray(m.videoCodecs) && !m.videoCodecs.length;
+    return !!codec && !!to.audioCodec && codec === from.audioCodec &&
+           codec !== to.audioCodec && (soundOnly(from) || soundOnly(to));
+}
+
 function pickMuxer(name, ctx, opts = {}) {
     const previous = settings.container;
     settings.container = name;
     const c = muxerInfo(name);
     if (c) {
+        const was = muxerInfo(previous) || {};
         // Leaving pictures, the picture codec goes too: MJPEG is legal in MP4 and
         // is not what anyone leaving a still for a video means.
         if (c.videoCodecs.indexOf(settings.videoCodec) < 0 ||
-            (previous === 'image2' && name !== 'image2')) settings.videoCodec = c.videoCodec;
-        if (c.audioCodecs.indexOf(settings.audioCodec) < 0) settings.audioCodec = c.audioCodec;
+            (previous === 'image2' && name !== 'image2'))
+            settings.videoCodec = c.videoCodec;
+        if (c.audioCodecs.indexOf(settings.audioCodec) < 0 ||
+            followsFormat(settings.audioCodec, was, c))
+            settings.audioCodec = c.audioCodec;
         if (name !== 'tee') fitStreamsTo(c, previous);
     }
     // Leaving a still gives the range back: the frame it was narrowed to is
