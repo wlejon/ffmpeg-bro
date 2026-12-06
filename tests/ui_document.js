@@ -974,6 +974,26 @@ console.log('\na generator clip, round-tripped');
     same(tempoFactors(0.2).map((f) => +f.toFixed(3)).join(','), '0.5,0.5,0.8',
          'a speed below 0.5 is a chain of atempo');
 
+    // **Find reads with Parakeet unless a Whisper folder was chosen**, the
+    // same checkpoint supercut fetched; its words are grouped into segments at
+    // a pause or a sentence's end, since a phrase is searched within one.
+    const T = A.transcript;
+    const segs = T.segmentsOf([
+        { start: 0.0, end: 0.3, text: 'Oh' }, { start: 0.3, end: 0.6, text: 'yeah,' },
+        { start: 0.6, end: 0.9, text: 'okay.' },
+        { start: 1.0, end: 1.2, text: 'I' }, { start: 1.2, end: 1.5, text: 'need' },
+        { start: 1.5, end: 1.8, text: 'a' }, { start: 1.8, end: 2.3, text: 'satchel.' },
+        { start: 5.0, end: 5.4, text: 'Later' },
+    ]);
+    same(segs.map((s) => s.text).join(' | '), 'Oh yeah, okay. I need a satchel. | Later',
+         'words become segments at a pause, and not at a sentence of under four words');
+    same(segs[0].start + '-' + segs[0].end, '0-2.3', 'carrying the first start and the last end');
+    if (!T.modelPath()) {
+        const r = T.reader();
+        ok(!r || r.kind === 'words',
+           `with no Whisper folder chosen the reader is Parakeet or none (${r ? r.model : 'none'})`);
+    }
+
     doc.reset();
     pump(100);
 }

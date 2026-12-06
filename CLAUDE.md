@@ -413,7 +413,8 @@ playlist sum is kept anyway, because it is arithmetic where a probe is a report
 and because `segments` is a fact only the manifest holds.
 
 **The speech model is looked for rather than computed, and the application
-fetches it** (`corpus/words.js`, `corpus/model.js`). Where a checkpoint is was one
+fetches it** (`ui/speech-model.js`, re-exported by `corpus/words.js`; in `ui/`
+because the workbench's Find reads with it too). Where a checkpoint is was one
 expression — a size directory under a standalone brosoundml beside the repo — and
 every part of it was a guess: it named `0.6b-v3`, so another size was invisible;
 it named the standalone clone, so bro's own submodule, which is what
@@ -423,7 +424,7 @@ directory holding the *three files `loadModel` names*, `useSpeechModel` is the
 way out (`useCorpus`'s shape, and the window remembers it, not `corpus/`), and
 `speechRefusal` names every place. `startRead` refuses on the press rather than
 letting the native loader refuse minutes later about the one path it was handed.
-**And `corpus/model.js` goes and gets one**: `bro.ffmpeg.fetch` is the packet path
+**And `startModel` goes and gets one**: `bro.ffmpeg.fetch` is the packet path
 and refuses a spec it cannot perform, so a 2.5 GB safetensors is not its job —
 what is needed is `fetch` with a `Range` header, measured here at 9.4 MB/s for a
 32 MB range, appended to a `.part` and renamed when whole (`proxy_queue.h`'s

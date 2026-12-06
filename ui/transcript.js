@@ -51,6 +51,7 @@
 import { changed, timelineTime } from './project.js';
 import { asInput, hasSound } from './inputs.js';
 import { copyRowsOf } from './export/copy.js';
+import { speechModel, startModel, pollModel, stopModel, modelNote, fetching } from './speech-model.js';
 
 if (typeof bro !== 'undefined' && bro.ffmpeg && bro.ffmpeg.transcribe && !bro.ffmpeg.transcript) {
     bro.ffmpeg.transcript = bro.ffmpeg.transcribe;
@@ -60,6 +61,114 @@ function transcribeReads() {
         ? (bro.ffmpeg.transcript || bro.ffmpeg.transcribe)
         : null;
     return api ? api.reads : null;
+}
+
+// ── which reader ───────────────────────────────────────────────────────────
+//
+// **Parakeet unless a Whisper folder was chosen.** This window and supercut read
+// speech two ways: here Whisper, with a folder somebody had to find and pick and
+// nothing to fetch one with, and in supercut Parakeet, word-timed, with a `Get
+// model` press. The Graph stage's Find said "no model chosen" on a machine
+// whose supercut was transcribing at 16x realtime. So the read here is the
+// Parakeet one wherever `ui/speech-model.js` finds a checkpoint — the one
+// supercut fetched, or any of the places it looks — and the same `Get model`
+// is offered where there is none. A Whisper folder picked with `Model…` is
+// still honoured: it is the one that is told a language, which Parakeet is not.
+//
+// Parakeet answers words, not segments, and everything below reads segments, so
+// a words read is grouped into them (`segmentsOf`): at a pause, at the end of a
+// sentence, or at a length a line can show.
+
+function wordsReads() {
+    return (typeof bro !== 'undefined' && bro.ffmpeg && bro.ffmpeg.words)
+        ? bro.ffmpeg.words.reads : null;
+}
+
+/// What a read will be made with: `{ kind, model }`, or null when neither a
+/// Whisper folder has been chosen nor a Parakeet checkpoint can be found.
+export function reader() {
+    if (modelDir) return { kind: 'whisper', model: modelDir };
+    const p = speechModel();
+    return p ? { kind: 'words', model: p } : null;
+}
+
+/// The reader's name for a line: "Parakeet 0.6b-v3", a Whisper folder's name.
+export function readerName() {
+    const r = reader();
+    if (!r) return '';
+    const leaf = r.model.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+    return r.kind === 'words' ? `Parakeet ${leaf}` : leaf;
+}
+
+const readsOf = (e) => (e && e.kind === 'words' ? wordsReads() : transcribeReads());
+
+/// A pause this long ends a segment, as does a sentence's end once a segment
+/// has a few words, and a segment never runs past `SEG_MAX` words.
+const SEG_GAP = 0.8;
+const SEG_MAX = 30;
+
+/// Parakeet's words as Whisper-shaped segments, so search and the panels read
+/// one shape. A phrase is searched within a segment, so a segment is cut where
+/// speech is — at a pause or a full stop — rather than every N words.
+export function segmentsOf(words) {
+    const out = [];
+    let cur = null;
+    for (const w of words || []) {
+        const text = String(w.text || '').trim();
+        if (!text) continue;
+        if (cur && (w.start - cur.end > SEG_GAP || cur.n >= SEG_MAX)) { out.push(cur); cur = null; }
+        if (!cur) cur = { start: w.start, end: w.end, text: '', n: 0 };
+        cur.text += (cur.text ? ' ' : '') + text;
+        cur.end = w.end;
+        cur.n++;
+        if (/[.!?]["')\]]*$/.test(text) && cur.n >= 4) { out.push(cur); cur = null; }
+    }
+    if (cur) out.push(cur);
+    return out.map(({ start, end, text }) => ({ start, end, text }));
+}
+
+// ── getting one ────────────────────────────────────────────────────────────
+
+/// The download in flight or last made, `ui/speech-model.js`'s job, or null.
+let fetchJob = null;
+let fetchSaid = '';
+
+/// Fetch the Parakeet checkpoint (2.5 GB) into the first place the search
+/// looks, resuming what an earlier press left. Returns at once.
+export function getModel() {
+    if (fetchJob && fetching(fetchJob)) return fetchJob;
+    fetchJob = startModel();
+    changed('transcript');
+    return fetchJob;
+}
+export function stopGettingModel() { if (fetchJob) stopModel(fetchJob); }
+export function gettingModel() { return !!fetchJob && fetching(fetchJob); }
+/// One line about the download, or '' when there is none to speak of.
+export function gettingNote() {
+    return fetchJob && fetchJob.state !== 'skipped' && fetchJob.state !== 'done'
+        ? modelNote(fetchJob) : '';
+}
+
+/// Called from `tickTranscripts`: a redraw when the download's line changes
+/// (a percent, not every byte), and the search looked at again when it lands.
+function tickFetch() {
+    if (!fetchJob) return false;
+    pollModel(fetchJob);
+    const said = `${fetchJob.state} ${gettingNote()}`;
+    if (said === fetchSaid) return false;
+    fetchSaid = said;
+    return true;
+}
+
+/// A poll's result in the one shape: segments, however it was read.
+function asSegments(e, result) {
+    if (!result || e.kind !== 'words') return result;
+    return {
+        streamIndex: result.streamIndex, duration: result.duration, read: result.read,
+        total: result.total, truncated: result.truncated,
+        words: result.words.length,
+        segments: segmentsOf(result.words),
+    };
 }
 
 /// Every read, in flight or finished, by input id.
@@ -143,17 +252,19 @@ export function transcribe(input) {
     const have = reads.get(input.id);
     if (have && have.state === 'reading') return have;
 
+    const using = reader();
     const entry = {
         inputId: input.id,
         id: 0,
+        kind: using ? using.kind : '',
         state: 'reading',
         elapsed: 0,
         error: '',
         result: null,
     };
-    if (!modelDir) {
+    if (!using) {
         entry.state = 'failed';
-        entry.error = 'no model has been chosen';
+        entry.error = 'there is no speech model — Get model fetches one';
         reads.set(input.id, entry);
         changed('transcript');
         return entry;
@@ -164,10 +275,9 @@ export function transcribe(input) {
         // demuxer, a `-probesize` or an `-ss` is a different soundtrack, and
         // what is transcribed has to be what would be rendered. `ui/marks.js`
         // says the same and for the same reason.
-        entry.id = transcribeReads().start(asInput(input), {
-            model: modelDir,
-            language,
-        });
+        entry.id = readsOf(entry).start(asInput(input), using.kind === 'whisper'
+            ? { model: using.model, language }
+            : { model: using.model });
     } catch (e) {
         entry.state = 'failed';
         entry.error = String((e && e.message) || e);
@@ -183,7 +293,7 @@ export function transcribe(input) {
 export function stopTranscribing(inputId) {
     const e = reads.get(inputId);
     if (!e || e.state !== 'reading' || !e.id) return;
-    try { transcribeReads().cancel(e.id); } catch (err) { /* already gone */ }
+    try { readsOf(e).cancel(e.id); } catch (err) { /* already gone */ }
 }
 
 /// Give up on one and forget it.
@@ -196,7 +306,7 @@ export function dropTranscript(inputId) {
     const e = reads.get(inputId);
     if (!e) return;
     if (e.id) {
-        try { transcribeReads().forget(e.id); } catch (err) { /* already gone */ }
+        try { readsOf(e).forget(e.id); } catch (err) { /* already gone */ }
     }
     reads.delete(inputId);
     changed('transcript');
@@ -219,11 +329,11 @@ export function retain(inputIds) {
 /// something changed, because a read that merely advanced its clock is not a
 /// redraw.
 export function tickTranscripts() {
-    let moved = false;
+    let moved = tickFetch();
     for (const e of reads.values()) {
         if (e.state !== 'reading') continue;
         let p = null;
-        try { p = transcribeReads().poll(e.id); } catch (err) { p = null; }
+        try { p = readsOf(e).poll(e.id); } catch (err) { p = null; }
         if (!p) {
             e.state = 'failed';
             e.error = e.error || 'the read went away before it answered';
@@ -235,14 +345,16 @@ export function tickTranscripts() {
         // the poll builds a fresh object every frame and `!==` would be true
         // forever — which would mark every derived view for redraw on every
         // frame for ninety minutes.
-        const had = e.result ? e.result.segments.length : -1;
-        if (p.result && p.result.segments.length !== had) {
-            e.result = p.result;
+        // A words read by its word count, and grouped only when it grew.
+        const count = (r) => (!r ? -1 : e.kind === 'words' ? r.words : r.segments.length);
+        const size = (r) => (!r ? -1 : e.kind === 'words' ? r.words.length : r.segments.length);
+        if (p.result && size(p.result) !== count(e.result)) {
+            e.result = asSegments(e, p.result);
             moved = true;
         }
         if (p.reading) continue;
         e.state = p.state;
-        e.result = p.result || e.result;
+        if (p.result && size(p.result) !== count(e.result)) e.result = asSegments(e, p.result);
         if (p.state !== 'done')
             e.error = p.error || (p.state === 'stopped' ? 'stopped' : 'will not read');
         moved = true;

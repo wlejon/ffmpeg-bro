@@ -51,7 +51,7 @@ import { planPull, startPull, pollPull, running } from '../corpus/pull.js';
 import { startTranscribe, pollTranscribe, running as transcribing,
          speechModel, speechRefusal } from '../corpus/words.js';
 import { startModel, pollModel, modelNote,
-         fetching as fetchingModel } from '../corpus/model.js';
+         fetching as fetchingModel } from '../ui/speech-model.js';
 import { writeManifest } from '../corpus/index.js';
 import * as local from '../corpus/local.js';
 import { readSrt, countPhrases, ranked } from './transcript.js';

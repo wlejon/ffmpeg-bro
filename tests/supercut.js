@@ -41,7 +41,7 @@ import * as store from '/app/../corpus/store.js';
 // Where the speech model is looked for, which is a question about this machine
 // rather than about the corpus — see the section that drives it.
 import * as words from '/app/../corpus/words.js';
-import * as model from '/app/../corpus/model.js';
+import * as model from '/app/../ui/speech-model.js';
 
 const fs = require('fs');
 const A = globalThis.__supercut;

@@ -204,20 +204,22 @@ about it instead.
   machine's whole audio mix, sample peak rather than true peak, two channels
   regardless of the output's own count — labelled `monitor` so it isn't
   mistaken for the real thing. Press `O` before trusting a level.
-- **Finding things by sound, by *what* made the sound, or timing individual
-  words inside a Whisper segment.** Acoustic marks (`bro.ffmpeg.marks`) are
+- **Finding things by sound, by *what* made the sound, or jumping to a single
+  word in the workbench.** Acoustic marks (`bro.ffmpeg.marks`) are
   surfaced on the Sources stage and on the timeline's Marks lane (with `,` / `.`
-  navigation and clip/cut snapping), and Whisper speech-to-text transcription
-  and phrase search (`bro.ffmpeg.transcript`) are surfaced on the Sources stage
-  and in the Graph stage node inspector. Two boundaries remain:
+  navigation and clip/cut snapping), and transcription and phrase search are
+  surfaced on the Sources stage and in the Graph stage node inspector. They read
+  with the Parakeet model supercut uses (**Get model** fetches it where none is
+  found), or with a Whisper folder chosen with **Whisper…**. Two boundaries remain:
 
   - **Acoustic marks say *when*, never *what*.** `onset`, `tonal` and `voiced`
     measure spectral flux, harmonicity and voice-band energy rather than
     classifying sources of sound, and threshold filtering by flux or frequency
     band is not exposed yet.
-  - **Whisper times segments rather than individual words.** A search hit moves
-    the playhead to the start of the segment in which the phrase was spoken, and
-    the user must supply a local Whisper model directory on disk.
+  - **A hit lands on its segment, not its word.** The workbench groups the
+    words it reads into segments (at a pause or a sentence's end), and a search
+    hit moves the playhead to the start of the segment the phrase was spoken in.
+    Supercut cuts on the words themselves.
 - **Two renders running at once.** This application runs one render at a
   time. Downloads and live monitoring are not affected — a background fetch
   (see [saving a stream to this

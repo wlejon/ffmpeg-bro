@@ -1180,6 +1180,34 @@ body.fs #cropbox { display: none; }
 }
 .src-stream-what { flex: 1; min-width: 0; word-break: break-word; }
 
+/* "Reading it": the reads a stage can start on one input (sounds, words,
+   telemetry), one line each — what, of which stream, where it has got to, and
+   its presses at the end of the line. Laid out as the stream rows above it are;
+   the line had no rules at all and ran its words together. */
+.src-sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 12px 2px;
+    font-size: var(--fs-sm);
+}
+.src-sec-title { color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.src-read-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 2px 12px;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+.src-read-k { flex-shrink: 0; width: 72px; }
+.src-read-of { flex-shrink: 0; width: 22px; color: var(--accent); font-size: var(--fs-xs); }
+.src-read-v { flex: 1; min-width: 0; word-break: break-word; }
+.src-read-v.src-error { color: var(--bad); }
+.src-read-acts { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.src-read-more { padding: 0 12px 4px 114px; font-size: var(--fs-sm); }
+
 /* The act. Pinned under the column for the reason the Record button is: this
    is what the stage is for, and `tiny primary` was never a primary button —
    the stylesheet only ever defined `.icon.primary`, so the one control that

@@ -1,12 +1,10 @@
-// Whisper Find / Transcript controls (`bro.ffmpeg.transcript` / `bro.ffmpeg.transcribe`)
-// for the Graph stage node inspector (`ui/graph/panel.js`).
-//
-// Surfaces speech transcription and phrase search on input/source nodes and in
-// the Graph summary panel so users can run `bro.ffmpeg.transcript` directly
-// from the node editor.
+// Find / Transcript controls for the Graph stage node inspector
+// (`ui/graph/panel.js`): what was said in an input, read by `ui/transcript.js`
+// (Parakeet by default, a chosen Whisper folder if one was picked), and a
+// phrase search over it, on input/source nodes and in the Graph summary panel.
 
 import { el, div, span, put, head, row } from '../dom.js';
-import { clock, basename } from '../format.js';
+import { clock } from '../format.js';
 import { inputs as documentInputs } from '../inputs.js';
 import { project, timelineTime } from '../project.js';
 import { setPlayhead } from '../transport.js';
@@ -14,26 +12,26 @@ import * as transcriptModel from '../transcript.js';
 
 let phraseQuery = '';
 
-function modelName() {
-    const p = transcriptModel.modelPath();
-    if (!p) return '';
-    return basename(String(p).replace(/[\\/]+$/, '')) || p;
-}
-
-function ensureGraphModel() {
-    if (transcriptModel.modelPath()) return true;
-    if (typeof showOpenFolderDialog !== 'function') return false;
-    const picked = showOpenFolderDialog(null);
-    const dir = picked && picked.length ? String(picked[0]) : '';
-    if (!dir) return false;
-    transcriptModel.useModel(dir);
-    return true;
+/// `Get model` (or `Stop` while it runs) when there is nothing to read with.
+function getModelButton(redraw) {
+    const going = transcriptModel.gettingModel();
+    return el('button', {
+        cls: 'tiny' + (going ? '' : ' primary'), 'data-f': going ? 'grmodelstop' : 'grmodelget',
+        text: going ? 'Stop' : 'Get model',
+        title: going ? 'Stop the download; the next press carries on from here'
+                     : 'Download the Parakeet speech model (2.5 GB), the one supercut reads with',
+        on: { click: () => {
+            if (going) transcriptModel.stopGettingModel(); else transcriptModel.getModel();
+            redraw();
+        } },
+    });
 }
 
 function modelPickButton(redraw) {
     return el('button', {
-        cls: 'tiny', 'data-f': 'grmodelpick', text: 'Model…',
-        title: 'Choose the Whisper model directory (config.json, model.safetensors, vocab.json, merges.txt).',
+        cls: 'tiny', 'data-f': 'grmodelpick', text: 'Whisper…',
+        title: 'Read with a Whisper model instead: choose its directory (config.json, ' +
+               'model.safetensors, vocab.json, merges.txt). Whisper is told the language.',
         on: { click: () => {
             if (typeof showOpenFolderDialog !== 'function') return;
             const picked = showOpenFolderDialog(transcriptModel.modelPath() || null);
@@ -84,23 +82,23 @@ export function summaryTranscriptRows(redraw) {
 
 function transcriptControlsForInput(input, redraw) {
     const e = transcriptModel.readOf(input.id);
-    const model = modelName();
+    const model = transcriptModel.readerName();
     const out = [];
 
+    if (!e && !model) {
+        out.push(div('gp-desc dim', transcriptModel.gettingNote() ||
+                     'there is no speech model here yet — Get model fetches the one supercut uses'));
+        out.push(div('gp-actions', [getModelButton(redraw), modelPickButton(redraw)]));
+        return out;
+    }
     if (!e) {
-        out.push(div('gp-desc dim',
-            model ? `${model} · nothing has read this for words yet`
-                  : 'no model chosen — nothing has read this for words'));
+        out.push(div('gp-desc dim', `${model} · nothing has read this for words yet`));
         out.push(div('gp-actions', [
             el('button', {
                 cls: 'tiny primary', 'data-f': 'grtranscribe', text: 'Transcribe',
-                title: 'Run bro.ffmpeg.transcript on this input\'s soundtrack.',
-                on: { click: () => {
-                    if (ensureGraphModel()) transcriptModel.transcribe(input);
-                    redraw();
-                } },
+                title: 'Read what is said in this input\'s soundtrack.',
+                on: { click: () => { transcriptModel.transcribe(input); redraw(); } },
             }),
-            modelPickButton(redraw),
         ]));
         return out;
     }
@@ -137,14 +135,13 @@ function transcriptControlsForInput(input, redraw) {
             el('button', {
                 cls: 'tiny', 'data-f': 'grtranscribe', text: 'Again',
                 on: { click: () => {
-                    if (!ensureGraphModel()) return redraw();
                     transcriptModel.dropTranscript(input.id);
                     transcriptModel.transcribe(input);
                     redraw();
                 } },
             }),
-            modelPickButton(redraw),
-        ]));
+            transcriptModel.readerName() ? null : getModelButton(redraw),
+        ].filter(Boolean)));
         return out;
     }
 
@@ -157,7 +154,6 @@ function transcriptControlsForInput(input, redraw) {
         part ? el('button', {
             cls: 'tiny', 'data-f': 'grtranscribe', text: 'Start over',
             on: { click: () => {
-                if (!ensureGraphModel()) return redraw();
                 transcriptModel.dropTranscript(input.id);
                 transcriptModel.transcribe(input);
                 redraw();
@@ -167,7 +163,6 @@ function transcriptControlsForInput(input, redraw) {
             cls: 'tiny', 'data-f': 'grtranscribeforget', text: 'Forget',
             on: { click: () => { transcriptModel.dropTranscript(input.id); redraw(); } },
         }),
-        modelPickButton(redraw),
     ].filter(Boolean)));
 
     if (r.segments && r.segments.length) {

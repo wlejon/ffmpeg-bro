@@ -1,13 +1,13 @@
 // Deep reads on the Sources stage (`ui/sources.js`):
 //   - Sound marks (`bro.ffmpeg.marks` via `ui/marks.js`)
-//   - Whisper speech transcription (`bro.ffmpeg.transcript` / `bro.ffmpeg.transcribe` via `ui/transcript.js`)
+//   - speech transcription (Parakeet, or a chosen Whisper folder, via `ui/transcript.js`)
 //   - GPMF / data stream telemetry (`bro.ffmpeg.data` via `ui/telemetry.js`)
 //
 // Extracted into a dedicated module to keep `ui/sources.js` and
 // `ui/sources-detail.js` strictly under 1,000 lines.
 
 import { el, div, span } from './dom.js';
-import { clock, basename } from './format.js';
+import { clock } from './format.js';
 import { streamsWorthReading, readingOf, readStream, dropReading,
          isPicked, pick, labelOf } from './telemetry.js';
 import * as marksModel from './marks.js';
@@ -124,41 +124,30 @@ function countByKind(entry) {
     return out;
 }
 
-function ensureModel(ctx) {
-    if (transcriptModel.modelPath()) return true;
-    if (typeof showOpenFolderDialog !== 'function') return false;
-    const picked = showOpenFolderDialog(null);
-    const dir = picked && picked.length ? String(picked[0]) : '';
-    if (!dir) {
-        const hooks = typeof ctx.hooks === 'function' ? ctx.hooks() : ctx.hooks;
-        if (hooks && hooks.flash)
-            hooks.flash('Nothing was read: a Whisper model directory has to be ' +
-                        'chosen first — brosoundml\'s scripts/download-whisper.sh ' +
-                        'puts one on disk.');
-        return false;
-    }
-    transcriptModel.useModel(dir);
-    return true;
-}
-
-function modelName() {
-    const p = transcriptModel.modelPath();
-    if (!p) return '';
-    return basename(String(p).replace(/[\\/]+$/, '')) || p;
+/// `Get model`, or `Stop` while it runs: the Parakeet checkpoint supercut uses.
+function getModelButton(ctx) {
+    const going = transcriptModel.gettingModel();
+    return el('button', {
+        cls: 'btn tiny', 'data-f': going ? 'srcmodelstop' : 'srcmodelget',
+        text: going ? 'Stop' : 'Get model',
+        title: going ? 'Stop the download; the next press carries on from here'
+                     : 'Download the Parakeet speech model (2.5 GB). Words are read with ' +
+                       'their own times, about 16x realtime on a GPU.',
+        on: { click: () => {
+            if (going) transcriptModel.stopGettingModel(); else transcriptModel.getModel();
+            ctx.drawSources();
+        } },
+    });
 }
 
 function modelButton(ctx) {
     return el('button', {
-        cls: 'btn tiny', 'data-f': 'srcmodelpick', text: 'Model…',
-        title: 'Choose the directory the weights are in.\n' +
-               'It holds config.json, model.safetensors, vocab.json and ' +
-               'merges.txt.\nNothing is downloaded here: brosoundml\'s ' +
-               'scripts/download-whisper.sh --size large-v3 puts one on disk.\n' +
-               'tiny is 145 MB and reads clean speech; large-v3 is 3 GB and is ' +
-               'the one to use if the transcript has to be right.\n' +
-               'Remembered between runs — the weights are a property of the ' +
-               'machine rather than of the edit, so this is the same choice for ' +
-               'every input.',
+        cls: 'btn tiny', 'data-f': 'srcmodelpick', text: 'Whisper…',
+        title: 'Read with a Whisper model instead of Parakeet: choose the directory ' +
+               'the weights are in (config.json, model.safetensors, vocab.json, ' +
+               'merges.txt; brosoundml\'s scripts/download-whisper.sh puts one on ' +
+               'disk). Whisper is told the language, which Parakeet is not.\n' +
+               'Remembered between runs.',
         on: { click: () => {
             if (typeof showOpenFolderDialog !== 'function') return;
             const picked = showOpenFolderDialog(transcriptModel.modelPath() || null);
@@ -176,9 +165,14 @@ function wordsRows(input, ctx) {
 
     const e = transcriptModel.readOf(input.id);
     const { of, why } = soundStream(input, e);
-    const model = modelName();
+    const model = transcriptModel.readerName();
     const line = (said, acts) => readLine('Words', of, why, said, acts);
 
+    if (!e && !model) {
+        return [line(transcriptModel.gettingNote() ||
+                     'there is no speech model here yet — Get model fetches the one supercut uses',
+                     [getModelButton(ctx), modelButton(ctx)])];
+    }
     if (!e) {
         const start = el('button', {
             cls: 'btn tiny', text: 'Transcribe',
@@ -188,12 +182,9 @@ function wordsRows(input, ctx) {
                    'A transcript is a place to look, never a cut: the ' +
                    'renditions of a stream do not share a zero, so a hit ' +
                    'moves the playhead and you agree.',
-            on: { click: () => { if (ensureModel(ctx)) transcriptModel.transcribe(input);
-                                 drawSources(); } },
+            on: { click: () => { transcriptModel.transcribe(input); drawSources(); } },
         });
-        return [line(model ? `${model} · nothing has read this for words yet`
-                           : 'no model chosen — nothing has read this for words',
-                     [start, modelButton(ctx)])];
+        return [line(`${model} · nothing has read this for words yet`, [start])];
     }
 
     if (e.state === 'reading') {
@@ -222,12 +213,11 @@ function wordsRows(input, ctx) {
         return [line(span(e.error || 'will not read', 'src-read-v src-error'), [
             el('button', { cls: 'btn tiny', text: 'Again',
                            on: { click: () => {
-                               if (!ensureModel(ctx)) return drawSources();
                                transcriptModel.dropTranscript(input.id);
                                transcriptModel.transcribe(input);
                                drawSources(); } } }),
-            modelButton(ctx),
-        ])];
+            model ? null : getModelButton(ctx),
+        ].filter(Boolean))];
 
     const r = e.result || { segments: [], read: 0, duration: 0 };
     const part = e.state === 'stopped' || (r.duration > 0 && r.read < r.duration - 0.5);
@@ -237,7 +227,6 @@ function wordsRows(input, ctx) {
         part ? el('button', { cls: 'btn tiny', text: 'Start over',
                               title: 'Read from the beginning again.',
                               on: { click: () => {
-                                  if (!ensureModel(ctx)) return drawSources();
                                   transcriptModel.dropTranscript(input.id);
                                   transcriptModel.transcribe(input);
                                   drawSources(); } } })
@@ -246,8 +235,7 @@ function wordsRows(input, ctx) {
                        title: 'Drop this transcript.',
                        on: { click: () => { transcriptModel.dropTranscript(input.id);
                                             drawSources(); } } }),
-        modelButton(ctx),
-    ])];
+    ].filter(Boolean))];
 }
 
 function telemetryRows(input, ctx) {

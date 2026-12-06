@@ -79,7 +79,7 @@ import { startTranscribe, pollTranscribe, stopTranscribe,
          foundSpeechModel, useSpeechModel, chosenSpeechModel,
          speechRefusal } from '../corpus/words.js';
 import { startModel, pollModel, stopModel, modelNote,
-         fetching as fetchingModel } from '../corpus/model.js';
+         fetching as fetchingModel } from '../ui/speech-model.js';
 import { writeManifest } from '../corpus/index.js';
 import { exists, sizeOf, gb } from '../corpus/files.js';
 import * as local from '../corpus/local.js';
@@ -677,7 +677,7 @@ export const speechWhy = () => speechRefusal();
 /// model and a second press while it runs means the first one.
 let model = null;
 
-/// Go and get the weights. Returns on the frame it is pressed; `corpus/model.js`
+/// Go and get the weights. Returns on the frame it is pressed; `ui/speech-model.js`
 /// runs the ranges off it.
 ///
 /// **The one download this application starts that is not something somebody
