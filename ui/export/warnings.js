@@ -437,6 +437,21 @@ export function warnings() {
     if (wantsVideo && canvasAspect && Math.abs(outAspect - canvasAspect) > 0.01)
         out.push(caution('the output is a different shape from the canvas — the picture will be stretched'));
 
+    // **A trimmed head leaves black in front of it.** Dragging the start of the
+    // first clip in to 2 s keeps the rest where it was, the way an editor's
+    // trim does, and the render then opened on 2 s of nothing with the summary
+    // saying only "00:00:06" — the timeline's length, black included.
+    const pictured = project.clips.filter((k) => k.generator || (k.probe && k.probe.video));
+    if (wantsVideo && pictured.length) {
+        const r = range();
+        const first = Math.min(...pictured.map((k) => k.start));
+        const black = Math.min(first, r.end) - r.start;
+        if (black >= 1 / (outputFps() || 25))
+            out.push(caution(`the first ${black.toFixed(1)} s are black — nothing is on the ` +
+                             'timeline before the first clip. Drag it to the start, or trim ' +
+                             'its head with Ripple'));
+    }
+
     const fps = outputFps();
     if (wantsVideo && project.fps && fps > project.fps + 0.01)
         out.push(caution(`${fps} fps from a ${project.fps.toFixed(3)} fps timeline duplicates frames`));

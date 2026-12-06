@@ -410,6 +410,21 @@ const S = A.exporter.currentSettings();
     ok(stretched(), 'and one that is turned on its side is');
     S.width = wasW; S.height = wasH;
     A.exporter.redraw();
+
+    // A head trimmed in leaves black before the first clip, and the render
+    // opened on it with nothing said.
+    const black = () => A.exporter.currentWarnings().some((w) => /are black/.test(w.text || w));
+    const k = A.project.clips[0];
+    ok(k && !black(), 'a timeline that starts on a clip is not called black');
+    if (k) {
+        const was = k.start;
+        k.start = was + 1.5;
+        A.exporter.redraw();
+        ok(black(), 'one whose first clip starts 1.5 s in says the opening is black');
+        k.start = was;
+        A.exporter.redraw();
+        ok(!black(), 'and stops saying it when the clip is back at the start');
+    }
 }
 
 S.videoCodec = 'libx264';

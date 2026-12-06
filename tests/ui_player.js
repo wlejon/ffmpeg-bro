@@ -852,6 +852,43 @@ console.log('\nripple, roll and slip');
     A.setPlayhead(0);
     pump(60);
     ok(A.project.clips.length === 1, 'back to one clip, where we started');
+
+    // **Drags of many moves land where the pointer is.** Both of these ran away
+    // in the real window and passed every one-move test: a ripple of the head
+    // trimmed from the clip's (unchanging) start again on each move, and the
+    // last clip's tail shortened the timeline, which zoomed the lanes in under
+    // the pointer, which shortened it again — 6 s asked, 0.6 s kept.
+    {
+        const lane = rectOf(v1().lane);
+        const y = lane.top + lane.height / 2;
+        const drag = (fromT, toT, alt) => {
+            const x0 = lane.left + A.timeline.timeToX(fromT);
+            const x1 = lane.left + A.timeline.timeToX(toT);
+            const send = (type, px, target) => (target || document).dispatchEvent(
+                new MouseEvent(type, { bubbles: true, button: 0, altKey: !!alt,
+                                       clientX: Math.round(px), clientY: Math.round(y) }));
+            send('mousedown', x0, v1().lane);
+            for (let i = 1; i <= 12; i++) { send('mousemove', x0 + (x1 - x0) * i / 12); pump(1); }
+            send('mouseup', x1);
+            pump(40);
+        };
+        const reset = () => {
+            left.start = 0; left.length = whole; left.inPoint = 0;
+            A.timeline.fitView(); A.timeline.draw(); pump(30);
+        };
+        const want = whole * 0.6;
+        drag(whole, want, false);
+        ok(Math.abs(left.length - want) < 0.1,
+           `the last clip's tail dragged to ${want.toFixed(2)}s stops there (${left.length.toFixed(2)}s)`);
+        reset();
+        const cut = whole * 0.2;
+        drag(0, cut, true);
+        ok(Math.abs(left.inPoint - cut) < 0.1 && left.start === 0,
+           `a ripple of the head by ${cut.toFixed(2)}s takes that much (in ${left.inPoint.toFixed(2)}, ` +
+           `start ${left.start.toFixed(2)})`);
+        reset();
+        ok(left.length === whole, 'and back to the whole clip');
+    }
 }
 
 // ── the fourth edit on an edge, which is not a trim ─────────────────────────

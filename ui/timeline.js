@@ -38,7 +38,7 @@
 //     they are on different lanes.
 
 import { project, projectFps, duration, moveClip, resolveOverlaps, changed, trackCount,
-         select, trimClip, rippleTrim, rollCut, slipClip, rateStretch,
+         select, trimClip, rippleTrim, rippleHeadTo, rollCut, slipClip, rateStretch,
          isTrackLocked, setTrackLocked, ripplesWith, speedOf } from './project.js';
 import { el } from './dom.js';
 import { setIcon } from './icons.js';
@@ -136,9 +136,18 @@ export function xToTime(x) {
     return w > 0 ? view.start + (x / w) * view.span : 0;
 }
 
+/// **The length the window may show stays put while a gesture is in flight.**
+/// The window is never wider than the edit, so dragging the last clip's tail
+/// shortened the edit, which narrowed the window, which put a time further
+/// left under the same pointer, which shortened the edit again: a trim to 6 s
+/// of a 10 s clip ran away to 0.6. Held at what the edit was when the press
+/// began, and let go of on release, where the window fits the edit again.
+let gestureTotal = 0;
+
 function clampView() {
-    view.span = Math.max(minSpan(), Math.min(total(), view.span));
-    view.start = Math.max(0, Math.min(total() - view.span, view.start));
+    const most = Math.max(total(), gestureTotal);
+    view.span = Math.max(minSpan(), Math.min(most, view.span));
+    view.start = Math.max(0, Math.min(most - view.span, view.start));
 }
 
 export function fitView() {
@@ -537,6 +546,7 @@ function tracked(el, onDown, onMove, onUp) {
             if (!d) return;
             dragging = null;
             if (d.up) d.up(e);
+            if (gestureTotal) { gestureTotal = 0; draw(); }
         });
     }
     el.addEventListener('mousedown', (e) => {
@@ -544,7 +554,9 @@ function tracked(el, onDown, onMove, onUp) {
         // a context menu (`contextmenu` below), and it used to seek, select
         // and start dragging the clip under it.
         if (e.button !== 0) return;
+        const before = total();
         if (onDown(e) === false) return;
+        gestureTotal = before;
         dragging = { move: onMove, up: onUp };
         e.preventDefault();
     });
@@ -677,6 +689,18 @@ function wireVideoLane(entry) {
                 const left = drag.what === 'start' ? drag.other : drag.clip;
                 const right = drag.what === 'start' ? drag.clip : drag.other;
                 rollCut(left, right, snapTime(t, drag.clip));
+            } else if (drag.edit === 'ripple' && drag.what === 'start') {
+                // **The head is placed from the press, not from where it is.**
+                // A ripple keeps the clip's start, so `rippleTrim` to the
+                // pointer's time cut from that same start again on every move —
+                // the in-point walked on by the whole distance each time, and a
+                // drag of 1.2 s left 0.04 s of a 6 s clip. The in-point is
+                // where the press found it plus how far the pointer has gone,
+                // which is also what lets the same drag come back.
+                const k = drag.clip, speed = speedOf(k);
+                const out = k.inPoint + k.length * speed;
+                const want = drag.originIn + (snapTime(t, k) - drag.origin) * speed;
+                rippleHeadTo(k, Math.max(0, Math.min(out - speed / Math.max(1, k.fps), want)));
             } else if (drag.edit === 'ripple') {
                 rippleTrim(drag.clip, drag.what, snapTime(t, drag.clip));
             } else if (drag.edit === 'rate') {
