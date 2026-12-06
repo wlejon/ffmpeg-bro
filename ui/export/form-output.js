@@ -9,6 +9,7 @@ import { settings, activeVideoCodec, activeAudioCodec, outputExt,
          outputFps } from './state.js';
 import { muxers, muxerInfo, formatOptionsOf, muxerForExtension } from './capabilities.js';
 import { isCopy } from './copy.js';
+import { madeStream } from './streams.js';
 import { defaultPath, withExtension, withPattern, withoutPattern,
          range } from './spec.js';
 import { optionColumn } from '../opttable.js';
@@ -136,7 +137,7 @@ function oneTargetRows(kind, ctx) {
             // file every player opens as something it is not. An extension that
             // belongs to another format is that format, picked as Change would.
             const other = formatOfExtension(settings.path);
-            if (other) { pickMuxer(other, ctx); path.value = settings.path; return; }
+            if (other) { pickMuxer(other, ctx, { typed: true }); path.value = settings.path; return; }
             const was = settings.videoCodec;
             followExtension();
             refreshFileLabel();
@@ -294,16 +295,26 @@ function numberingRows(pathInput, ctx) {
                 followExtension();
             } else {
                 settings.extraFormat.update = '1';
+                rangeToPlayhead(ctx);
                 setPath(withoutPattern(settings.path));
             }
         })),
     ];
 
     if (!numbered) {
-        rows.push(row('', span(
-            'One picture, rewritten on every frame of the range — so what is left is the ' +
-            'last frame. Set the range to a single frame for the picture at the playhead.',
-            'dim')));
+        // **One picture is the frame at the playhead.** It used to be the whole
+        // range rewritten frame by frame, leaving the last — 250 encodes for the
+        // wrong still — with a note asking for a range of one frame, which the
+        // strip cannot draw.
+        const r = range();
+        const one = r.length <= 1.5 / Math.max(1, outputFps());
+        rows.push(row('', div('', [
+            span(one ? `The frame at ${r.start.toFixed(2)} s. `
+                     : 'Rewritten on every frame of the range, so what is left is the last. ',
+                 'dim'),
+            el('button', { 'data-f': 'still-here', text: 'Take the frame at the playhead',
+                           on: { click: () => { rangeToPlayhead(ctx); ctx.hooks().changed(); } } }),
+        ])));
         return rows;
     }
 
@@ -393,7 +404,8 @@ function formatRows(kind, ctx) {
     const m = muxerInfo(settings.container) || { name: settings.container, label: '', extensions: [] };
     const stated = div('ex-fmt-current', [
         span(m.name, 'mono'),
-        span(KIND_LABELS[kind] || '', 'ex-fmt-kind'),
+        span(settings.container === 'image2' && settings.extraFormat.update === '1'
+                 ? 'one picture' : KIND_LABELS[kind] || '', 'ex-fmt-kind'),
         el('button', {
             cls: 'tiny', 'data-f': 'container-open', text: formatOpen ? 'Close' : 'Change',
             on: { click: () => { formatOpen = !formatOpen; formatSearch = ''; ctx.drawForm(); } },
@@ -493,7 +505,7 @@ function muxerRows(ctx) {
 /// `mp3` for `….mp3` while writing MP4 — or '' when the current format already
 /// writes that extension, the path has none, or nothing writes it.
 function formatOfExtension(path) {
-    if (kindOf(muxerInfo(settings.container), path) !== 'file' || settings.container === 'image2') return '';
+    if (settings.container === 'tee' || schemeOf(path)) return '';
     const m = /\.([A-Za-z0-9]+)$/.exec(String(path));
     if (!m) return '';
     const ext = m[1].toLowerCase();
@@ -503,36 +515,77 @@ function formatOfExtension(path) {
     return next && next !== settings.container ? next : '';
 }
 
-/// The made video streams a sound-only format took off the list, for the next
-/// format that holds a picture to put back.
-let heldVideo = [];
+/// **A format takes out what it cannot hold, and gives back what the last one
+/// took.** MP3 picked left the composite on the list and Export refused with
+/// "take the video stream out"; image2 left the mix and refused with "no audio
+/// encoder can go in image2" — the choice made and then asked for again. So a
+/// made stream of a kind the new format has no encoder for goes (`+ Video` /
+/// `+ Audio` bring one back), and a kind the *previous* format could not hold
+/// comes back as the made stream it always is, so MP3 and back to MP4 is the
+/// file it was. Read from the previous format rather than remembered, because
+/// the list is stored and the memory would not survive a restart; a kind the
+/// user took out of a format that held it stays out.
+function fitStreamsTo(c, previous) {
+    const was = previous && previous !== 'tee' ? muxerInfo(previous) : null;
+    const holds = { video: c.videoCodecs.length > 0, audio: c.audioCodecs.length > 0 };
+    const held = { video: !was || was.videoCodecs.length > 0, audio: !was || was.audioCodecs.length > 0 };
+    for (const kind of ['video', 'audio']) {
+        if (!holds[kind]) {
+            settings.streams = settings.streams.filter((s) => s.kind !== kind || isCopy(s));
+        } else if (!held[kind] && !settings.streams.some((s) => s.kind === kind)) {
+            const row = madeStream(kind);
+            settings.streams = kind === 'video' ? [row, ...settings.streams] : [...settings.streams, row];
+        }
+    }
+    settings.audio = settings.streams.some((s) => s.kind === 'audio' && !isCopy(s));
+}
 
-function pickMuxer(name, ctx) {
+/// The frame under the playhead as the whole range: what "one picture" means.
+/// The strip will not draw a range under a tenth of a second, so it is set here.
+function rangeToPlayhead(ctx) {
+    const keepIn = settings.rangeIn, keepOut = settings.rangeOut;
+    settings.rangeIn = 0; settings.rangeOut = 0;
+    const total = range().end;
+    settings.rangeIn = keepIn; settings.rangeOut = keepOut;
+    const step = 1 / Math.max(1, outputFps());
+    const t = Math.max(0, Math.min(Number(ctx.hooks().playhead ? ctx.hooks().playhead() : 0) || 0,
+                                   total - step));
+    settings.rangeIn = t;
+    settings.rangeOut = Math.min(total, t + step);
+}
+
+function pickMuxer(name, ctx, opts = {}) {
     const previous = settings.container;
     settings.container = name;
     const c = muxerInfo(name);
     if (c) {
         if (c.videoCodecs.indexOf(settings.videoCodec) < 0) settings.videoCodec = c.videoCodec;
         if (c.audioCodecs.indexOf(settings.audioCodec) < 0) settings.audioCodec = c.audioCodec;
-        // **A format that holds no picture takes the picture out.** MP3 picked
-        // left the composite on the list and Export refused with "take the
-        // video stream out": the choice was made and then asked for again. A
-        // made video stream goes; `+ Video` brings one back.
-        // And a format that does hold one puts back what that took out, so MP3
-        // and back to MP4 is the file it was rather than one with no picture.
-        if (!c.videoCodecs.length && name !== 'tee') {
-            const out = settings.streams.filter((s) => s.kind === 'video' && !isCopy(s));
-            if (out.length) {
-                heldVideo = out;
-                settings.streams = settings.streams.filter((s) => !out.includes(s));
-            }
-        } else if (heldVideo.length && !settings.streams.some((s) => s.kind === 'video')) {
-            settings.streams = [...heldVideo, ...settings.streams];
-            heldVideo = [];
-        }
+        if (name !== 'tee') fitStreamsTo(c, previous);
+    }
+    // Leaving a still gives the range back: the frame it was narrowed to is
+    // not what a video written next was asked for.
+    if (previous === 'image2' && settings.extraFormat.update === '1' && name !== 'image2') {
+        settings.rangeIn = 0;
+        settings.rangeOut = 0;
     }
     settings.extraFormat = {};
-    if (settings.path && c && c.ext) settings.path = withExtension(settings.path, outputExt());
+    // A name typed keeps its extension: `frame.png` is what was asked for, and
+    // for image2 the extension is what picks the encoder.
+    if (settings.path && c && c.ext && !opts.typed) settings.path = withExtension(settings.path, outputExt());
+
+    // **A single name typed for pictures is one picture: the frame at the
+    // playhead.** `frame.png` became `frame%04d.bmp` — 250 bitmaps of a
+    // different kind — when what anyone typing one name wants is the still in
+    // front of them.
+    if (name === 'image2' && opts.typed && settings.path && !bro.ffmpeg.hasFramePattern(settings.path)) {
+        settings.extraFormat.update = '1';
+        rangeToPlayhead(ctx);
+        followExtension();
+        formatOpen = false;
+        ctx.hooks().changed();
+        return;
+    }
 
     if (name === 'tee' && !settings.destinations.length) {
         const was = muxerInfo(previous);

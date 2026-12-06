@@ -99,6 +99,13 @@ export function initStreams(node, h) {
 
 /// The list this application has always written. Not a fallback: it is what
 /// nearly every render is, and it arrives without anybody asking.
+/// One made stream of this kind — the composite or the mix — with an id no row
+/// on the list already has.
+export function madeStream(kind) {
+    for (const s of settings.streams) nextId = Math.max(nextId, Number(s.id) || 0);
+    return { id: newId(), kind, source: kind === 'video' ? 'composite' : 'mix' };
+}
+
 export function defaultStreams() {
     return [{ id: newId(), kind: 'video', source: 'composite' },
             { id: newId(), kind: 'audio', source: 'mix' }];
@@ -531,8 +538,9 @@ function addRow() {
         // buttons was the largest block of text on the screen.
         // Not for a format that holds sound and nothing else: nobody writing an
         // MP3 asked about subtitles, and "burn them into the picture" offers a
-        // picture the file will not have.
-        sub || !pictureFormat() ? null : div('ex-note dim',
+        // picture the file will not have. Nor for pictures (image2), which no
+        // one expected subtitles beside.
+        sub || !pictureFormat() || settings.container === 'image2' ? null : div('ex-note dim',
             `The ${settings.container} muxer holds no subtitle codec this build can write. ` +
             'Matroska holds ass, subrip and webvtt; mp4 holds mov_text — or burn them into ' +
             'the picture with a subtitles filter on the Graph stage, which any container ' +

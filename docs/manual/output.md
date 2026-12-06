@@ -172,7 +172,16 @@ last — because a `%04d` pattern is easy to get wrong once and then not trust.
 `-start_number` sits beside them, since a run does not have to begin at one.
 
 One PNG of the frame at the playhead is the fastest way to get a still out of
-an edit: `One picture`, and a range of one frame.
+an edit: type a name ending in `.png` (or `.jpg`, `.bmp`) into **Write to**.
+A single name is `One picture`, and `One picture` is the frame at the playhead:
+the range becomes that one frame, and **Take the frame at the playhead** takes
+it again after the playhead moves. Picking a video format afterwards gives the
+whole range back.
+
+Any extension typed into **Write to** picks its format the same way — `.mp3`
+is MP3 — and a format takes out the made streams it cannot hold (the picture
+for sound-only formats, the mix for pictures) and puts back the ones the
+previous format could not.
 
 **Here alone, the extension chooses the encoder.** `.png` is PNG data and
 `.bmp` is BMP data through the same muxer — image2's extension names a codec

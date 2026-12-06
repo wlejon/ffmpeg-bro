@@ -4589,4 +4589,53 @@ console.log('\nkeep trying if it drops');
     if (blob !== null) localStorage.setItem(EXPORT_STORE_KEY, blob);
 }
 
+// ── one name typed for a picture is the still at the playhead ──────────────
+// `frame.png` became `frame%04d.bmp`, kept the mix (which image2 refuses), and
+// one picture meant the whole range rewritten with the last frame left.
+{
+    const blob = localStorage.getItem(EXPORT_STORE_KEY);
+    const out = `${bro.appDir}/../out/ui-export-still.png`;
+    const S = A.exporter.currentSettings();
+    S.streams = S.streams.filter((s) => !/^copy:/.test(String(s.source || '')));
+    const wasIn = S.rangeIn, wasOut = S.rangeOut;
+    A.setPlayhead(2.0);
+    pump(20);
+    A.shell.goTo('write');
+    pump(40);
+    f('path').value = out;
+    f('path').dispatchEvent(new Event('change'));
+    pump(60);
+    same(S.container, 'image2', 'a .png path picks image2');
+    ok(f('path').value === out, `and keeps the name typed (${f('path').value})`);
+    same(S.extraFormat.update, '1', 'one name is one picture');
+    ok(S.streams.some((s) => s.kind === 'video') && !S.streams.some((s) => s.kind === 'audio' && !/^copy:/.test(String(s.source || ''))),
+       `with the picture and without the mix (${S.streams.map((s) => s.kind).join(', ')})`);
+    ok(Math.abs(S.rangeIn - 2.0) < 1e-6 && S.rangeOut - S.rangeIn < 0.05,
+       `and the range is the frame at the playhead (${S.rangeIn}–${S.rangeOut})`);
+    ok(/one picture/.test(el('ex-summary').textContent), 'the summary says one picture');
+    ok(!!f('still-here'), 'with a button to take the playhead frame again');
+    const job = bro.ffmpeg.render.start(A.exporter.buildSpec());
+    ok(job > 0, 'the still render starts');
+    waitFor('the still render', () => !bro.ffmpeg.render.poll().running, 60000);
+    same(bro.ffmpeg.render.poll().state, 'done', 'and finishes');
+    const p = bro.ffmpeg.probe(out);
+    ok(!!p && p.video && p.video.codec === 'png', 'and writes one PNG');
+
+    f('path').value = out.replace(/\.png$/, '.mp4');
+    f('path').dispatchEvent(new Event('change'));
+    pump(60);
+    same(S.container, 'mp4', 'an .mp4 path afterwards leaves pictures for MP4');
+    ok(S.streams.some((s) => s.source === 'mix'), 'with the mix back, which pictures could not hold');
+    ok(S.rangeIn === 0 && S.rangeOut === 0, 'and the whole range back, not the one frame');
+
+    S.rangeIn = wasIn; S.rangeOut = wasOut;
+    if (blob !== null) {
+        localStorage.setItem(EXPORT_STORE_KEY, blob);
+        A.exporter.restoreSettings();
+    }
+    A.exporter.redraw();
+    pump(20);
+    if (blob !== null) localStorage.setItem(EXPORT_STORE_KEY, blob);
+}
+
 console.log(`\n${checks} checks passed`);

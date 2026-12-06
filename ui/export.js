@@ -91,6 +91,8 @@ export function initExport(refs, h) {
         // an input reopened is a different input under whatever is cut from it,
         // and only the application knows what that means for the viewer.
         reopened: (input) => { if (hooks.reopened) hooks.reopened(input); },
+        // Where the timeline's playhead is, for "the frame at the playhead".
+        playhead: () => (hooks.playhead ? hooks.playhead() : 0),
     });
     // The stream list changes what is *in* the file and not what the picture
     // looks like, so a language or a disposition must not throw away a
@@ -318,7 +320,12 @@ function updateSummary() {
     // wherever they happen to run out. Broken by what each one answers instead —
     // how big, how long, what of — so a wrap is a wrap inside one answer and
     // never between two.
-    put(el_.summary, () => pictured ? [
+    // And a still is a still: "00:00:00 · 1 frames · png · silent" was a
+    // video's description of one picture.
+    put(el_.summary, () => pictured && frames === 1 ? [
+        div('mono', `${settings.width}×${settings.height} · one picture${size}`),
+        div('mono dim', `the frame at ${clock(r.start)} · ${codec || '?'} · ${settings.container}`),
+    ] : pictured ? [
         div('mono', `${settings.width}×${settings.height} · ${fps.toFixed(3)} fps`),
         div('mono', `${clock(r.length)} · ${frames} frames${size}`),
         div('mono dim', `${codec || '?'}` +
