@@ -196,8 +196,11 @@
             <div class="zone start">
                 <button id="btn-loop" class="icon" data-icon="loop" title="Loop"></button>
                 <div class="field">
-                    <label for="rate">Speed</label>
-                    <select id="rate">
+                    <!-- "Preview", not "Speed": a clip's own Speed (in its
+                         properties) changes the edit and this does not; two
+                         controls with one name read as one setting shown twice. -->
+                    <label for="rate" title="How fast the preview plays; the edit and the render are not changed">Preview</label>
+                    <select id="rate" title="How fast the preview plays; the edit and the render are not changed">
                         <option value="0.25">0.25&times;</option>
                         <option value="0.5">0.5&times;</option>
                         <option value="1" selected>1&times;</option>

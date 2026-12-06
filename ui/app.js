@@ -32,12 +32,13 @@ import * as find from './find.js';
 import * as timeline from './timeline.js';
 import * as levels from './levels.js';
 import * as exporter from './export.js';
-import { initInspector, showProperties, subjects } from './inspector.js';
+import { initInspector, showProperties } from './inspector.js';
 import { clock, basename, bytes } from './format.js';
 import { paintIcons } from './icons.js';
 import { filtergraph, renderGraph } from './filtergraph.js';
 import { makeGraph, restore } from './graph/model.js';
 import { derive } from './graph/derive.js';
+import { audioSteps, tempoFactors } from './graph/derive-steps.js';
 import { print } from './graph/print.js';
 import { layout, portY } from './graph/layout.js';
 import { problems } from './graph/check.js';
@@ -428,27 +429,6 @@ initInspector({ chips, transform: xformPanel }, {
     redraw: () => { viewer.refreshAll(); updateCropUI(); timeline.draw(); },
     cropHandlesOn: () => cropModeOf(),
     toggleCropHandles: () => setCropMode(!cropModeOf()),
-    addFilter: (filterName) => {
-        const list = subjects();
-        if (!list.length) return;
-        for (const clip of list) {
-            const anchor = `clip:${clip.id}/audio`;
-            if (!graphOverlay.inserts().some((ins) => ins.anchor === anchor && (ins.filter === filterName || ins.filterName === filterName))) {
-                graphOverlay.insert(anchor, filterName);
-            }
-        }
-        changed('edit');
-        showProperties();
-        viewer.refreshAll();
-        timeline.draw();
-    },
-    hasFilter: (filterName) => {
-        const list = subjects();
-        return list.length > 0 && list.every((clip) => {
-            const anchor = `clip:${clip.id}/audio`;
-            return graphOverlay.inserts().some((ins) => ins.anchor === anchor && (ins.filter === filterName || ins.filterName === filterName));
-        });
-    },
     // Which of the panel's controls a lock on the graph has taken over. Asked
     // rather than pushed, because it is a function of the edit and the overlay
     // together and both move.
@@ -892,7 +872,8 @@ globalThis.__ffmpegBro = {
     filtergraph, renderGraph, shell, command, report,
     // The graph beneath filtergraph(): tests written against the model itself
     // do not have to go through a spec and a printed string to reach it.
-    graph: { makeGraph, restore, derive, print, layout, portY, problems, padsOf, socketAt,
+    graph: { makeGraph, restore, derive, audioSteps, tempoFactors,
+             print, layout, portY, problems, padsOf, socketAt,
              overlay: graphOverlay, draw: drawGraph, summary: graphSummary,
              placement: graphPlacement, setFold,
              outranked: outrankedControls, preview: graphPreview, previewGraph,

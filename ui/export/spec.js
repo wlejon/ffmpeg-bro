@@ -340,7 +340,10 @@ function keepTrying(path) {
 /// libav's message about an empty path is not a sentence about what is wrong.
 export function needsGraph(spec) {
     if (!isEmpty()) return true;
-    return ((spec && spec.clips) || []).some((c) => c && c.generator);
+    // A clip that keeps its pitch is `atempo`, which only the graph has: the
+    // compositor performs a speed by resampling (`SourceAudio::append`).
+    return ((spec && spec.clips) || []).some((c) =>
+        c && (c.generator || (c.keepPitch && c.speed !== 1)));
 }
 
 /// What `-fps_mode` this render actually is, which is not always what the
@@ -416,6 +419,7 @@ export function buildSpec(over = {}) {
             // end of it.
             length: c.length,
             speed: c.speed,
+            keepPitch: !!c.keepPitch,
             inPoint: c.inPoint,
             x: p.x * sx, y: p.y * sy, w: p.w * sx, h: p.h * sy,
             crop: { l: c.xform.crop.l, t: c.xform.crop.t,

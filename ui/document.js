@@ -193,6 +193,7 @@ function clipBlob(c) {
         // reads a missing speed as 1, which is exactly what those documents meant.
         length: c.length,
         speed: c.speed,
+        keepPitch: !!c.keepPitch,
         xform: copy(c.xform),
         volume: c.volume,
         muted: !!c.muted,
@@ -355,6 +356,7 @@ function writeClip(clip, saved) {
     // both of which `setSpeed()` refuses by name, and a hand-edited document
     // carrying one of them must open as an edit this application can be in.
     clip.speed = clamp(num(saved.speed, 1), SPEED_MIN, SPEED_MAX);
+    clip.keepPitch = !!saved.keepPitch;
     // What the file actually has, which is not what the document says it had:
     // an input reopened through a different demuxer, or one whose file has been
     // re-encoded since, is a shorter file than the trim was made against. Same

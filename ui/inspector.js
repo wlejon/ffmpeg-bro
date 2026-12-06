@@ -323,18 +323,24 @@ function speedRows(again) {
         set(Number(field.value));
     });
 
+    // **Keep pitch is a property of the clip**, read by the graph's derivation
+    // (`atempo` in place of the resample) and by `needsGraph`. It was a button
+    // that placed a bare `atempo` ahead of the clip's `atrim` — tempo 1, which
+    // changed nothing, ahead of the `asetrate` that still moved the pitch.
     const list = subjects();
-    const hasAtempo = hooks.hasFilter
-        ? hooks.hasFilter('atempo')
-        : (list.length > 0 && list.every((c) =>
-            graph.inserts().some((ins) => ins.anchor === `clip:${c.id}/audio` &&
-                (ins.filter === 'atempo' || ins.filterName === 'atempo'))));
-    const chip = span('pitch follows speed', 'gp-badge');
+    const kept = list.length > 0 && list.every((c) => c.keepPitch);
+    const chip = span(kept ? 'pitch held in the output (O to hear it)' : 'pitch follows speed',
+                      'gp-badge');
     const keepPitchBtn = el('button', {
-        cls: 'tiny' + (hasAtempo ? ' on' : ''), text: 'Keep pitch',
+        cls: 'tiny' + (kept ? ' on' : ''), text: 'Keep pitch',
         'data-keep-pitch': '1',
+        title: 'Time-stretch the sound (atempo) instead of resampling it, so a sped-up ' +
+               'clip does not go up in pitch. Rendered through the filter graph; the clips ' +
+               'view still plays it resampled',
         on: { click: () => {
-            if (hooks.addFilter) hooks.addFilter('atempo');
+            for (const c of list) c.keepPitch = !kept;
+            hooks.audioChanged();
+            hooks.moved();
             again();
         } }
     });

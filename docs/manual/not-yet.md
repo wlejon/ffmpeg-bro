@@ -189,12 +189,11 @@ about it instead.
   is no built-in benchmark to run and keep an answer for. A machine
   meaningfully different from the one this was tuned on (few cores, an
   integrated GPU) may get worse advice than it should.
-- **Speed that keeps the pitch, and speed under a filter of yours.** A clip's
+- **Speed in the clips view, and speed under a filter of yours.** A clip's
   speed control (see [speed](timeline.md#speed)) has three rough edges.
-  Pitch moves with speed, because speed is done by resampling rather than by
-  a time-stretcher — put `atempo` on the Graph stage if you need the pitch
-  held. The clips view keeps the `fx` badge for a filter placed below a
-  sped-up clip's `scale`, for the same reason the resize entry above does —
+  **Keep pitch** is heard only in the output (`O`) and the render: the clips
+  view resamples, so it still plays the pitch moved. The clips view keeps
+  the `fx` badge for a filter placed below a sped-up clip's `scale`, for the same reason the resize entry above does —
   press `O` to see it correctly. And at a speed change, the timeline
   compositor and a `filter_complex` graph can occasionally choose a different
   source frame by one frame's difference — a rounding disagreement between

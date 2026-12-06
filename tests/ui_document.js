@@ -931,43 +931,48 @@ console.log('\na generator clip, round-tripped');
     A.showProperties();
     pump(50);
 
-    const anchor = `clip:${clip.id}/audio`;
-    const anchor2 = `clip:${clip2.id}/audio`;
-    const keepBtn = () => document.querySelector('#transform [data-keep-pitch]') ||
-        Array.from(document.querySelectorAll('#transform button')).find((b) => b.textContent === 'Keep pitch');
+    // **Keep pitch is the clip's own, and toggles.** It used to place a bare
+    // `atempo` (tempo 1) on the graph ahead of the `atrim`, which changed nothing
+    // while the `asetrate` after it still moved the pitch.
+    const keepBtn = () => document.querySelector('#transform [data-keep-pitch]');
     ok(!!keepBtn(), 'Inspector renders Keep pitch button');
     ok(!keepBtn().classList.contains('on'), 'Keep pitch button is initially off');
 
     click(keepBtn());
     pump(50);
-    const afterFirstClick = A.graph.overlay.inserts().filter((n) => n.anchor === anchor && n.filter === 'atempo');
-    same(afterFirstClick.length, 1, `clicking Keep pitch inserts atempo at ${anchor}`);
-    ok(keepBtn().classList.contains('on'), 'Keep pitch button reflects active state after click');
+    ok(clip.keepPitch === true, 'clicking Keep pitch sets it on the clip');
+    ok(keepBtn().classList.contains('on'), 'and the button shows it');
+    same(A.graph.overlay.inserts().length, 0, 'and places nothing on the graph');
 
-    // Clicking Keep pitch again on the same clip must not duplicate atempo.
     click(keepBtn());
     pump(50);
-    const afterSecondClick = A.graph.overlay.inserts().filter((n) => n.anchor === anchor && n.filter === 'atempo');
-    same(afterSecondClick.length, 1, 'clicking Keep pitch again does not insert duplicate atempo');
+    ok(!clip.keepPitch && !keepBtn().classList.contains('on'), 'clicking again turns it off');
 
-    // Multi-select: selecting both clips and clicking Keep pitch adds atempo to the second clip without duplicating on the first.
+    // Multi-select: off until every selected clip has it; one press sets both.
+    click(keepBtn());
     A.selectMany([clip, clip2]);
     A.showProperties();
     pump(50);
-    ok(!keepBtn().classList.contains('on'), 'Keep pitch button is off when not all selected clips have atempo');
+    ok(!keepBtn().classList.contains('on'), 'Keep pitch is off when not every selected clip has it');
     click(keepBtn());
     pump(50);
-    same(A.graph.overlay.inserts().filter((n) => n.anchor === anchor && n.filter === 'atempo').length, 1,
-         'first selected clip still has exactly one atempo insert');
-    same(A.graph.overlay.inserts().filter((n) => n.anchor === anchor2 && n.filter === 'atempo').length, 1,
-         'second selected clip received atempo insert from multi-select Keep pitch');
-    ok(keepBtn().classList.contains('on'), 'Keep pitch button is on when all selected clips have atempo');
+    ok(clip.keepPitch && clip2.keepPitch, 'one press over two clips sets it on both');
+    ok(keepBtn().classList.contains('on'), 'and the button is on for the pair');
 
     const snap = doc.snapshot();
-    const roundTripInserts = snap.graph && snap.graph.inserts;
-    ok(roundTripInserts && roundTripInserts.some((n) => n.anchor === anchor && n.filter === 'atempo') &&
-       roundTripInserts.some((n) => n.anchor === anchor2 && n.filter === 'atempo'),
-       'atempo user nodes survive document save/load round-trip');
+    ok(snap.clips.every((c) => c.keepPitch === true), 'it is saved with each clip');
+
+    // What it does to the chain: `atempo` where the resample was, after the
+    // `atrim`, and a chain of them below atempo's own floor of 0.5.
+    const { audioSteps, tempoFactors } = A.graph;
+    const w = { speed: 2, srcIn: 1, srcOut: 9, offset: 0 };
+    const names = (c) => audioSteps(c, w, 'k', 0, 48000).map((s) => s.filter);
+    same(names({ volume: 1 }).join(','), 'atrim,asetrate,aresample,asetpts',
+         'a sped-up clip is resampled, which moves its pitch');
+    same(names({ volume: 1, keepPitch: true }).join(','), 'atrim,atempo,asetpts',
+         'one that keeps its pitch is time-stretched instead');
+    same(tempoFactors(0.2).map((f) => +f.toFixed(3)).join(','), '0.5,0.5,0.8',
+         'a speed below 0.5 is a chain of atempo');
 
     doc.reset();
     pump(100);

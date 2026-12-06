@@ -227,6 +227,16 @@ export function videoSteps(clip, w, src, key, off, onDevice) {
 /// `adelay` prepends real silence; carrying a window five minutes into a render
 /// there would prepend five minutes of it. `asetpts` moves the timestamps and
 /// adds no samples, which is exactly what a clock offset is.
+/// `atempo` takes 0.5 to 100, so a slower speed is a chain of them: 0.2 is
+/// 0.5 × 0.5 × 0.8. Every factor but the last is 0.5.
+export function tempoFactors(speed) {
+    const out = [];
+    let s = speed;
+    while (s < 0.5 - 1e-9) { out.push(0.5); s /= 0.5; }
+    out.push(s);
+    return out;
+}
+
 export function audioSteps(clip, w, key, off, rate) {
     const steps = [
         { filter: 'atrim', anchor: `${key}/atrim`,
@@ -239,17 +249,20 @@ export function audioSteps(clip, w, key, off, rate) {
     // the other end) — and `aresample` puts them back on the rate the file was
     // at, so nothing downstream has to know this happened.
     //
-    // The pitch-preserving answer is `atempo`, which is WSOLA and is a
+    // **Keep pitch** is `atempo` in their place, which is WSOLA and a
     // libavfilter filter: there is no graph inside `TimelineSource::mixInto`, so
-    // taking it would mean the compositor resampling while this printed `atempo`
-    // — a graph describing a render this application would not perform, which is
-    // the one thing this file exists not to write. So it is a filter somebody
-    // places, and `caveats` says so.
+    // a clip that keeps its pitch is one the compositor cannot render, and
+    // `needsGraph` sends such an edit through this graph (`clip.keepPitch`).
+    // The clips view still plays it resampled; the output view (`O`) plays this.
     //
     // Before the `asetpts`, so the offset below is on the output's clock and not
     // divided by the speed along with everything else; and after the `atrim`,
     // whose numbers are the source's own seconds.
-    if (w.speed !== 1) {
+    if (w.speed !== 1 && clip.keepPitch) {
+        tempoFactors(w.speed).forEach((f, i) =>
+            steps.push({ filter: 'atempo', anchor: `${key}/atempo${i ? i + 1 : ''}`,
+                         posNames: ['tempo'], pos: [n(f, 6)] }));
+    } else if (w.speed !== 1) {
         steps.push({ filter: 'asetrate', anchor: `${key}/asetrate`, posNames: ['sample_rate'],
                      pos: [px(rate * w.speed)] });
         steps.push({ filter: 'aresample', anchor: `${key}/aresample`,

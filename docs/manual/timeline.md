@@ -163,13 +163,16 @@ out of its file is that times the speed, so trimming half a second off the tail
 of a 2× clip gives back a second of footage, and a slip runs out of file when
 twice the bar's length reaches the end.
 
-**The pitch moves with the speed.** Speeding a clip up resamples its sound, so
-it goes up in pitch like a tape run fast. That is deliberate rather than a
-limitation: preserving the pitch means time-stretching, which the internal
-compositor cannot do, so a render that did it one way while [the
-graph](graph.md) said the other would be describing a render this application
-does not perform. `atempo` is a filter you can place on the Graph stage
-yourself if you want the pitch held.
+**The pitch moves with the speed, unless you keep it.** Speeding a clip up
+resamples its sound, so it goes up in pitch like a tape run fast. **Keep
+pitch**, beside the speed, time-stretches it instead (`atempo` in the clip's
+chain, in place of the resample), so a 2× clip talks twice as fast at its own
+voice. The internal compositor can only resample, so an edit with a clip that
+keeps its pitch is rendered through [the graph](graph.md), and the clips view
+still plays it resampled — press `O` to hear the output as it will be.
+
+The transport's **Preview** menu (0.25× to 4×) is a different thing: it only
+plays the preview faster or slower, and changes neither the edit nor the render.
 
 **Reverse and freeze are refused, by name.** A negative speed is reverse
 playback, which nothing here can express, and zero is a freeze frame, which is
