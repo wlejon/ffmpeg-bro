@@ -394,6 +394,18 @@ const S = A.exporter.currentSettings();
     A.exporter.redraw();
     ok(!odd(), 'and knows when it is put back');
     ok(!el('ex-go').disabled, 'export button is re-enabled when error warning is cleared');
+
+    // An output left at 0×0 is the canvas's size, and so its shape: every
+    // fresh open read it as a different shape and marked Encode and Write.
+    const stretched = () => A.exporter.currentWarnings().some((w) => /different shape/.test(w.text || w));
+    S.width = 0; S.height = 0;
+    A.exporter.redraw();
+    ok(!stretched(), 'an output that follows the canvas is not called a different shape');
+    S.width = 360; S.height = 640;
+    A.exporter.redraw();
+    ok(stretched(), 'and one that is turned on its side is');
+    S.width = wasW; S.height = wasH;
+    A.exporter.redraw();
 }
 
 S.videoCodec = 'libx264';

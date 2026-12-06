@@ -408,7 +408,10 @@ export function warnings() {
     const c = muxerInfo(settings.container);
     const codec = activeVideoCodec();
     const info = encoderInfo(codec);
-    const w = settings.width, h = settings.height;
+    // Zero is "the canvas's size", the way `buildSpec` reads it. Read as zero,
+    // a 0×0 output was a different shape from every canvas, and every fresh
+    // open put a `!` on Encode and Write saying the picture would be stretched.
+    const w = settings.width || project.width, h = settings.height || project.height;
 
     const wantsVideo = settings.streams.some((s) => s.kind === 'video' && !isCopy(s));
     const wantsAudio = settings.audio &&
