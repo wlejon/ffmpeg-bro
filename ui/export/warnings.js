@@ -456,6 +456,17 @@ export function warnings() {
     if (wantsVideo && project.fps && fps > project.fps + 0.01)
         out.push(caution(`${fps} fps from a ${project.fps.toFixed(3)} fps timeline duplicates frames`));
 
+    // **A rate kept from another size.** The bitrate is remembered across
+    // renders, and 584k chosen for a 640×360 file went on to a 1080×1920
+    // vertical with nothing said on Write: the Encode form's "thin" note is
+    // only seen by someone who goes there. The same floor as that note.
+    if (wantsVideo && /^(bitrate|twopass|constrained)$/.test(settings.rate) && w && h) {
+        const bpp = settings.videoBitrate * 1000 / (w * h * Math.max(1, fps || 25));
+        if (bpp < 0.03)
+            out.push(caution(`${Math.round(settings.videoBitrate)} kbps is thin for ${w}×${h} — ` +
+                             'the picture will smear. Raise the rate on Encode, or use Quality'));
+    }
+
     if (wantsVideo && info && info.hardware && settings.rate === 'quality')
         out.push(caution('a GPU encoder trades quality per bit for speed — compare it against x264 before trusting the number'));
 

@@ -163,13 +163,26 @@ export function prepare() {
     return true;
 }
 
+/// The canvas the last arrival saw — see the size in `arrive()`.
+let lastCanvas = null;
+
 /// Coming to the encode side from the edit: what the settings should say about
 /// a timeline they may not have seen before.
 function arrive() {
     if (hooks.pause) hooks.pause();
 
     if (!settings.path) settings.path = defaultPath();
-    if (!settings.width) { settings.width = project.width; settings.height = project.height; }
+    // **An output that was the canvas stays the canvas.** The size is pinned
+    // the first time this side is opened, and going back to Compose for
+    // Vertical left it at the 640×360 it was pinned to: the 1080×1920 canvas
+    // was squeezed into a landscape file, said only by a caution. A size that
+    // still equals the canvas as last seen here was never chosen, so it
+    // follows; one somebody set to anything else is kept.
+    if (!settings.width ||
+        (lastCanvas && settings.width === lastCanvas.w && settings.height === lastCanvas.h)) {
+        settings.width = project.width; settings.height = project.height;
+    }
+    lastCanvas = { w: project.width, h: project.height };
     // Pinned rather than left to the container's default, so the form shows
     // the codec it is about to use rather than a blank that reads as "none".
     if (!settings.videoCodec) settings.videoCodec = activeVideoCodec();

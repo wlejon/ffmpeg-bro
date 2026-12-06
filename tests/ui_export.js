@@ -425,6 +425,41 @@ const S = A.exporter.currentSettings();
         A.exporter.redraw();
         ok(!black(), 'and stops saying it when the clip is back at the start');
     }
+
+    // A bitrate kept from a small render, on a large one, was said only by
+    // the Encode form's note — Write exported a smear with nothing on it.
+    const thin = () => A.exporter.currentWarnings().some((w) => /is thin for/.test(w.text || w));
+    const was = { rate: S.rate, b: S.videoBitrate };
+    S.rate = 'bitrate'; S.width = 1080; S.height = 1920; S.videoBitrate = 584;
+    A.exporter.redraw();
+    ok(thin(), '584 kbps at 1080×1920 is called thin on Write');
+    S.videoBitrate = 8000;
+    A.exporter.redraw();
+    ok(!thin(), 'and 8000 is not');
+    S.rate = was.rate; S.videoBitrate = was.b; S.width = wasW; S.height = wasH;
+    A.exporter.redraw();
+
+    // The output size is pinned to the canvas on the way in; back on Compose
+    // for Vertical, it stayed the old canvas and the render was squeezed.
+    const canvas = { w: A.project.width, h: A.project.height };
+    A.exporter.closeExport();
+    A.exporter.prepare();
+    S.width = canvas.w; S.height = canvas.h;      // what an arrival pins
+    A.exporter.closeExport();
+    A.exporter.prepare();                         // seen as the canvas
+    A.exporter.closeExport();
+    A.project.width = 1080; A.project.height = 1920;
+    A.exporter.prepare();
+    ok(S.width === 1080 && S.height === 1920,
+       `an output that was the canvas follows it to Vertical (${S.width}×${S.height})`);
+    A.exporter.closeExport();
+    S.width = 720; S.height = 1280;
+    A.project.width = canvas.w; A.project.height = canvas.h;
+    A.exporter.prepare();
+    ok(S.width === 720 && S.height === 1280,
+       `and one somebody chose is kept (${S.width}×${S.height})`);
+    S.width = wasW; S.height = wasH;
+    A.exporter.redraw();
 }
 
 S.videoCodec = 'libx264';
