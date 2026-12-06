@@ -1156,7 +1156,8 @@ Together: 6.0 s → 1.5 s cold and ~0.5 s for a rebuild after an edit. The runs 
   meter that put the clipping line a decibel elsewhere would make comparing two
   stages a quiet lie.
 - **Persistence is a version-tolerant read.** Two homes, two meanings: the
-  *workspace* is `localStorage` (`ui/.storage.json`, gitignored) holding export
+  *workspace* is `localStorage` (`.storage.json` in the app's data directory,
+  per suite under `build/apphome/` in tests) holding export
   settings and the graph overlay, and a *document* is `ui/document.js` holding
   the whole edit as one file. What is in either was written by an earlier
   version of this code and cannot be trusted — every reader sanitises, and

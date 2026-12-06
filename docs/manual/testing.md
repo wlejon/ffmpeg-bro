@@ -32,14 +32,15 @@ rotated one, a track full of bytes is not a track something can still find by
 name or read, and a text track with an odd payload is still a text track. Nothing is checked in and nothing depends on what a file you happened to have
 lying around contains.
 
-A UI suite is given one more thing before it starts: **no leftovers**. `localStorage` is
-written beside the application, so `ui/.storage.json` outlives the run that wrote it — which is
-what makes remembered settings work and what makes a suite unrepeatable, since every reader in
-`ui/` is written to sanitise a blob left by an older version of this code and a suite that
-finds one is not testing the input it states. `ctest` removes the file first, as a fixture of
-the same kind as the media. Running a suite by hand does not, so delete it yourself if a result
-surprises you — a failure caused this way names whatever the leftover state confused, not the
-file that confused it.
+A UI suite is given one more thing before it starts: **no leftovers, and nobody else's
+state**. `ctest` runs each suite on a scratch profile of its own — `BRO_APP_HOME` set to
+`build/apphome/<suite>`, wiped before the run as a fixture of the same kind as the media — so
+its `localStorage` is neither the application's (which the window keeps in its own data
+directory, `~/Library/Application Support/<id>/data` on macOS) nor that of a suite running
+beside it under `ctest -j`. Every reader in `ui/` is written to sanitise a blob left by an
+older version of this code, and a suite that finds one is not testing the input it states.
+Running a suite by hand without `BRO_APP_HOME` reads and writes the application's own
+workspace, so set it to an empty directory when a result has to be repeatable.
 
 Each suite also runs standalone against any real file, which is how to check behaviour against
 footage the fixtures do not resemble:
@@ -916,7 +917,7 @@ is a destination that actually drops and comes back: that needs a server to take
 away.
 
 That section puts the **whole stored blob** back when it is done rather than the fields it
-named. `ui/.storage.json` is one workspace shared by every suite and every run, and changing
+named. A suite's workspace is shared by every section of it, and changing
 the container rewrites the stream rows' codecs on the way past — which is remembered. Left
 behind, it broke an assertion four thousand lines earlier on the *next* run of this suite, and
 then a subtitle row in `ui_subtitles.js`, which had never heard of any of it. Restoring the
@@ -956,12 +957,6 @@ Run all actuation suites via CTest:
 
 ```
 ctest --test-dir build -C Release -R actuate --output-on-failure
-```
-
-Or run them sequentially using the PowerShell runner, which automatically clears ui/.storage.json between runs to isolate state:
-
-```
-pwsh tests/actuate/run_all.ps1
 ```
 
 Individual suites can also be executed directly against headless bro:

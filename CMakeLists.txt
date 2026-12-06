@@ -552,16 +552,16 @@ set(SPEECH_FILE "" CACHE FILEPATH "a recording with speech in it, for the words 
 add_test(NAME fixtures COMMAND ffmpeg-bro-mkfixture "${FIXTURE_DIR}")
 set_tests_properties(fixtures PROPERTIES FIXTURES_SETUP media)
 
-# The other thing a UI suite needs before it starts is *nothing left over*.
-# localStorage is written beside the app, so `ui/.storage.json` outlives the run
-# that made it — by design for the application, and a hazard for a test, because
-# every reader in `ui/` sanitises a blob written by an earlier version of this
-# code and a suite that finds one is exercising a different input than the one
-# it states. It has already cost a false failure: a run that left a node behind
-# put the overlay's id counter past where the next suite expected to find it,
-# and the failure named the id policy rather than the leftover file.
-add_test(NAME clean-storage COMMAND "${CMAKE_COMMAND}" -E rm -f
-         "${CMAKE_CURRENT_SOURCE_DIR}/ui/.storage.json")
+# The other thing a UI suite needs before it starts is *nothing left over*, and
+# nothing of anybody else's. Every suite runs on a scratch profile of its own
+# (BRO_APP_HOME, below the build), so its localStorage is neither the
+# application's — the window keeps its own in bro.app.dataDir — nor a suite's
+# running beside it under `ctest -j`. Both happened while the suites shared the
+# app's one file: a suite's leftover `hstack` opened in a real session as a
+# graph that would not run, and four suites failed under -j4 on what another
+# had written. Wiped once before the run, so each suite starts from nothing.
+set(UI_APP_HOME "${CMAKE_CURRENT_BINARY_DIR}/apphome")
+add_test(NAME clean-storage COMMAND "${CMAKE_COMMAND}" -E rm -rf "${UI_APP_HOME}")
 set_tests_properties(clean-storage PROPERTIES FIXTURES_SETUP storage)
 
 # The plain arguments are files to put through the whole walk; the two named
@@ -703,7 +703,7 @@ set_tests_properties(decode export capabilities inputs sequences playback hardwa
                      words proxy
                      PROPERTIES FIXTURES_REQUIRED media TIMEOUT 900)
 # The same, plus clean storage — the split is that a native test never loads
-# `ui/`, so the blob beside the app is nothing to do with it.
+# `ui/`, so a workspace is nothing to do with it.
 set_tests_properties(ui-player ui-sources ui-hardware ui-export ui-sequence ui-report
                      ui-measure ui-subtitles ui-document ui-output ui-find ui-load supercut
                      PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 900)
@@ -760,4 +760,11 @@ set_tests_properties(actuate-nav actuate-compose-transport actuate-compose-timel
                      actuate-sources actuate-capture actuate-graph actuate-export actuate-shortcuts
                      PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300
                      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+foreach(t ui-player ui-sources ui-hardware ui-export ui-sequence ui-report ui-measure ui-subtitles
+          ui-document ui-output ui-find ui-load supercut ui-filtergraph ui-capture ui-graph
+          actuate-nav actuate-compose-transport actuate-compose-timeline actuate-compose-viewer
+          actuate-sources actuate-capture actuate-graph actuate-export actuate-shortcuts)
+    set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "BRO_APP_HOME=${UI_APP_HOME}/${t}")
+endforeach()
 

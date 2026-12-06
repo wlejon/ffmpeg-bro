@@ -1,5 +1,6 @@
 {
     "app": ".",
+    "id": "io.github.wlejon.ffmpeg-bro",
     "title": "ffmpeg-bro",
     "width": 1280,
     "height": 800,
