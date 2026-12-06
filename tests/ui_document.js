@@ -1059,6 +1059,17 @@ console.log('\na generator clip, round-tripped');
     ok(A.project.clips.length === 0, 'Save on a named document saves it and starts over');
     ok(fs.readFileSync(saved, 'utf-8') !== before, 'having written the edit first');
     fs.unlinkSync(saved);
+
+    // Closing the window asks the same question (bro's beforeunload).
+    ok(requestClose() === true, 'closing the window with nothing unsaved closes it');
+    A.open(media);
+    pump(400);
+    ok(requestClose() === false, 'closing it with unsaved work does not');
+    pump(20);
+    ok(!!sheet() && /if you quit without saving\./.test(sheet().textContent),
+       `it asks instead (${sheet() ? sheet().textContent.slice(0, 80) : 'no sheet'})`);
+    press('unsaved-cancel');
+    pump(20);
     doc.reset();
     pump(100);
 }

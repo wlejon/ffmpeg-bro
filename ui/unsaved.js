@@ -23,6 +23,17 @@ export function whenSaved(what, proceed) {
     return false;
 }
 
+/// The same question when the window is closed (its close button, Cmd+Q): bro
+/// fires `beforeunload` first, and a cancelled one keeps the app open until it
+/// quits itself with `bro.quit()`, which is not asked again.
+export function guardClose() {
+    window.addEventListener('beforeunload', (e) => {
+        if (!doc.isModified()) return;
+        e.preventDefault();
+        whenSaved('quit', () => bro.quit());
+    });
+}
+
 /// Whether the sheet is up — for the keys that should not act under it.
 export function asking() { return !!open; }
 
@@ -41,7 +52,8 @@ function ask(what, proceed) {
     head.textContent = `Save the changes to ${doc.documentName()}?`;
     const body = document.createElement('div');
     body.style.cssText = 'color:#9aa0ab;margin-bottom:14px;line-height:1.4';
-    body.textContent = `They are lost if you ${what} without saving — undo starts over with the next document.`;
+    body.textContent = `They are lost if you ${what} without saving` +
+        (what === 'quit' ? '.' : ' — undo starts over with the next document.');
     const buttons = document.createElement('div');
     buttons.style.cssText = 'display:flex;gap:8px;justify-content:flex-end';
 

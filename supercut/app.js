@@ -45,7 +45,7 @@ import {
 } from '../ui/project.js';
 import * as inputsModel from '../ui/inputs.js';
 import * as documentModel from '../ui/document.js';
-import { whenSaved } from '../ui/unsaved.js';
+import { whenSaved, guardClose } from '../ui/unsaved.js';
 import { settings } from '../ui/export/state.js';
 import { buildSpec } from '../ui/export/spec.js';
 import { tickAnalysis, landedCount, useWorker } from '../ui/analysis.js';
@@ -663,6 +663,7 @@ requestAnimationFrame(frame);
 /// What a suite drives this with. The application has no command line and no
 /// scripting surface of its own; this is the same idea as `__ffmpegBro` next
 /// door, kept to what a test actually has to reach.
+guardClose();
 globalThis.__supercut = {
     project, inputs: inputsModel.inputs, transport, settings,
     results, acquire, mix, screen, cuts, line, ruler, waves, inflight, doc: documentModel,

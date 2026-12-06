@@ -7,6 +7,7 @@
 // frame-accurate, why seeking is instant, and why several clips can sit on one
 // timeline without any of them being transcoded first.
 
+import { guardClose } from './unsaved.js';
 import * as doc from './document.js';
 import * as history from './history.js';
 import { project, projectFps, isGenerator, duration,
@@ -909,4 +910,5 @@ globalThis.__ffmpegBro = {
              // that has to be libav's rather than a second opinion.
              expr: graphExpr },
 };
+guardClose();
 globalThis.__ffmpegBroReady = true;
