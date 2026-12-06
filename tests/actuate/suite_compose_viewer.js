@@ -46,13 +46,33 @@ pump(40);
 ok(clip.xform.crop.r > cropBeforeSE.r, 'crop right increased after se handle drag');
 ok(clip.xform.crop.b > cropBeforeSE.b, 'crop bottom increased after se handle drag');
 
+// A drag inside the box places the cropped piece: what it holds stays, and
+// the piece moves (a pan). With Alt the box holds still and the picture slides
+// under it, which is what changes the crop.
 const cropBeforeMove = Object.assign({}, clip.xform.crop);
+const panBefore = { x: clip.xform.panX, y: clip.xform.panY };
 drag('.ch[data-h="move"]', { dx: 10, dy: 10 });
 pump(40);
-ok(clip.xform.crop.l !== cropBeforeMove.l, 'crop left updated after move handle drag');
-ok(clip.xform.crop.r !== cropBeforeMove.r, 'crop right updated after move handle drag');
-ok(clip.xform.crop.t !== cropBeforeMove.t, 'crop top updated after move handle drag');
-ok(clip.xform.crop.b !== cropBeforeMove.b, 'crop bottom updated after move handle drag');
+ok(clip.xform.panX > panBefore.x && clip.xform.panY > panBefore.y,
+   'a drag inside the crop box moves the cropped piece');
+ok(['l', 'r', 't', 'b'].every((k) => clip.xform.crop[k] === cropBeforeMove[k]),
+   'and keeps what the crop holds');
+
+{
+    const h = el('.ch[data-h="move"]');
+    const r = h.getBoundingClientRect();
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const before = Object.assign({}, clip.xform.crop);
+    const ev = (type, target, dx) => target.dispatchEvent(new MouseEvent(type,
+        { clientX: x + dx, clientY: y + dx, button: 0, altKey: true, bubbles: true }));
+    ev('mousedown', h, 0);
+    ev('mousemove', document, 10);
+    ev('mouseup', document, 10);
+    pump(40);
+    ok(clip.xform.crop.l < before.l && clip.xform.crop.r > before.r &&
+       clip.xform.crop.t < before.t && clip.xform.crop.b > before.b,
+       'Alt+drag slides the picture under a box that holds still, so the crop window moves');
+}
 
 click('#btn-crop');
 pump(40);
