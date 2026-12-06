@@ -8,7 +8,7 @@
 
 import { project } from '../project.js';
 import { settings, outputFps } from './state.js';
-import { audioInfo, hasOpt } from './capabilities.js';
+import { audioInfo, hasOpt, takesGlobalQuality } from './capabilities.js';
 
 /// Turn the rate-control choice into ffmpeg options. One place, so the summary
 /// line, the preview and the export cannot describe three different renders.
@@ -17,7 +17,12 @@ function rateOptions(codec) {
     const q = Math.round(settings.quality);
     switch (settings.rate) {
         case 'quality':
-            if (hasOpt(codec, 'crf')) out.crf = q;
+            // Without `+qscale`: the flag is what makes vtenc refuse on Intel,
+            // and the plain 0–100 reading of global_quality is the same
+            // property set the same way.
+            if (takesGlobalQuality(codec))
+                out.global_quality = Math.max(1, Math.min(100, Math.round(settings.hwQuality)));
+            else if (hasOpt(codec, 'crf')) out.crf = q;
             else if (hasOpt(codec, 'cq')) {
                 // nvenc's constant quality is a VBR mode with the bitrate
                 // target taken out of the way; left in, it caps the quality

@@ -42,7 +42,11 @@ render that is not.
 **Rate control** offers the modes the encoder actually has: constant quality,
 a bitrate target, two-pass, a capped average for streaming, and lossless.
 NVENC has no CRF, so its quality mode is `-cq`; x264's lossless is `-crf 0`;
-VP9's is `-lossless 1`.
+VP9's is `-lossless 1`. VideoToolbox's H.264 and HEVC hold a quality on Apple
+Silicon only, as `global_quality` on their own 1–100 scale where higher is
+better: the slider runs the other way for them, starts at 65, and keeps its
+own value, so a CRF of 20 is never read as a quality of 20. On an Intel Mac
+they offer a bitrate instead.
 
 **Two-pass** is a mode of that control, not a separate switch, because it is
 one decision — spend this many bits — taken twice: the range is rendered once

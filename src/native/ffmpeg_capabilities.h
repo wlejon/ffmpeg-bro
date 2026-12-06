@@ -128,6 +128,10 @@ struct CodecOption {
     bool alwaysLossless = false;  // has no lossy mode: FFV1, HuffYUV
     bool losslessOption = false;  // asks for it with -lossless 1 rather than a
                                   // quality of zero
+    /// Takes constant quality as `global_quality` on a 0–100 scale, higher
+    /// better: VideoToolbox's H.264 and HEVC, and only on Apple Silicon —
+    /// vtenc sets kVTCompressionPropertyKey_Quality there and nowhere else.
+    bool globalQuality = false;
     double crfMin = 0.0;
     double crfMax = 51.0;
     double crfDefault = 23.0;

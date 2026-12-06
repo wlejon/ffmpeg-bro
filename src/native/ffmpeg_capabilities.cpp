@@ -222,6 +222,10 @@ void describeCodec(const AVCodec* codec, CodecOption& o) {
     o.supportsTune = hasOption(codec, "tune");
     o.hardware = (codec->capabilities & AV_CODEC_CAP_HARDWARE) != 0;
     o.losslessOption = hasOption(codec, "lossless");
+#if defined(__APPLE__) && defined(__aarch64__)
+    o.globalQuality = codec->name && (std::strcmp(codec->name, "h264_videotoolbox") == 0 ||
+                                      std::strcmp(codec->name, "hevc_videotoolbox") == 0);
+#endif
 
     if (const AVCodecDescriptor* d = avcodec_descriptor_get(codec->id)) {
         o.intraOnly = (d->props & AV_CODEC_PROP_INTRA_ONLY) != 0;

@@ -17,7 +17,7 @@ const SETTINGS_KEY = 'ffmpeg-bro.export';
 // put a mark somewhere that means nothing — unlike a codec or a language,
 // which mean the same thing whatever is being written.
 const REMEMBERED = ['showAdvanced', 'container', 'videoCodec', 'audioCodec', 'rate', 'quality',
-                    'videoBitrate', 'maxrate', 'bufsize', 'preset', 'tune', 'profile',
+                    'hwQuality', 'videoBitrate', 'maxrate', 'bufsize', 'preset', 'tune', 'profile',
                     'pixelFormat', 'scaler', 'gopSeconds', 'bframes',
                     // `keyframeMode` is remembered and the cut points are not,
                     // which is the whole design: what carries into the next

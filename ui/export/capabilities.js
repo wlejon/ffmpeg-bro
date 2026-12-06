@@ -138,7 +138,8 @@ export const hasOpt = (codec, name) => optionNamed(codec, name) !== null;
 /// offering none.
 export function rateModes(codec) {
     const modes = [];
-    if (hasOpt(codec, 'crf') || hasOpt(codec, 'cq') || hasOpt(codec, 'qp'))
+    if (hasOpt(codec, 'crf') || hasOpt(codec, 'cq') || hasOpt(codec, 'qp') ||
+        takesGlobalQuality(codec))
         modes.push('quality');
     modes.push('bitrate');
     // Two passes at that same target, which is the same *decision* — spend this
@@ -159,7 +160,20 @@ export function rateModes(codec) {
     return modes;
 }
 
+/// VideoToolbox's H.264 and HEVC on Apple Silicon: constant quality is
+/// `global_quality` on a 0–100 scale, higher better, kept in
+/// `settings.hwQuality`. The host says which encoders, because vtenc honours it
+/// on one architecture and refuses it on the other.
+export function takesGlobalQuality(codec) {
+    const info = encoderInfo(codec);
+    return !!(info && info.globalQuality);
+}
+
+/// Which setting the quality slider holds for this encoder.
+export const qualityKey = (codec) => (takesGlobalQuality(codec) ? 'hwQuality' : 'quality');
+
 export function qualityRange(codec) {
+    if (takesGlobalQuality(codec)) return { min: 1, max: 100, higherIsBetter: true };
     const info = encoderInfo(codec);
     if (hasOpt(codec, 'crf') && info) return { min: info.crfMin, max: info.crfMax };
     const cq = optionNamed(codec, 'cq') || optionNamed(codec, 'qp');

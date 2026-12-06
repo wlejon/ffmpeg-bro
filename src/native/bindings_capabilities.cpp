@@ -78,6 +78,7 @@ bronze::Value codecListToJs(const std::vector<CodecOption>& list) {
         setBool(o.get(), "lossless", c.lossless);
         setBool(o.get(), "alwaysLossless", c.alwaysLossless);
         setBool(o.get(), "losslessOption", c.losslessOption);
+        setBool(o.get(), "globalQuality", c.globalQuality);
         setNum(o.get(), "crfMin", c.crfMin);
         setNum(o.get(), "crfMax", c.crfMax);
         setNum(o.get(), "crfDefault", c.crfDefault);

@@ -36,6 +36,10 @@ export const settings = {
     // neither and takes a profile instead.
     rate: 'quality',            // quality | bitrate | constrained | lossless
     quality: 20,
+    // VideoToolbox's constant quality, on its own 0–100 scale where higher is
+    // better — the opposite way round from a CRF, so it is a value of its own
+    // rather than `quality` read backwards.
+    hwQuality: 65,
     videoBitrate: 8000,         // kbps
     maxrate: 0,
     bufsize: 0,

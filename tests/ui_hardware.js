@@ -300,6 +300,60 @@ ok(!gpuIntent ||
 if (!hwNames.length)
     ok(!gpuIntent, 'and with nothing on this machine to run it on, it is not offered at all');
 
+// **VideoToolbox's constant quality**, where vtenc honours it (Apple Silicon):
+// `global_quality` on its own 0–100 scale, higher better, held apart from the
+// CRF so that a CRF of 20 is never read as a quality of 20.
+const gq = (bro.ffmpeg.encoders || []).find((e) => e.globalQuality);
+if (gq) {
+    same(gpuIntent && gpuIntent.apply.rate, 'quality',
+         `the GPU preset holds a quality on ${gq.id} rather than a bitrate`);
+    A.shell.goTo('encode');
+    pump(40);
+    const S = A.exporter.currentSettings();
+    const before = { codec: S.videoCodec, rate: S.rate, quality: S.quality };
+    f('vcodec').value = gq.id;
+    f('vcodec').dispatchEvent(new Event('change'));
+    pump(60);
+    q('button[data-seg="rate"][data-v="quality"]').click();
+    pump(60);
+    const slider = f('quality');
+    ok(!!slider && Number(slider.min) === 1 && Number(slider.max) === 100,
+       `the slider is the encoder's own 1–100 (${slider && slider.min}–${slider && slider.max})`);
+    same(Number(slider.value), S.hwQuality, 'and holds its own value, not the CRF');
+    const opts = A.exporter.buildSpec().videoOptions;
+    same(opts.global_quality, S.hwQuality, 'which reaches the encoder as global_quality');
+    ok(opts.crf === undefined && opts.b === undefined, 'with no crf or bitrate beside it');
+    same(S.quality, before.quality, 'and the CRF is left as it was, for the encoder it belongs to');
+
+    // And the encoder honours it: the same second at 90 and at 20 are files of
+    // very different sizes, which a setting that went nowhere could not make.
+    const sizeAt = (value) => {
+        S.hwQuality = value;
+        const spec = A.exporter.buildSpec({ width: 640, height: 360, fps: 25, end: 1,
+                                            path: bro.appDir + `/../out/ui-vtq-${value}.mp4` });
+        let started = '';
+        try { bro.ffmpeg.render.start(spec); } catch (e) { started = String(e); }
+        if (started) return { error: started };
+        waitFor(`the render at ${value}`, () => bro.ffmpeg.render.poll().state !== 'running', 60000);
+        const st = bro.ffmpeg.render.poll();
+        if (st.state !== 'done') return { error: `${st.state}: ${st.error || ''}` };
+        const p = bro.ffmpeg.probe(spec.path);
+        return { bytes: (p && p.format && p.format.size) || 0 };
+    };
+    const hi = sizeAt(90), lo = sizeAt(20);
+    S.hwQuality = 65;
+    ok(!hi.error && !lo.error, `both renders finished (${hi.error || 'ok'}, ${lo.error || 'ok'})`);
+    ok(hi.bytes > lo.bytes * 1.5,
+       `and quality 90 is a much bigger file than 20 (${hi.bytes} vs ${lo.bytes} bytes)`);
+    f('vcodec').value = before.codec;
+    f('vcodec').dispatchEvent(new Event('change'));
+    S.rate = before.rate;
+    A.exporter.redraw();
+    pump(60);
+} else {
+    console.log('  (no encoder here takes global_quality: VideoToolbox quality not exercised)');
+}
+
 // ── a hardware frame reaching a software filter ────────────────────────────
 //
 // libavfilter's own message for this is four hundred pixel format names and no

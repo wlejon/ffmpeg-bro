@@ -7,7 +7,7 @@
 
 import { settings, activeVideoCodec, outputExt } from './state.js';
 import { encoderInfo, audioInfo, audioEncoders,
-         rateModes, qualityRange } from './capabilities.js';
+         rateModes, qualityRange, takesGlobalQuality } from './capabilities.js';
 import { withExtension } from './spec.js';
 import { present } from '../hardware.js';
 
@@ -47,10 +47,13 @@ export function intents() {
     const h265 = firstAvailable('libx265');
     const gpu = firstOnACard('h264_nvenc', 'hevc_nvenc', 'h264_amf', 'hevc_amf', 'h264_qsv',
                              'h264_videotoolbox');
-    // VideoToolbox has no crf, cq or qp to hold a quality with, so it is given
-    // a rate instead: 8 Mb/s is a 1080p render that does not look starved.
-    const gpuRate = gpu && rateModes(gpu).indexOf('quality') >= 0
-        ? { rate: 'quality', quality: 24 } : { rate: 'bitrate', videoBitrate: 8000 };
+    // VideoToolbox holds a quality on Apple Silicon only, on its own 0–100
+    // scale; elsewhere it has no crf, cq or qp, so it is given a rate instead:
+    // 8 Mb/s is a 1080p render that does not look starved.
+    const gpuRate = !gpu ? null
+        : takesGlobalQuality(gpu) ? { rate: 'quality', hwQuality: 65 }
+        : rateModes(gpu).indexOf('quality') >= 0 ? { rate: 'quality', quality: 24 }
+        : { rate: 'bitrate', videoBitrate: 8000 };
     const prores = firstAvailable('prores_ks');
 
     if (h264) out.push({
@@ -146,7 +149,9 @@ export function clampToEncoder() {
     if (!info) return;
 
     const q = qualityRange(codec);
-    if (settings.quality < q.min || settings.quality > q.max) {
+    if (takesGlobalQuality(codec)) {
+        if (!(settings.hwQuality >= q.min && settings.hwQuality <= q.max)) settings.hwQuality = 65;
+    } else if (settings.quality < q.min || settings.quality > q.max) {
         settings.quality = Math.round(info.crfDefault >= q.min && info.crfDefault <= q.max
             ? info.crfDefault : (q.min + q.max) / 2);
     }

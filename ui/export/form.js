@@ -19,7 +19,7 @@ import { btns, num } from './controls.js';
 import { settings, activeVideoCodec, activeAudioCodec } from './state.js';
 import { remember } from './store.js';
 import { videoEncoders, audioEncoders, encoderInfo, audioInfo,
-         muxerInfo, optionsOf, rateModes, qualityRange } from './capabilities.js';
+         muxerInfo, optionsOf, rateModes, qualityRange, qualityKey } from './capabilities.js';
 import { range, freshSpec, effectiveFpsMode } from './spec.js';
 import { cutPoints } from './options.js';
 import { isHardwareEncoder, deviceOfEncoder,
@@ -164,21 +164,21 @@ function rateRows(codec, info) {
 
     if (settings.rate === 'quality' && modes.indexOf('quality') >= 0) {
         const q = qualityRange(codec);
+        const key = qualityKey(codec);
         qualityLabel = span('', 'mono dim');
         const slider = el('input', {
-            'data-f': 'quality', type: 'range', min: q.min, max: q.max, value: settings.quality,
+            'data-f': 'quality', type: 'range', min: q.min, max: q.max, value: settings[key],
             on: { input: () => {
-                settings.quality = Number(slider.value);
+                settings[key] = Number(slider.value);
                 refreshQualityLabel();
                 hooks.tweaked();
             } },
         });
-        rows.push(row('Quality', div('slider-row', [
-            span('higher quality', 'dim tiny'),
-            slider,
-            span('smaller file', 'dim tiny'),
-            qualityLabel,
-        ])));
+        // The ends say which way the encoder's own scale runs, so the number
+        // beside it is the one it is given.
+        const ends = [span('higher quality', 'dim tiny'), span('smaller file', 'dim tiny')];
+        if (q.higherIsBetter) ends.reverse();
+        rows.push(row('Quality', div('slider-row', [ends[0], slider, ends[1], qualityLabel])));
         refreshQualityLabel();
     }
     if (settings.rate === 'bitrate' || settings.rate === 'twopass' ||
@@ -447,9 +447,19 @@ function number(key, min) {
 
 function refreshQualityLabel() {
     if (!qualityLabel) return;
-    const r = qualityRange(activeVideoCodec());
-    const t = (settings.quality - r.min) / Math.max(1, r.max - r.min);
+    const codec = activeVideoCodec();
+    const r = qualityRange(codec);
+    const value = settings[qualityKey(codec)];
+    if (r.higherIsBetter) {
+        // VideoToolbox has no lossless end; its 100 is its best.
+        const t = (value - r.min) / Math.max(1, r.max - r.min);
+        const word = t >= 0.85 ? 'near-lossless' : t >= 0.7 ? 'high'
+                   : t >= 0.5 ? 'good' : 'small file';
+        qualityLabel.textContent = `${value} · ${word}`;
+        return;
+    }
+    const t = (value - r.min) / Math.max(1, r.max - r.min);
     const word = t <= 0.02 ? 'lossless' : t < 0.3 ? 'near-lossless'
                : t < 0.45 ? 'high' : t < 0.62 ? 'good' : 'small file';
-    qualityLabel.textContent = `${settings.quality} · ${word}`;
+    qualityLabel.textContent = `${value} · ${word}`;
 }
