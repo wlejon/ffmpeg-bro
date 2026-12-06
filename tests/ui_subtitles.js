@@ -929,4 +929,21 @@ console.log('\nthe soft track on the monitor');
     pump(200);
 }
 
+// ── Open on a file of cues ────────────────────────────────────────────────
+// The top bar's Open is the first thing somebody reaches for with an `.srt`.
+// It used to flash "no audio or video track" and drop the file; a file of
+// cues is kept and shown on the Sources stage, where its two uses are.
+{
+    const before = A.inputs.inputs.length;
+    const clip = A.open(cues);
+    same(clip, null, 'a file of cues is no clip');
+    same(A.inputs.inputs.length, before + 1, 'but it stays on the Sources stage');
+    same(A.shell.currentStage(), 'sources', 'which is where it goes');
+    pump(30);
+    ok(document.querySelector('[data-f=srcburn]'), 'its row is open, with Place it to burn it in');
+    A.inputs.removeInput(A.inputs.inputs[A.inputs.inputs.length - 1]);
+    A.doc.reset();
+    pump(100);
+}
+
 console.log(`\n${checks} checks passed`);

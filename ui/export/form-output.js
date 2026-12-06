@@ -548,8 +548,10 @@ function rangeToPlayhead(ctx) {
     const total = range().end;
     settings.rangeIn = keepIn; settings.rangeOut = keepOut;
     const step = 1 / Math.max(1, outputFps());
-    const t = Math.max(0, Math.min(Number(ctx.hooks().playhead ? ctx.hooks().playhead() : 0) || 0,
-                                   total - step));
+    // On the frame grid, for the reason `saveStill` gives: between two frames
+    // the canvas and the clip land half a frame apart and the still is black.
+    const at = Number(ctx.hooks().playhead ? ctx.hooks().playhead() : 0) || 0;
+    const t = Math.max(0, Math.min(Math.floor(at / step + 1e-6) * step, total - step));
     settings.rangeIn = t;
     settings.rangeOut = Math.min(total, t + step);
 }

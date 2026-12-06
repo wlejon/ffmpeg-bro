@@ -28,7 +28,7 @@ import * as graphOverlay from './graph/overlay.js';
 import * as graphPlayback from './graph/playback.js';
 import * as shell from './shell.js';
 import * as capture from './capture.js';
-import { drawSources } from './sources.js';
+import { drawSources, chooseSource } from './sources.js';
 import { transport, setPlayhead, play, applyAudioAll } from './transport.js';
 import * as report from './report.js';
 
@@ -567,6 +567,17 @@ export function openSpec(spec, opts = {}) {
     // waiting for it, rather than being removed as a file that would not read.
     if (inputsModel.opening(input)) {
         ctx.flash(`connecting to ${input.name} — it will be on the Sources stage when it answers`);
+        return null;
+    }
+    // **A file of subtitles is kept, and shown where it can be used.** It has
+    // nothing to play, so it is no clip — and Open said "no audio or video track
+    // in this file" for a moment and dropped it, while the Sources stage has a
+    // row for exactly this: burn it into the picture, or carry it as a track.
+    if (!existing && inputsModel.kindOf(input) === 'subtitles') {
+        needs('spine');
+        shell.goTo('sources');
+        chooseSource(input.id);
+        ctx.flash(`${input.name} is subtitles — burn them in or carry them as a track, here`);
         return null;
     }
     const clip = openInput(input, opts);

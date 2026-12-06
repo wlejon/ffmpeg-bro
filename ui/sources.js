@@ -154,6 +154,12 @@ function chosen() {
     return inputs.find((i) => i.id === chosenId) || inputs[0] || null;
 }
 
+/// Open this input's row, for something elsewhere that has just put it here.
+export function chooseSource(id) {
+    chosenId = String(id || '');
+    drawSources();
+}
+
 export function drawSources() {
     if (!refs.list) return;
     if (refs.join) refs.join.classList.toggle('on', joinOpen);

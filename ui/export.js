@@ -650,16 +650,23 @@ export function saveStill(path, t) {
         const step = 1 / Math.max(1, outputFps());
         settings.rangeIn = 0; settings.rangeOut = 0;
         const total = range().end;
-        const at = Math.max(0, Math.min(Number(t) || 0, total - step));
+        // On the frame grid: the frame showing at 4.5 s of a 25 fps render is
+        // the one that starts at 4.48, and a window starting between two frames
+        // put the canvas (`color`, timebase 1/fps) half a frame from the clip —
+        // overlay then emitted the canvas alone, a black still.
+        const at = Math.max(0, Math.min(Math.floor((Number(t) || 0) / step + 1e-6) * step,
+                                        total - step));
         settings.container = 'image2';
         settings.path = String(path);
         settings.extraFormat = { update: '1' };
         settings.streams = [{ id: 1, kind: 'video', source: 'composite' }];
         settings.audio = false;
         settings.videoCodec = bro.ffmpeg.guessCodec('image2', settings.path) || 'png';
-        settings.rangeIn = at;
-        settings.rangeOut = Math.min(total, at + step);
-        spec = buildSpec();
+        // The frame as a window on the timeline's clock, not a range of its
+        // own: a range starts the graph's clock at its start, so the still of
+        // 4.5 s rendered with t = 0 and a burned-in subtitle cue timed at 4 s
+        // was not in it. `origin: 0` is the clock the viewer shows.
+        spec = buildSpec({ start: at, end: Math.min(total, at + step), origin: 0 });
     } finally {
         for (const k of keys) settings[k] = kept[k];
     }

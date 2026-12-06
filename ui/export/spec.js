@@ -487,7 +487,12 @@ export function buildSpec(over = {}) {
         // ten seconds into the render, not ten seconds into whatever window
         // happens to be being drawn. Ignored by the renderer, which is given a
         // graph with the offset already in it; see `origin` in graph/derive.js.
-        origin: over.origin !== undefined ? over.origin : r.start,
+        // One picture is the exception: its range is the frame at the playhead,
+        // and that frame is the one the timeline shows there, so its clock is
+        // the timeline's — a subtitle cue at 4 s is in the still of 4.5 s.
+        origin: over.origin !== undefined ? over.origin
+              : (settings.container === 'image2' && settings.extraFormat &&
+                 settings.extraFormat.update === '1') ? 0 : r.start,
         videoCodec: vcodec,
         audioCodec: acodec,
         // The named fields the renderer has always taken. The option bag is
