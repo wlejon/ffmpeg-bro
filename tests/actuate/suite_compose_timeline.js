@@ -123,4 +123,49 @@ pressKey(KEYS.DELETE);
 pump(60);
 ok(A.project.clips.length === 1, 'clip count decreased from 2 back to 1 via DELETE key');
 
+// ── Keeping a stretch of a clip: Q and W, by key ───────────────────────────
+// Seconds 2 to 5 of a ten-second clip, on its own on the timeline: Q at 2
+// takes the head off and the clip stays at 0 (no black in front of it), W at
+// 3 takes the tail off. Pressed, so the key reaches the handler the way a hand's
+// does — the model's own trims are checked in ui_player.js.
+pressKey(KEYS.BACKSPACE);
+pump(60);
+ok(A.project.clips.length === 0, 'Backspace removes the selection too (the Mac delete key)');
+dropOn('#dropzone', ['build/fixtures/landscape.mp4']);
+waitFor('clip loaded again', () => A.project.clips.length === 1);
+pump(100);
+const whole = A.project.clips[0];
+const fullLen = whole.length;
+A.setPlayhead(whole.start + 2);
+pump(40);
+pressKey('q');
+pump(60);
+ok(Math.abs(whole.start) < 1e-3, `Q leaves the clip where it was (starts at ${whole.start.toFixed(3)})`);
+ok(Math.abs(whole.inPoint - 2) < 0.05, `Q takes the head off to the playhead (in-point ${whole.inPoint.toFixed(3)})`);
+ok(Math.abs(whole.length - (fullLen - 2)) < 0.05, 'and the clip is two seconds shorter');
+ok(Math.abs(A.transport.t - whole.start) < 0.05, 'the playhead lands on the new head');
+A.setPlayhead(whole.start + 3);
+pump(40);
+pressKey('w');
+pump(60);
+ok(Math.abs(whole.length - 3) < 0.05, `W takes the tail off to the playhead (length ${whole.length.toFixed(3)})`);
+ok(Math.abs(A.duration() - 3) < 0.05, `the render is the three seconds kept (${A.duration().toFixed(3)})`);
+
+// Shift+Backspace closes the space it leaves: split at 1, take the first
+// second out, and what is left starts at 0.
+A.setPlayhead(whole.start + 1);
+pump(40);
+click('#btn-split');
+pump(40);
+ok(A.project.clips.length === 2, 'split again');
+const head = A.project.clips.find((c) => c.start < 0.5);
+A.select(head);
+pump(20);
+pressKey(KEYS.BACKSPACE, 0x0001);
+pump(60);
+ok(A.project.clips.length === 1, 'Shift+Backspace removes the clip');
+ok(Math.abs(A.project.clips[0].start) < 1e-3,
+   `and the clip after it closes up to 0 (starts at ${A.project.clips[0].start.toFixed(3)})`);
+ok(Math.abs(A.duration() - 2) < 0.05, 'leaving two seconds with nothing in front of them');
+
 console.log('All ' + checks + ' checks PASS');

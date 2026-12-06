@@ -4,7 +4,7 @@
 
 import { project, projectFps, makeGenerator, applyGenerator,
          addClip, removeClip, duration, clipsAt, changed, select,
-         selectMany, isSelected, splitClip, trackCount,
+         selectMany, isSelected, splitClip, trackCount, rippleTrim, rippleRemove,
          applyInput, clipsOf, hasPicture } from './project.js';
 import * as generators from './generator.js';
 import * as assemble from './sequence.js';
@@ -159,13 +159,15 @@ export function openBatch(paths) {
     return made;
 }
 
-export function removeSelection() {
+/// Take the selection out. `ripple` closes the space it leaves, which is what
+/// taking the head off a clip almost always wants: without it the render starts
+/// on however many seconds of black the head was.
+export function removeSelection(ripple = false) {
     const doomed = project.selection.slice();
     if (!doomed.length) return;
-    for (const clip of doomed) {
-        viewer.detachClip(clip);
-        removeClip(clip);
-    }
+    const removeOne = (clip) => { viewer.detachClip(clip); removeClip(clip); };
+    if (ripple) rippleRemove(doomed, removeOne);
+    else for (const clip of doomed) removeOne(clip);
     if (!project.clips.length) {
         ctx.dropzone.classList.remove('hidden');
         setControlsEnabled(false);
@@ -184,6 +186,29 @@ export function removeSelection() {
 /// one keypress can cut through four tracks at the same instant, or through
 /// exactly the one you picked.
 export function splitAtPlayhead() { splitAt(transport.t, true); }
+
+/// Cut a clip down to the playhead from one end and close up behind it: `Q`
+/// takes off everything before the playhead, `W` everything after. Keeping
+/// seconds 2 to 5 of a clip is four keys — to 2, `Q`, to 3, `W` — where a split,
+/// a split, two selections and two deletes left a gap to drag shut. The clips
+/// cut are the selected ones the playhead is inside, else every clip under it.
+export function trimToPlayhead(edge) {
+    const t = transport.t;
+    const inside = (c) => t > c.start + 1e-3 && t < c.start + c.length - 1e-3;
+    const picked = project.selection.filter(inside);
+    const targets = picked.length ? picked : clipsAt(t).filter(inside);
+    if (!targets.length) { ctx.flash('No clip under the playhead to trim'); return 0; }
+    let land = t;
+    for (const c of targets) {
+        rippleTrim(c, edge, t);
+        if (edge === 'start') land = Math.min(land, c.start);
+    }
+    viewer.layout();
+    setPlayhead(land);
+    changed('moved');
+    ctx.flash(edge === 'start' ? 'Trimmed the head to the playhead' : 'Trimmed the tail to the playhead');
+    return targets.length;
+}
 
 /// The same cut, at a moment somebody handed over rather than at the playhead.
 ///
@@ -819,7 +844,11 @@ export function initAppControls() {
             case 'a':          if ((e.ctrlKey || e.metaKey) && shell.currentStage() === 'compose') selectMany(project.clips.slice());
                                else return;
                                break;
-            case 'Delete':     if (shell.currentStage() === 'compose') removeSelection(); else return; break;
+            // Backspace too: the key labelled delete on a Mac keyboard sends it.
+            case 'Delete':
+            case 'Backspace':  if (shell.currentStage() === 'compose') removeSelection(e.shiftKey); else return; break;
+            case 'q':          if (shell.currentStage() === 'compose') trimToPlayhead('start'); else return; break;
+            case 'w':          if (shell.currentStage() === 'compose') trimToPlayhead('end'); else return; break;
             case '+': case '=': if (shell.currentStage() === 'compose') timeline.zoomBy(1 / 1.5, transport.t); else return; break;
             case '-':          if (shell.currentStage() === 'compose') timeline.zoomBy(1.5, transport.t); else return; break;
             case '0':          if (shell.currentStage() === 'compose') timeline.fitView(); else return; break;

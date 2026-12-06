@@ -17,6 +17,7 @@ window with a much shorter list of its own, at the end of that part.
 | `+` `-` `0` | zoom the timeline in / out / to fit |
 | `C` | crop handles on the picture (`Esc` leaves) |
 | `S` | split the selection at the playhead |
+| `Q` `W` | trim the clip under the playhead to it — `Q` takes off the head, `W` the tail — and close up behind it |
 | `V` `B` `Y` `X` | what a drag on a clip does: select, ripple, slip, rate |
 | `/` | [find](find.md) a word, or a stretch of talking, in a corpus |
 | `Alt` | while dragging: the other reading of whatever the bar is showing |
@@ -28,7 +29,7 @@ window with a much shorter list of its own, at the end of that part.
 | `I` | the Sources stage — what is actually in the files |
 | `R` | what the render said — messages and what filters measured |
 | `N` | the Graph stage — the edit as a filtergraph (`0` fits it) |
-| `1`–`6` | jump directly to stage 1–6 (Compose, Sources, Capture, Graph, Encode, Write) |
+| `1`–`6` | jump directly to stage 1–6 (Capture, Sources, Compose, Graph, Encode, Write) |
 | `[` `]` | one step back / forward along the pipeline |
 | `Space` `←` `→` | on the Encode stage: play / pause and step the comparison |
 | `Ctrl`+`A` | select every clip (`Esc` narrows back to one) |
@@ -36,4 +37,4 @@ window with a much shorter list of its own, at the end of that part.
 | `Ctrl`+`O` | open a document, or add a media file to this one |
 | `Ctrl`+`N` | start a new one |
 | `Ctrl`+`Z` | undo (`Ctrl`+`Shift`+`Z` or `Ctrl`+`Y` to redo) |
-| `Delete` | remove the selection |
+| `Delete` / `Backspace` | remove the selection (`Shift` closes the space it leaves) |

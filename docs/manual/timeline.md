@@ -119,9 +119,17 @@ halves point at the same file, and together they cover exactly what the one
 clip covered. Trimming a half and deleting the other is how you take a piece
 out of the middle.
 
+**Trim to the playhead** (`Q`, `W`) is the quick way to keep a stretch: `Q` takes
+off everything of the clip before the playhead, `W` everything after, and the
+clip stays where it was with what follows closing up behind it — a ripple
+trim. Seconds 2 to 5 of a clip are: playhead to 2, `Q`, playhead to 3, `W`. It
+works on the selected clips the playhead is inside, else on every clip under
+it.
+
 **Select** by clicking a clip or its picture. `Ctrl`/`Shift`-click adds to the
-selection, `Ctrl`+`A` takes everything, `Esc` narrows back to one. `Delete`
-removes the lot. Drag the ruler or A1 to scrub.
+selection, `Ctrl`+`A` takes everything, `Esc` narrows back to one. `Delete` (or
+`Backspace`) removes the lot and leaves the space where it was; with `Shift` the
+space closes up, the way a ripple does. Drag the ruler or A1 to scrub.
 
 ## Speed
 

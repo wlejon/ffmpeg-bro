@@ -226,20 +226,46 @@ export function trimClip(clip, edge, t) {
 //   - **Slip** holds the *window* and moves the content inside it.
 
 /// Trim, and take everything after it along.
+///
+/// Either edge, the clip keeps its place and what follows it moves by however
+/// much its *end* moved: a head trimmed by two seconds is a clip two seconds
+/// shorter starting where it did, so everything after it comes two seconds
+/// earlier. (The head once moved what followed by the trim itself, the other
+/// way, which opened a gap twice the trim wide.)
 export function rippleTrim(clip, edge, t) {
     const wasStart = clip.start;
     const wasEnd = clip.start + clip.length;
     trimClip(clip, edge, t);
-    const delta = edge === 'start' ? clip.start - wasStart
-                                   : (clip.start + clip.length) - wasEnd;
-    if (Math.abs(delta) < 1e-9) return;
-
-    const from = edge === 'start' ? wasStart : wasEnd;
     if (edge === 'start') clip.start = wasStart;
+    const delta = (clip.start + clip.length) - wasEnd;
+    if (Math.abs(delta) < 1e-9) { core.sort(); return; }
+
     const tracks = core.ripplesWith(clip.track);
     for (const c of core.project.clips) {
         if (c === clip || tracks.indexOf(c.track) < 0) continue;
-        if (c.start >= from - 1e-6) c.start = Math.max(0, c.start + delta);
+        if (c.start >= wasEnd - 1e-6) c.start = Math.max(0, c.start + delta);
+    }
+    core.sort();
+}
+
+/// Take clips out and close the space each one leaves on the tracks a ripple
+/// moves, latest first so an earlier gap is measured on the arrangement as it
+/// was. A clip with another still covering its span on the same track leaves
+/// nothing to close there.
+export function rippleRemove(doomed, removeOne) {
+    const order = doomed.slice().sort((a, b) => b.start - a.start);
+    for (const gone of order) {
+        const from = gone.start + gone.length;
+        const span = gone.length;
+        const tracks = core.ripplesWith(gone.track);
+        removeOne(gone);
+        for (const tr of tracks) {
+            const covered = core.project.clips.some((c) => c.track === tr &&
+                c.start < from - 1e-6 && c.start + c.length > gone.start + 1e-6);
+            if (covered) continue;
+            for (const c of core.project.clips)
+                if (c.track === tr && c.start >= from - 1e-6) c.start = Math.max(0, c.start - span);
+        }
     }
     core.sort();
 }
