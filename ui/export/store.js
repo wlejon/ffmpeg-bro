@@ -18,7 +18,7 @@ const SETTINGS_KEY = 'ffmpeg-bro.export';
 // which mean the same thing whatever is being written.
 const REMEMBERED = ['showAdvanced', 'container', 'videoCodec', 'audioCodec', 'rate', 'quality',
                     'videoBitrate', 'maxrate', 'bufsize', 'preset', 'tune', 'profile',
-                    'pixelFormat', 'fps', 'scaler', 'gopSeconds', 'bframes',
+                    'pixelFormat', 'scaler', 'gopSeconds', 'bframes',
                     // `keyframeMode` is remembered and the cut points are not,
                     // which is the whole design: what carries into the next
                     // edit is "put keyframes where it cuts", and where it cuts
@@ -47,12 +47,7 @@ const REMEMBERED = ['showAdvanced', 'container', 'videoCodec', 'audioCodec', 'ra
                     // about this timeline, and it is exactly the sort of thing
                     // that is set once and expected to stay set.
                     'versions',
-                    // `title` beside `metadata` for the reason it is a named
-                    // field rather than a key in it: both reach the render, and
-                    // a title carries into the next edit exactly as a language
-                    // or a comment does. Unlike `chapters`, it names nothing on
-                    // this particular timeline.
-                    'streams', 'metadata', 'title'];
+                    'streams', 'metadata'];
 
 let fresh = true;
 
@@ -72,8 +67,14 @@ export const noLongerFirstRun = () => { fresh = false; };
 /// timeline is in, is the whole point of there being a document. `width` and
 /// `height` join them because a render size is measured against a canvas, and
 /// the canvas is the document's.
+///
+/// `fps` and `title` are the document's too, and not the workspace's. A frame
+/// rate carried over made every later edit render at it: one export at 25
+/// and a 60p recording opened the next day wrote 25 fps, with nothing on the
+/// Encode card saying so. A title names one programme, and the next edit is
+/// another one.
 export const DOCUMENT_KEYS = REMEMBERED.concat(
-    ['chapters', 'rangeIn', 'rangeOut', 'path', 'width', 'height']);
+    ['chapters', 'rangeIn', 'rangeOut', 'path', 'width', 'height', 'fps', 'title']);
 
 export function restore() {
     try {

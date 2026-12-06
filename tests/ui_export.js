@@ -2794,13 +2794,14 @@ console.log('\nwhat came out');
 const p = bro.ffmpeg.probe(outPath);
 ok(!!p.video, 'the output probes as media with a video track');
 // Starting a render is what writes the settings down, so this is where the
-// remembered block can be read: `title` is in it, beside the metadata bag it
-// is the named counterpart of.
+// remembered block can be read. The title and the frame rate are not in it:
+// both belong to this edit, and carried into the next one they named another
+// programme and rendered a 60p recording at 25 fps.
 {
     let blob = {};
     try { blob = JSON.parse(localStorage.getItem(EXPORT_STORE_KEY) || '{}'); } catch (e) {}
-    same(blob.title, 'Programme one',
-         'and the title is remembered for the next edit, as a codec or a language is');
+    ok(blob.title === undefined && blob.fps === undefined,
+       `the title and frame rate stay with this edit (${JSON.stringify([blob.title, blob.fps])})`);
 }
 ok(p.video.width === 320 && p.video.height === 180,
    `at the size that was asked for (${p.video.width}x${p.video.height})`);
