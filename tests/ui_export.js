@@ -4664,6 +4664,33 @@ console.log('\nkeep trying if it drops');
     pump(20);
 }
 
+// ── a target size sets the bitrate ─────────────────────────────────────────
+{
+    const S = A.exporter.currentSettings();
+    const keep = { rate: S.rate, vb: S.videoBitrate, rin: S.rangeIn, rout: S.rangeOut };
+    S.rate = 'bitrate'; S.rangeIn = 0; S.rangeOut = 0;
+    A.shell.goTo('encode');
+    A.exporter.redraw();
+    pump(20);
+    const field = document.querySelector('[data-f=target-mb]');
+    ok(!!field, 'Bitrate shows a Target size row');
+    const seconds = A.exporter.range().length;
+    field.value = '1';
+    field.dispatchEvent(new Event('change'));
+    pump(10);
+    const audio = S.audio ? S.audioCodecBitrate : 0;
+    const total = (S.videoBitrate + audio) * seconds / 8 / 1000;
+    ok(total <= 1 && total > 0.9,
+       `1 MB over ${seconds} s is ${S.videoBitrate} kbps of picture — ${total.toFixed(3)} MB with the sound`);
+    S.rate = 'quality';
+    A.exporter.redraw();
+    pump(10);
+    ok(!document.querySelector('[data-f=target-mb]'), 'and Quality, which has no size to aim at, does not');
+    S.rate = keep.rate; S.videoBitrate = keep.vb; S.rangeIn = keep.rin; S.rangeOut = keep.rout;
+    A.exporter.redraw();
+    pump(10);
+}
+
 // ── a still from the picture menu leaves Write alone ───────────────────────
 {
     const out = `${bro.appDir}/../out/ui-export-menu-still.png`;

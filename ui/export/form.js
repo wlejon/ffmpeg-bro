@@ -190,6 +190,10 @@ function rateRows(codec, info) {
             { min: 1, max: 500000, step: 500, value: settings.videoBitrate,
               on: { change: number('videoBitrate', 1) } }, 'kbps')));
     }
+    if (settings.rate === 'bitrate' || settings.rate === 'twopass') {
+        const t = targetSizeRow();
+        if (t) rows.push(t);
+    }
     if (settings.rate === 'constrained') {
         rows.push(row('Ceiling', num('maxrate',
             { min: 0, max: 500000, step: 500,
@@ -201,6 +205,59 @@ function rateRows(codec, info) {
               on: { change: number('bufsize', 0) } }, 'kbit')));
     }
     return rows;
+}
+
+// ── a size to fit under ────────────────────────────────────────────────────
+//
+// "Under 10 MB" is how most people meet a bitrate: a mail attachment, a chat
+// upload. A bitrate is that size divided by the range's length, less the
+// sound, and nobody should have to do that sum in their head. The row reads
+// both ways — it shows the size the bitrate gives, and a size typed sets the
+// bitrate — so it is a second view of one number and not a second setting.
+
+/// The container and stream headers take a little; a target is a ceiling.
+const SIZE_HEADROOM = 0.97;
+
+/// kbps the sound takes, or 0 without it.
+function audioKbps() {
+    return settings.audio ? Math.max(0, Number(settings.audioCodecBitrate) || 0) : 0;
+}
+
+/// MB (10⁶ bytes) the range comes to at `videoKbps`.
+export function sizeAt(videoKbps, seconds) {
+    return (videoKbps + audioKbps()) * seconds / 8 / 1000 / SIZE_HEADROOM;
+}
+
+/// The video kbps that brings the range in under `mb`, at least 1.
+export function bitrateFor(mb, seconds) {
+    if (!(seconds > 0)) return settings.videoBitrate;
+    return Math.max(1, Math.floor(mb * 8000 * SIZE_HEADROOM / seconds - audioKbps()));
+}
+
+function targetSizeRow() {
+    const seconds = range().length;
+    if (!(seconds > 0)) return null;
+    const mb = sizeAt(settings.videoBitrate, seconds);
+    const field = num('target-mb', {
+        min: 0.1, max: 1000000, step: 1, value: mb >= 10 ? Math.round(mb) : mb.toFixed(1),
+        title: 'The file size to fit under: sets the video bitrate from the range’s length and the sound',
+        on: { change: (e) => {
+            const want = Number(e.target.value);
+            if (!(want > 0)) return;
+            settings.videoBitrate = bitrateFor(want, seconds);
+            hooks.changed();
+        } },
+    }, `MB for ${seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
+                                : `${seconds.toFixed(1)} s`}`);
+    // Bits a pixel a frame: under about 0.03 h264 smears, and a smaller
+    // picture spends the same bits better than a starved large one.
+    const fps = Math.max(1, Number(settings.fps) || projectFps() || 25);
+    const bpp = settings.videoBitrate * 1000 / (settings.width * settings.height * fps);
+    const warn = bpp < 0.03
+        ? span(`thin for ${settings.width}×${settings.height} — a smaller Size will look better`,
+               'dim tiny-note')
+        : null;
+    return row('Target size', warn ? div('', [field, warn]) : field);
 }
 
 function sizeRows() {

@@ -48,6 +48,14 @@ better: the slider runs the other way for them, starts at 65, and keeps its
 own value, so a CRF of 20 is never read as a quality of 20. On an Intel Mac
 they offer a bitrate instead.
 
+**Target size**, under Bitrate and Two-pass, is the same number said as a file
+size: it shows what the range comes to at the bitrate, and a size typed in sets
+the video bitrate from the range's length less the sound, with 3% left for the
+container. A target is a ceiling — an encoder with little to spend its bits on
+comes in under it. When the bitrate it works out to is thin for the picture
+size (under about 0.03 bits a pixel a frame) it says a smaller Size will look
+better.
+
 **Two-pass** is a mode of that control, not a separate switch, because it is
 one decision — spend this many bits — taken twice: the range is rendered once
 to measure where the bits are needed and once to spend them. It is one job on
