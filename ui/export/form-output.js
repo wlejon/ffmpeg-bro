@@ -7,7 +7,8 @@ import { basename } from '../format.js';
 import { btns } from './controls.js';
 import { settings, activeVideoCodec, activeAudioCodec, outputExt,
          outputFps } from './state.js';
-import { muxers, muxerInfo, formatOptionsOf } from './capabilities.js';
+import { muxers, muxerInfo, formatOptionsOf, muxerForExtension } from './capabilities.js';
+import { isCopy } from './copy.js';
 import { defaultPath, withExtension, withPattern, withoutPattern,
          range } from './spec.js';
 import { optionColumn } from '../opttable.js';
@@ -130,6 +131,12 @@ function oneTargetRows(kind, ctx) {
         on: { change: () => {
             const wasPath = settings.path;
             settings.path = path.value.trim();
+            // **The name says the format.** A path typed as `….mp3` with the
+            // format left on MP4 wrote an MP4 called .mp3: video and AAC in a
+            // file every player opens as something it is not. An extension that
+            // belongs to another format is that format, picked as Change would.
+            const other = formatOfExtension(settings.path);
+            if (other) { pickMuxer(other, ctx); path.value = settings.path; return; }
             const was = settings.videoCodec;
             followExtension();
             refreshFileLabel();
@@ -482,6 +489,24 @@ function muxerRows(ctx) {
     return out;
 }
 
+/// The format a path's extension names when it is not the current one's —
+/// `mp3` for `….mp3` while writing MP4 — or '' when the current format already
+/// writes that extension, the path has none, or nothing writes it.
+function formatOfExtension(path) {
+    if (kindOf(muxerInfo(settings.container), path) !== 'file' || settings.container === 'image2') return '';
+    const m = /\.([A-Za-z0-9]+)$/.exec(String(path));
+    if (!m) return '';
+    const ext = m[1].toLowerCase();
+    const cur = muxers().find((x) => x.name === settings.container);
+    if (cur && cur.extensions.indexOf(ext) >= 0) return '';
+    const next = muxerForExtension(ext);
+    return next && next !== settings.container ? next : '';
+}
+
+/// The made video streams a sound-only format took off the list, for the next
+/// format that holds a picture to put back.
+let heldVideo = [];
+
 function pickMuxer(name, ctx) {
     const previous = settings.container;
     settings.container = name;
@@ -489,6 +514,22 @@ function pickMuxer(name, ctx) {
     if (c) {
         if (c.videoCodecs.indexOf(settings.videoCodec) < 0) settings.videoCodec = c.videoCodec;
         if (c.audioCodecs.indexOf(settings.audioCodec) < 0) settings.audioCodec = c.audioCodec;
+        // **A format that holds no picture takes the picture out.** MP3 picked
+        // left the composite on the list and Export refused with "take the
+        // video stream out": the choice was made and then asked for again. A
+        // made video stream goes; `+ Video` brings one back.
+        // And a format that does hold one puts back what that took out, so MP3
+        // and back to MP4 is the file it was rather than one with no picture.
+        if (!c.videoCodecs.length && name !== 'tee') {
+            const out = settings.streams.filter((s) => s.kind === 'video' && !isCopy(s));
+            if (out.length) {
+                heldVideo = out;
+                settings.streams = settings.streams.filter((s) => !out.includes(s));
+            }
+        } else if (heldVideo.length && !settings.streams.some((s) => s.kind === 'video')) {
+            settings.streams = [...heldVideo, ...settings.streams];
+            heldVideo = [];
+        }
     }
     settings.extraFormat = {};
     if (settings.path && c && c.ext) settings.path = withExtension(settings.path, outputExt());

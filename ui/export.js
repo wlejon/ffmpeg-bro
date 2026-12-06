@@ -295,9 +295,16 @@ function updateSummary() {
     // What the file will be, in the terms the file will be described in by
     // whatever opens it next. A measurement beats an estimate, so the preview's
     // is used whenever there is one.
+    // A file with no picture in it is described without one: an MP3 was
+    // "640×360 · 25 fps · 250 frames · ? + libmp3lame", sizes and frames of a
+    // video nobody was writing and a `?` where its codec would have been, and
+    // its size counted the video bitrate too.
+    const pictured = settings.streams.some((s) => s.kind === 'video');
     let size = '';
-    if (preview.stats && preview.stats.seconds > 0)
+    if (pictured && preview.stats && preview.stats.seconds > 0)
         size = ` · ≈ ${bytes(preview.stats.bytes * (r.length / preview.stats.seconds))} (measured)`;
+    else if (!pictured && settings.audio)
+        size = ` · ≈ ${bytes(settings.audioCodecBitrate * 1000 * r.length / 8)}`;
     else if (settings.rate === 'bitrate' || settings.rate === 'constrained')
         size = ` · ≈ ${bytes((settings.videoBitrate +
                               (settings.audio ? settings.audioCodecBitrate : 0)) * 1000 * r.length / 8)}`;
@@ -311,12 +318,16 @@ function updateSummary() {
     // wherever they happen to run out. Broken by what each one answers instead —
     // how big, how long, what of — so a wrap is a wrap inside one answer and
     // never between two.
-    put(el_.summary, () => [
+    put(el_.summary, () => pictured ? [
         div('mono', `${settings.width}×${settings.height} · ${fps.toFixed(3)} fps`),
         div('mono', `${clock(r.length)} · ${frames} frames${size}`),
         div('mono dim', `${codec || '?'}` +
             (settings.audio && acodec ? ` + ${acodec}` : ' · silent') +
             ` · ${settings.container} · ${clips} clip${clips === 1 ? '' : 's'} flattened`),
+    ] : [
+        div('mono', `sound only · ${clock(r.length)}${size}`),
+        div('mono dim', `${settings.audio && acodec ? acodec : 'silent'}` +
+            ` · ${settings.container} · ${clips} clip${clips === 1 ? '' : 's'} mixed`),
     ]);
     // The streams as the file will have them, under the two lines about the
     // picture. Every row is one sentence and none of it is a control: this is

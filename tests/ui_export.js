@@ -4538,4 +4538,53 @@ console.log('\nkeep trying if it drops');
     if (blobBefore !== null) localStorage.setItem(EXPORT_STORE_KEY, blobBefore);
 }
 
+// ── the name says the format ───────────────────────────────────────────────
+// A path typed as ….mp3 with the format on MP4 wrote an MP4 called .mp3, and
+// MP3 picked left the video on the list for Export to refuse.
+{
+    const blob = localStorage.getItem(EXPORT_STORE_KEY);
+    const out = `${bro.appDir}/../out/ui-export-sound.mp3`;
+    // From the list a render starts with — the picture and the mix — and not
+    // the copied rows earlier sections left behind, which no MP3 holds.
+    {
+        const S0 = A.exporter.currentSettings();
+        S0.streams = S0.streams.filter((s) => !/^copy:/.test(String(s.source || '')));
+    }
+    A.shell.goTo('write');
+    pump(40);
+    f('path').value = out;
+    f('path').dispatchEvent(new Event('change'));
+    pump(60);
+    const S = A.exporter.currentSettings();
+    same(S.container, 'mp3', 'an .mp3 path picks the MP3 format');
+    ok(!S.streams.some((s) => s.kind === 'video'),
+       `and a format with no picture takes the made video out (${S.streams.map((s) => s.kind).join(', ')})`);
+    ok(f('path').value.endsWith('.mp3'), 'the box keeps the name typed');
+    const said = el('ex-summary').textContent.replace(/\s+/g, ' ').trim();
+    ok(/sound only/.test(said) && !/frames/.test(said),
+       `the summary describes a file with no picture as one (${said})`);
+    const job = bro.ffmpeg.render.start(A.exporter.buildSpec());
+    ok(job > 0, 'a sound-only render starts');
+    waitFor('the sound-only render', () => !bro.ffmpeg.render.poll().running, 60000);
+    same(bro.ffmpeg.render.poll().state, 'done', 'and finishes');
+    const p = bro.ffmpeg.probe(out);
+    ok(!!p && !p.video && !!p.audio, 'and the file written has sound and no picture');
+
+    // And back: MP4 puts the picture back that MP3 took out.
+    f('path').value = out.replace(/\.mp3$/, '.mp4');
+    f('path').dispatchEvent(new Event('change'));
+    pump(60);
+    ok(A.exporter.currentSettings().container === 'mp4' &&
+       A.exporter.currentSettings().streams.some((s) => s.kind === 'video'),
+       'an .mp4 path afterwards is MP4 with its picture back');
+
+    if (blob !== null) {
+        localStorage.setItem(EXPORT_STORE_KEY, blob);
+        A.exporter.restoreSettings();
+    }
+    A.exporter.redraw();
+    pump(20);
+    if (blob !== null) localStorage.setItem(EXPORT_STORE_KEY, blob);
+}
+
 console.log(`\n${checks} checks passed`);
