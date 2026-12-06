@@ -338,6 +338,35 @@ export function footRows(input, ctx) {
     ];
 }
 
+/// A source row's right-click menu: the foot's actions, and its path.
+export function sourceMenu(input, ctx) {
+    const hooks = ctx.hooks();
+    const used = hooks.clipsOf ? hooks.clipsOf(input) : [];
+    const inGraph = ctx.graphReads().has(input.id);
+    const why = blocked(input, ctx.waitingOn);
+    const where = String(input.path || '');
+    return [
+        { label: 'Use on the timeline', keys: '↵', disabled: !!why, title: why || '',
+          action: () => { if (hooks.use) hooks.use(input); } },
+        { label: 'Copy its path', disabled: !where,
+          action: () => {
+              try { navigator.clipboard.writeText(where); } catch (e) { /* no clipboard */ }
+              if (hooks.flash) hooks.flash('Copied the path');
+          } },
+        { label: 'Read it again (re-probe)', action: () => { reprobe(input); ctx.reopened(input); } },
+        '-',
+        { label: used.length ? `Remove (used by ${used.length} clip${used.length === 1 ? '' : 's'})`
+                             : inGraph ? 'Remove (the graph reads it)' : 'Remove',
+          disabled: used.length > 0 || inGraph,
+          action: () => {
+              removeInput(input);
+              ctx.clearChosen();
+              if (hooks.changed) hooks.changed();
+              ctx.drawSources();
+          } },
+    ];
+}
+
 function localCopyButtons(input, ctx) {
     if (!input.origin && !input.renditions) return [];
     const hooks = ctx.hooks();

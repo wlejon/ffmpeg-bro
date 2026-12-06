@@ -94,6 +94,22 @@ ok(el('src-list').textContent.indexOf('unused') >= 0,
    'the list says it is unused rather than hiding it');
 ok(el('src-detail').textContent.indexOf('What came back') >= 0,
    'and the panel reads out what it contains');
+
+// A right click on the row is a menu of what can be done with it.
+{
+    const rowBox = document.querySelector('.src-row').getBoundingClientRect();
+    // A real right press and release (this file's `click` is a DOM click).
+    mouseDown(rowBox.left + 40, rowBox.top + rowBox.height / 2, 2);
+    mouseUp(rowBox.left + 40, rowBox.top + rowBox.height / 2, 2);
+    pump(40);
+    const labels = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+    ok(labels.includes('Use on the timeline') && labels.includes('Copy its path') &&
+       labels.includes('Remove'),
+       `a right click on a source opens its menu (${labels.join(' | ')})`);
+    keyDown('Escape'); keyUp('Escape');
+    pump(20);
+    ok(!document.querySelector('.ctx-menu'), 'and Escape closes it');
+}
 // One line per stream, not six rows: the codec, and what that kind of stream is
 // described by. The rest — profile, language, pixel aspect — is on the line's
 // tooltip, because this readout is the one most often looked at on the stage

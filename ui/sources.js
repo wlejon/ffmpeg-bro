@@ -24,7 +24,8 @@ import * as graph from './graph/overlay.js';
 import { streamsOf } from './export/streams.js';
 import { readsInput } from './export/subtitles.js';
 import { assemblyRows, decodeRows, windowRows, blocked, footRows,
-         localCopySection, optionRows, contentRows } from './sources-detail.js';
+         localCopySection, optionRows, contentRows, sourceMenu } from './sources-detail.js';
+import { showMenu } from './menu.js';
 import { tickTelemetry } from './telemetry.js';
 import * as marksModel from './marks.js';
 import * as transcriptModel from './transcript.js';
@@ -277,6 +278,13 @@ function drawList() {
                 chosenId = input.id;
                 demuxerOpen = false;
                 drawSources();
+            });
+            // The row is chosen first, so the panel beside the menu is about
+            // the thing the menu is about.
+            node.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (chosenId !== input.id) { chosenId = input.id; demuxerOpen = false; drawSources(); }
+                showMenu(e.clientX, e.clientY, sourceMenu(input, detailCtx));
             });
             node.addEventListener('keydown', (e) => {
                 const idx = inputs.indexOf(input);
