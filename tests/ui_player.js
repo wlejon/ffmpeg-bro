@@ -1399,6 +1399,17 @@ console.log('\none waveform, not one per clip');
     ok(dbHeight(over.hi[at]) > ZERO_DBFS,
        'so it is drawn above the line rather than clamped onto it, which is ' +
        'what made an over invisible before');
+    // And the lane's name says so, which the orange columns alone did not.
+    const mixName = () => document.querySelector('#audio-row .track-name');
+    A.timeline.drawAudioLane();
+    ok(mixName().classList.contains('over') && /over/.test(mixName().textContent) &&
+       /full scale/.test(mixName().title),
+       `the mix lane's name says it goes over: "${mixName().textContent}"`);
+    a.peaks = flat(0.5);
+    A.timeline.drawAudioLane();
+    ok(!mixName().classList.contains('over') && mixName().textContent === 'A1',
+       'and stops saying so once it does not');
+    a.peaks = flat(0.6);
     // Downwards on its own — asymmetric material really does exist, and an
     // encoder clips both halves.
     a.peaks = flat(0.5);

@@ -108,7 +108,9 @@ one.
 ## The meter beside the picture
 
 A1 on the timeline shows level in decibels with a line where clipping is, but
-it is measured ahead of time, per clip. The strip down the right of the viewer
+it is measured ahead of time, per clip. Where the mix goes past full scale the
+columns are drawn orange and the lane's name reads **A1 over**: the render
+clamps there, so lower a clip's Audio or mute the ones you do not need. The strip down the right of the viewer
 answers a different question: **how loud is what is leaving right now.** It is
 drawn on the same scale A1 is, so a reading there and a mark there are
 comparable.

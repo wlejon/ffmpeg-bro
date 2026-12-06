@@ -334,6 +334,21 @@ export function mixColumns(w) {
 /// still there and simply not being heard, so hiding it would make it hard to
 /// find again; folding it in would draw sound the render will not write. Which
 /// of the two a shape is is said by its colour.
+/// The lane's name says when the mix goes over. The orange columns were the
+/// only sign, with nothing to say what orange meant — and a batch opened as a
+/// grid sums every recording's sound at full gain, which is exactly when it
+/// happens. The render clamps there, so it is heard as distortion.
+function markOver(over) {
+    const name = document.querySelector('#audio-row .track-name');
+    if (!name || name.classList.contains('over') === over) return;
+    name.classList.toggle('over', over);
+    name.textContent = over ? 'A1\nover' : 'A1';
+    name.title = over
+        ? 'The mix goes past full scale where it is drawn orange, and the render will ' +
+          'distort there. Lower a clip\'s Audio, or mute the ones you do not need.'
+        : 'The sound of every clip, mixed';
+}
+
 export function drawAudioLane() {
     const wave = ctxRef.wave();
     const c = laneContext(wave);
@@ -372,6 +387,7 @@ export function drawAudioLane() {
     }
 
     const { rms, lo, hi, quiet, mixed, clipped } = mixColumns(w);
+    markOver(clipped.some((v) => v));
 
     if (mixed) {
         // The RMS body first, then the peak envelope over it: the body is what

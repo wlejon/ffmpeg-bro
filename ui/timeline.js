@@ -51,7 +51,7 @@ import {
     syncTelemetryLane, drawTelemetryLane, telemetryLane, telStackOf,
 } from './timeline-lanes.js';
 
-export { mixColumns, whenLane, marksLane, telemetryLane };
+export { mixColumns, whenLane, marksLane, telemetryLane, drawAudioLane };
 
 let ruler, tracksEl, wave, laneAudio, playhead, scrollTrack, scrollThumb, zoomLabel, timelineEl;
 let lanes = [];                 // [{ row, head, lock, lane, canvas }] bottom track first

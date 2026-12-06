@@ -856,6 +856,15 @@ input.gen-args {
     padding-right: 8px;
     overflow: hidden;
 }
+/* The mix lane's name when the mix goes past full scale: the colour the
+   clipped columns are drawn in, and the word under the name. */
+.track-name.over {
+    color: #ff7a5c;
+    border-color: #ff7a5c;
+    white-space: pre-line;
+    text-align: center;
+    line-height: 1.3;
+}
 /* A lane too short for a pill just gets the number. */
 .track-head.tiny .track-name {
     background: none;
