@@ -145,6 +145,23 @@ assert(clips[0].peaks.buckets && clips[0].peaks.duration,
 console.log('the evicted clip kept its waveform' +
             (clips[0].film ? ' and its filmstrip' : ''));
 
+// The strip is read a part at a time and posted as it grows; what is finally
+// kept is one strip over the whole clip, its pictures in time order, as wide as
+// its count. Joined wrong, a picture would sit in another's place.
+waitFor('the whole filmstrip', () => {
+    const s = clips[0].film && clips[0].film.strips[0];
+    return !!s && s.to >= (clips[0].media || 0) - 0.5 && s.from <= 0.5;
+}, 120000);
+{
+    const f = clips[0].film, s = f.strips[0];
+    const ordered = Array.from(s.times).every((t, i, a) => i === 0 || t >= a[i - 1]);
+    assert(ordered && s.times.length === s.count,
+           `the strip's ${s.count} pictures are in time order`);
+    assert(s.bitmap.width === f.width * s.count,
+           `and it is one image as wide as its count (${s.bitmap.width} = ${f.width}×${s.count})`);
+    console.log(`the filmstrip came whole: ${s.count} pictures over ${s.to.toFixed(1)} s`);
+}
+
 // ── 5. a measurement landing is not an edit ────────────────────────────────
 //
 // The drain is where the freeze was: every result fired the whole cascade, and

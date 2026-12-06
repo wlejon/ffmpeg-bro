@@ -466,6 +466,9 @@ function post(clip, half, h, want) {
         // paths, because neither is an input.
         path: h.src,
         from: want.from, to: want.to, n: want.n, height: THUMB_HEIGHT,
+        // So a whole-file strip can be read and posted a few pictures at a
+        // time (`analyze-worker.js`); zero leaves it one read.
+        length: clip.media || 0,
     });
 }
 
