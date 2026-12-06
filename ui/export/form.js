@@ -105,12 +105,15 @@ function videoRows(codec, info, cont) {
     rows.push(...rateRows(codec, info));
 
     if (info.presets && info.presets.length)
-        rows.push(row('Speed', btns([
-            span('fastest encode', 'dim tiny'),
-            select({ 'data-f': 'preset', on: { change: set('preset') } },
-                   info.presets, settings.preset),
-            span('best compression', 'dim tiny'),
-        ])));
+        // A menu, not a scale: the words that used to flank it read as the two
+        // ends of a slider, wrapped onto a second line in a narrow column, and
+        // not every encoder lists its presets in order (nvenc's p1–p7 sit among
+        // named ones). What a preset trades is said where it is chosen.
+        rows.push(row('Speed', select({
+            'data-f': 'preset', on: { change: set('preset') },
+            title: 'How hard the encoder works. A slower preset takes longer and makes a ' +
+                   'smaller file at the same quality; a faster one, the reverse.',
+        }, info.presets, settings.preset)));
     if (info.tunes && info.tunes.length)
         rows.push(row('Tune', select({ 'data-f': 'tune', on: { change: set('tune') } },
                                      [{ id: '', label: 'none' }, ...info.tunes], settings.tune)));
