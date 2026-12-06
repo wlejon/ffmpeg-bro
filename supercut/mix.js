@@ -767,7 +767,9 @@ function drawNote() {
     nodes.note.textContent = n
         ? `${n} ${n === 1 ? 'clip' : 'clips'} · ${total.toFixed(2)}s` +
           (busy ? ` · preparing ${busy}` : '')
-        : '';
+        // Empty, it says how to fill it: the strip was a blank half of the
+        // window with nothing on it but its name.
+        : 'empty · search on the Words tab and press + on a line to put it here';
 }
 
 /// Where the playhead line goes, in strip pixels. Called every frame by the app,

@@ -243,8 +243,11 @@ export function about() {
     const hours = vods.reduce((n, v) => n + (v.seconds || 0), 0) / 3600;
     const words = vods.reduce((n, v) => n + (v.words || 0), 0);
     const of = only ? channel.vods.length : vods.length;
+    // "transcribed", because these are the recordings that have words to
+    // search: a folder of two with one transcribed read "1 recording" over a
+    // list that said "2 recordings".
     const what = (only ? `${vods.length} of ${of}` : `${of}`) +
-                 (of === 1 ? ' recording' : ' recordings');
+                 (of === 1 ? ' transcribed recording' : ' transcribed recordings');
     return `${what} · ${hours.toFixed(1)} h · ${words.toLocaleString()} words`;
 }
 
