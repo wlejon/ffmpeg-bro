@@ -4598,6 +4598,8 @@ console.log('\nkeep trying if it drops');
     const S = A.exporter.currentSettings();
     S.streams = S.streams.filter((s) => !/^copy:/.test(String(s.source || '')));
     const wasIn = S.rangeIn, wasOut = S.rangeOut;
+    // A range somebody set, which a detour through a still must give back.
+    S.rangeIn = 1; S.rangeOut = 4;
     A.setPlayhead(2.0);
     pump(20);
     A.shell.goTo('write');
@@ -4632,7 +4634,8 @@ console.log('\nkeep trying if it drops');
     ok(S.videoCodec !== 'png' && S.videoCodec !== 'mjpeg',
        `with a video encoder rather than the picture one (${S.videoCodec || 'the default'})`);
     ok(S.streams.some((s) => s.source === 'mix'), 'with the mix back, which pictures could not hold');
-    ok(S.rangeIn === 0 && S.rangeOut === 0, 'and the whole range back, not the one frame');
+    ok(S.rangeIn === 1 && S.rangeOut === 4,
+       `and the range it had before the still, not the one frame (${S.rangeIn}–${S.rangeOut})`);
 
     S.rangeIn = wasIn; S.rangeOut = wasOut;
     if (blob !== null) {

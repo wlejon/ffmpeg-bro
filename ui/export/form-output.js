@@ -290,6 +290,14 @@ function numberingRows(pathInput, ctx) {
             { v: 'one', l: 'One picture', title: '-update 1 — the same file, rewritten' },
         ], numbered ? 'seq' : 'one', (v) => {
             if (v === 'seq') {
+                // A run of frames is a run over the range it had, not over
+                // the one frame the still was narrowed to.
+                if (settings.extraFormat.update === '1') {
+                    const was = rangeBeforeStill || { rangeIn: 0, rangeOut: 0 };
+                    settings.rangeIn = was.rangeIn;
+                    settings.rangeOut = was.rangeOut;
+                    rangeBeforeStill = null;
+                }
                 delete settings.extraFormat.update;
                 setPath(withPattern(settings.path));
                 followExtension();
@@ -540,10 +548,18 @@ function fitStreamsTo(c, previous) {
     settings.audio = settings.streams.some((s) => s.kind === 'audio' && !isCopy(s));
 }
 
+/// The range in force before a one-picture still narrowed it to a frame, given
+/// back when the still is left. Held here rather than in the settings, which
+/// are remembered: it belongs to this visit to a still.
+let rangeBeforeStill = null;
+
 /// The frame under the playhead as the whole range: what "one picture" means.
 /// The strip will not draw a range under a tenth of a second, so it is set here.
 function rangeToPlayhead(ctx) {
     const keepIn = settings.rangeIn, keepOut = settings.rangeOut;
+    // The range it replaces, the first time: a second press moves the frame
+    // and must not make the last frame the range to go back to.
+    if (!rangeBeforeStill) rangeBeforeStill = { rangeIn: keepIn, rangeOut: keepOut };
     settings.rangeIn = 0; settings.rangeOut = 0;
     const total = range().end;
     settings.rangeIn = keepIn; settings.rangeOut = keepOut;
@@ -569,11 +585,15 @@ function pickMuxer(name, ctx, opts = {}) {
         if (name !== 'tee') fitStreamsTo(c, previous);
     }
     // Leaving a still gives the range back: the frame it was narrowed to is
-    // not what a video written next was asked for.
+    // not what a video written next was asked for. *The* range back — the
+    // 2–7 s somebody had set before trying a `.png` — and the whole timeline
+    // only where there was none to keep (a still opened from storage).
     if (previous === 'image2' && settings.extraFormat.update === '1' && name !== 'image2') {
-        settings.rangeIn = 0;
-        settings.rangeOut = 0;
+        const was = rangeBeforeStill || { rangeIn: 0, rangeOut: 0 };
+        settings.rangeIn = was.rangeIn;
+        settings.rangeOut = was.rangeOut;
     }
+    if (name !== 'image2') rangeBeforeStill = null;
     settings.extraFormat = {};
     // A name typed keeps its extension: `frame.png` is what was asked for, and
     // for image2 the extension is what picks the encoder.
