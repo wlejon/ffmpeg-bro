@@ -13,7 +13,13 @@ What the menus offer is only what *this machine* turns out to have — every
 device type this build supports is probed by actually creating one, and the
 picker only lists what worked. A codec can still be unsupported on a device
 that otherwise works: two RTX 4090s do not give you a CUDA ProRes decoder if
-the build's decoder for that codec has no configuration for that device.
+the build's decoder for that codec has no configuration for that device. On a
+Mac the media engine itself is asked as well: an M1 or M2 has no AV1 decoder,
+so an AV1 input there decodes on the CPU only, while an M3 or later offers
+VideoToolbox for it. The Encode stage lists the Mac's own encoders as
+`H.264 (Apple)`, `H.265 (Apple)` and `Apple ProRes (Apple)`, and **Fast (GPU)**
+picks the H.264 one at 8 Mb/s, since it has no `crf`, `cq` or `qp` for the
+Rate control's quality mode to set.
 
 **Unavailable refuses, and says why. It never falls back silently.** A device
 type that is compiled in but absent, a driver that will not answer, a codec

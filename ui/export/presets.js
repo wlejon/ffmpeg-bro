@@ -45,7 +45,12 @@ export function intents() {
     const out = [];
     const h264 = firstAvailable('libx264');
     const h265 = firstAvailable('libx265');
-    const gpu = firstOnACard('h264_nvenc', 'hevc_nvenc', 'h264_amf', 'hevc_amf', 'h264_qsv');
+    const gpu = firstOnACard('h264_nvenc', 'hevc_nvenc', 'h264_amf', 'hevc_amf', 'h264_qsv',
+                             'h264_videotoolbox');
+    // VideoToolbox has no crf, cq or qp to hold a quality with, so it is given
+    // a rate instead: 8 Mb/s is a 1080p render that does not look starved.
+    const gpuRate = gpu && rateModes(gpu).indexOf('quality') >= 0
+        ? { rate: 'quality', quality: 24 } : { rate: 'bitrate', videoBitrate: 8000 };
     const prores = firstAvailable('prores_ks');
 
     if (h264) out.push({
@@ -79,7 +84,7 @@ export function intents() {
     if (gpu) out.push({
         id: 'gpu', label: 'Fast (GPU)',
         hint: `${encoderInfo(gpu).label} — many times quicker, a little bigger`,
-        apply: { container: 'mp4', videoCodec: gpu, rate: 'quality', quality: 24,
+        apply: { container: 'mp4', videoCodec: gpu, ...gpuRate,
                  preset: (encoderInfo(gpu).presets.indexOf('p5') >= 0 ? 'p5' : ''),
                  pixelFormat: 'yuv420p', audioCodec: 'aac', audioCodecBitrate: 192 },
     });

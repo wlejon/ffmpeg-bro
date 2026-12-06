@@ -204,6 +204,11 @@ target_include_directories(ffmpeg-bro-core
     PRIVATE "${BRO_DIR}/src" ${FFMPEG_INCLUDE_DIRS}
 )
 target_link_libraries(ffmpeg-bro-core PRIVATE bro_video bronze::runtime_shared ${FFMPEG_LIBRARIES})
+if(APPLE)
+    # `VTIsHardwareDecodeSupported`: whether this Mac's media engine decodes a
+    # codec, which libavcodec's tables cannot say (ffmpeg_hardware.cpp).
+    target_link_libraries(ffmpeg-bro-core PRIVATE "-framework VideoToolbox")
+endif()
 target_link_directories(ffmpeg-bro-core PRIVATE ${FFMPEG_LIBRARY_DIRS})
 
 # ── bro's acoustic sensors, linked rather than called through JS ───────────

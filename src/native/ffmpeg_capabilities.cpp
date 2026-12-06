@@ -482,6 +482,9 @@ std::vector<CodecOption> availableVideoEncoders() {
             {"hevc_qsv",    "H.265 (Intel QSV)"},
             {"hevc_amf",    "H.265 (AMD)"},
             {"av1_nvenc",   "AV1 (NVIDIA)"},
+            {"h264_videotoolbox",   "H.264 (Apple)"},
+            {"hevc_videotoolbox",   "H.265 (Apple)"},
+            {"prores_videotoolbox", "Apple ProRes (Apple)"},
             {"ffv1",        "FFV1 (lossless)"},
             {"huffyuv",     "HuffYUV (lossless)"},
         };

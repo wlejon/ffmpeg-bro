@@ -12,6 +12,9 @@ extern "C" {
 
 #include <map>
 #include <mutex>
+#ifdef __APPLE__
+#include <VideoToolbox/VideoToolbox.h>
+#endif
 
 namespace ffmpegbro {
 namespace {
@@ -275,8 +278,40 @@ bool decoderTakesDevice(const AVCodec* codec, AVHWDeviceType type, AVPixelFormat
     return false;
 }
 
+/// Does the device itself decode this codec, as far as can be asked?
+///
+/// libavcodec's hardware configurations say what a *build* can hand a device,
+/// not what the silicon decodes: `av1` lists `videotoolbox` on every Mac, and on
+/// an M1 or M2, which have no AV1 engine, `-hwaccel videotoolbox` opened, took
+/// packets and produced no pictures at all. VideoToolbox can be asked, so it is;
+/// the other device types answer only by failing, and are left to.
+static bool siliconDecodes(AVCodecID id, AVHWDeviceType type) {
+#ifdef __APPLE__
+    if (type != AV_HWDEVICE_TYPE_VIDEOTOOLBOX) return true;
+    CMVideoCodecType vt = 0;
+    switch (id) {
+    case AV_CODEC_ID_H264: vt = kCMVideoCodecType_H264; break;
+    case AV_CODEC_ID_HEVC: vt = kCMVideoCodecType_HEVC; break;
+    case AV_CODEC_ID_AV1: vt = 'av01'; break;
+    case AV_CODEC_ID_VP9: vt = 'vp09'; break;
+    case AV_CODEC_ID_PRORES: return true;   // several fourccs, all decoded
+    default: return true;
+    }
+    static std::mutex m;
+    static std::map<CMVideoCodecType, bool> asked;
+    std::lock_guard<std::mutex> lock(m);
+    auto it = asked.find(vt);
+    if (it == asked.end()) it = asked.emplace(vt, VTIsHardwareDecodeSupported(vt) != 0).first;
+    return it->second;
+#else
+    (void)id; (void)type;
+    return true;
+#endif
+}
+
 const AVCodec* hwDecoderFor(AVCodecID id, AVHWDeviceType type, AVPixelFormat* fmt) {
     if (type == AV_HWDEVICE_TYPE_NONE || id == AV_CODEC_ID_NONE) return nullptr;
+    if (!siliconDecodes(id, type)) return nullptr;
 
     // The ordinary decoder first: it is the one every other part of this binary
     // opens, and preferring it means a codec whose default decoder already

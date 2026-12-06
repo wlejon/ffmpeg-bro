@@ -1406,8 +1406,23 @@ int main(int argc, char* argv[]) {
             static_cast<int>(c.w), static_cast<int>(c.h), matrix.c_str(), range.c_str(),
             srcHasAudio ? ";[0:a]atrim=start=1:end=2.6,asetpts=PTS-STARTPTS[a0]" : "");
 
+        // **Both sides lossless** (x264 at crf 0), so the comparisons below
+        // measure the two paths and not two lossy encodes of them. At crf 23
+        // they scored 43.6 dB on Windows and 42.7 on an M2 — x264's x86 and
+        // NEON code adding different noise on top — and a floor set between the
+        // two failed on one of them for nothing the edit did. Lossless, an M2
+        // scores 43.5–43.7: that is the compositor's colour conversion against
+        // swscale's, and the graph against itself at 2× is 99 dB.
+        const std::string outL = "out/export-half-lossless.mp4";
+        ExportSettings sl = baseSettings(outL);
+        sl.crf = 0;
+        const ExportStatus lst = render(sl, clipsA);
+        checkf(lst.state == ExportStatus::State::Done, "the track stack renders losslessly (%s)",
+               lst.error.empty() ? "no error" : lst.error.c_str());
+
         const std::string outG = "out/export-graph.mp4";
         ExportSettings sg = baseSettings(outG);
+        sg.crf = 0;
         sg.filterGraph = text;
         sg.filterInputs = {{"0:v", first, "v"}};
         if (srcHasAudio) sg.filterInputs.push_back({"0:a", first, "a"});
@@ -1426,7 +1441,7 @@ int main(int argc, char* argv[]) {
                    "with every frame written (%lld)", (long long)st.framesDone);
 
             VideoPipeline a, b;
-            check(a.open(outA) && b.open(outG), "both renders open for comparison");
+            check(a.open(outL) && b.open(outG), "both renders open for comparison");
             // Three instants rather than one: a single frame can agree by
             // accident, and a path that is one frame out agrees at none of
             // them for the same reason.
@@ -1441,8 +1456,8 @@ int main(int argc, char* argv[]) {
             }
             // **43 dB, which is the number the documents quote and the number
             // this measures.** Over these three instants the fixture scores
-            // 43.8, 43.7 and 43.6 dB, repeatably — what is left at that level
-            // is two independent x264 passes over near-identical pictures and
+            // 43.7, 43.6 and 43.5 dB lossless, repeatably — what is left at that
+            // level is the compositor's RGB↔YUV rounding against swscale's, and
             // not any disagreement about the edit. The threshold used to be 34,
             // which had absorbed nine decibels of slack nobody could account
             // for: the whole value of a second render path is that it is the
@@ -1624,6 +1639,7 @@ int main(int argc, char* argv[]) {
             fast.length = c.length / kSpeed;
 
             ExportSettings sf = baseSettings("out/export-speed-stack.mp4");
+            sf.crf = 0;   // lossless, as the 1× renders it is compared with are
             sf.endTime = fast.length;
             const ExportStatus fst = render(sf, {fast});
             checkf(fst.state == ExportStatus::State::Done,
@@ -1661,6 +1677,7 @@ int main(int argc, char* argv[]) {
             }
 
             ExportSettings gf = baseSettings("out/export-speed-graph.mp4");
+            gf.crf = 0;
             gf.endTime = fast.length;
             gf.filterGraph = fastGraph;
             gf.filterInputs = {{"0:v", first, "v"}};
@@ -1730,7 +1747,8 @@ int main(int argc, char* argv[]) {
                     // arithmetic: second t of the 2× render is second 2t of the
                     // same edit at its own rate, out of the same window of the same
                     // file. 43 dB is the same floor the unsped comparison uses —
-                    // two independent x264 passes over identical pictures.
+                    // all three renders lossless, so what is under 99 is the
+                    // compositor's colour conversion against swscale's.
                     checkf(exact > 43.0,
                            "second t of a %g× render is second %g×t of the same edit at 1× "
                            "(%.1f dB)", kSpeed, kSpeed, exact);
