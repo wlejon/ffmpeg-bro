@@ -789,7 +789,23 @@ function pictureRefusal(input) {
 function openingLabel(input) {
     const o = input.opening || {};
     const secs = `${(o.elapsed || 0).toFixed(1)}s`;
+    // Past the deadline is its own state rather than "28.4s of 10": the
+    // deadline cannot reach a driver that has not answered (see openingRows),
+    // and a count past its own limit reads as a broken clock.
+    if (o.timeout > 0 && o.elapsed > o.timeout)
+        return `Opening · ${secs} — the device has not answered`;
     return o.timeout > 0 ? `Opening · ${secs} of ${o.timeout.toFixed(0)}` : `Opening · ${secs}`;
+}
+
+/// Why a Mac device can wait for ever: macOS holds the first open of a camera
+/// or a microphone until access is granted, and a process started from a
+/// terminal may never be shown the question.
+function permissionNote(input) {
+    if (input.format !== 'avfoundation') return null;
+    return div('cap-note dim',
+        'macOS waits for camera and microphone access before the device answers. If no ' +
+        'prompt appeared, allow it in System Settings → Privacy & Security → Camera / ' +
+        'Microphone, for this app or the terminal that started it.');
 }
 
 /// What a card says while its device is being opened, and the way to give up.
@@ -814,6 +830,7 @@ function openingRows(c, input) {
         div('cap-note dim',
             'The open is on a thread of its own, so this window is not blocked. ' +
             'The preview and Record wait for it.'),
+        permissionNote(input),
     ];
 }
 
