@@ -3853,4 +3853,35 @@ if (!media) {
     pump(200);
 }
 
+// ── a derived card's right-click menu ──────────────────────────────────────
+// Delete used to be offered on a node the edit makes and do nothing.
+if (media) {
+    const A = globalThis.__ffmpegBro;
+    if (!A.project.clips.length) dropFiles(400, 300, [media]);
+    waitFor('a clip on the timeline', () => A.project.clips.length >= 1);
+    A.shell.goTo('graph');
+    pump(60);
+    const card = Array.from(document.querySelectorAll('#gr-nodes [data-key]'))
+        .find((n) => /^composite\/overlay/.test(n.getAttribute('data-key')));
+    if (card) {
+        const r = card.getBoundingClientRect();
+        card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2,
+            clientX: r.x + 20, clientY: r.y + 10 }));
+        pump(10);
+        const items = Array.from(document.querySelectorAll('.ctx-item'));
+        const labelled = (re) => items.find((n) => re.test(n.querySelector('.ctx-label').textContent));
+        const del = labelled(/^Delete$/);
+        ok(!!del && del.classList.contains('disabled'),
+           'Delete is offered disabled on a node the edit makes, not as a press that does nothing');
+        ok(!!labelled(/^Settings$/) && !!labelled(/from its output/),
+           `with Settings and a palette from its output (${items.map((n) => n.textContent).join(' | ')})`);
+        labelled(/from its output/).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        pump(20);
+        ok(/Place/.test(document.getElementById('gr-panel') ? document.getElementById('gr-panel').textContent : ''),
+           'which opens the palette');
+    } else {
+        ok(false, 'a composite/overlay card to right-click');
+    }
+}
+
 console.log(`\nPASS ui_graph — ${checks} checks`);

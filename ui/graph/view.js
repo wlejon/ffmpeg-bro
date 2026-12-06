@@ -312,15 +312,37 @@ function showContextMenu(e) {
                 drawGraph();
             }
         });
+        // A node made from the edit has nothing to delete — the timeline makes
+        // it again on the next derivation — unless a lock is holding values in
+        // it, and then the lock is what goes. It used to offer Delete and do
+        // nothing.
+        const lockedDerived = targetNode.derived && targetNode.anchor && overlay.isLocked(targetNode.anchor);
         items.push({
-            label: 'Delete',
+            label: lockedDerived ? 'Delete the lock' : 'Delete',
+            disabled: targetNode.derived && !lockedDerived,
+            title: targetNode.derived && !lockedDerived
+                ? 'Made from the edit — change the clip on the timeline, or Disable it here' : '',
             action: () => {
                 if (!targetNode.derived) overlay.removeInsert(targetNode.id);
-                else if (targetNode.anchor && overlay.isLocked(targetNode.anchor)) overlay.unlock(targetNode.anchor);
+                else if (lockedDerived) overlay.unlock(targetNode.anchor);
                 drawGraph();
             }
         });
         const key = panel.keyOf(targetNode);
+        items.push({ label: 'Settings', action: () => { panel.selectNode(key); drawGraph(); } });
+        // What a wire dragged off its first output and dropped on nothing
+        // offers, without the drag: the palette, filtered to what can follow it.
+        const box = (placedOf() || { nodes: [] }).nodes.find((b) => b.node && panel.keyOf(b.node) === key);
+        if (box && box.outPorts > 0) {
+            const out0 = (targetNode.outs && targetNode.outs[0]) || {};
+            items.push({
+                label: 'Add a node from its output…',
+                action: () => panel.openPad({
+                    key, dir: 'out', port: 0, stream: out0.stream || targetNode.stream || '',
+                    at: { x: canvasX + 220, y: canvasY },
+                }),
+            });
+        }
         const isPinned = !!overlay.pinOf(key);
         items.push({
             label: isPinned ? 'Unanchor' : 'Anchor',
