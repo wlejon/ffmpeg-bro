@@ -1251,6 +1251,18 @@ console.log('\nthe line');
     pump(40);
     const up = Array.from(document.querySelectorAll('video')).filter((v) => v.style.display === 'block');
     ok(up.length === 0, `with the mix empty, a stopped audition leaves no frame under the note (${up.length} up)`);
+    blocks()[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2,
+        clientX: 100, clientY: 100 }));
+    pump(20);
+    const wordMenu = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+    ok(wordMenu.includes('Next take') && wordMenu.includes('Remove'),
+       `a right click on a word opens its menu (${wordMenu.join(' | ')})`);
+    Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.querySelector('.ctx-label').textContent === 'Remove')
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    pump(40);
+    ok(A.line.count() === 1 && box.value.trim() === 'cross',
+       `and Remove takes the word out of the line and the box (${box.value})`);
     box.focus();
     type(box, 'cross ');
     ok(A.line.count() === 1, 'and taking it out of the box takes it out of the line');

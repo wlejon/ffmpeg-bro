@@ -11,6 +11,7 @@ import { bare } from '../ui/phrase.js';
 import * as library from '../ui/library.js';
 import * as line from './line.js';
 import * as waves from './waves.js';
+import { showMenu } from '../ui/menu.js';
 import {
     bindRulerContext, paintAll, paintPanel, panel, syncBox, remove,
     commit, selectedWord, sectionOf, select, selectRelative,
@@ -109,8 +110,11 @@ export function drawControls() {
                 // the focus away.
                 blur: () => {
                     setTimeout(hintsOff, 0);
-                    if (line.textOf() === box.value && line.wordsOf().length ===
-                        line.tokensOf(box.value).length) return;
+                    // Only a box still standing over the line it typed: Clear and
+                    // a menu's Remove rebuild the controls, and the box they take
+                    // away blurs holding the text they just took out.
+                    if (!box.isConnected || line.textOf() !== box.value) return;
+                    if (line.wordsOf().length === line.tokensOf(box.value).length) return;
                     line.setText(box.value, { all: true });
                     redrawRuler();
                     drawNote();
@@ -397,6 +401,21 @@ function block(p, w, cont, more) {
         if (e.button !== 0) return;
         e.preventDefault();
         begin(e.shiftKey ? 'extend' : 'select', i, e);
+    });
+    // A right click is the word's menu: what the panel's buttons and keys do,
+    // where the pointer already is.
+    b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (selected !== i || section) { selected = i; section = null; redraw(); }
+        const takes = p.candidates ? p.candidates.length : 0;
+        showMenu(e.clientX, e.clientY, [
+            { label: 'Hear it', disabled: p.hole, action: () => hear(i) },
+            { label: 'Next take', disabled: takes < 2, action: () => { select(i); cycleTake(1); } },
+            { label: 'Previous take', disabled: takes < 2, action: () => { select(i); cycleTake(-1); } },
+            { label: 'Change the word…', action: () => b.dispatchEvent(new MouseEvent('dblclick')) },
+            '-',
+            { label: 'Remove', action: () => remove(i) },
+        ]);
     });
     b.addEventListener('dblclick', (e) => {
         e.preventDefault();
