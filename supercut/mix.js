@@ -796,8 +796,15 @@ function drawNote() {
     // are two stages behind it now — the copy out of the recording and the proxy
     // that makes the piece scrubbable — and a clip is usable through both.
     const busy = cuts.pending();
+    // A line's rests are clips — the shot held, or black — but nobody put
+    // them there one by one, so they are counted beside the clips and not as
+    // more of them.
+    const rests = sequence().filter((c) => c.rest !== undefined && c.word === undefined).length;
+    const clips = n - rests;
     nodes.note.textContent = n
-        ? `${n} ${n === 1 ? 'clip' : 'clips'} · ${total.toFixed(2)}s` +
+        ? `${clips} ${clips === 1 ? 'clip' : 'clips'}` +
+          (rests ? ` + ${rests} ${rests === 1 ? 'rest' : 'rests'}` : '') +
+          ` · ${total.toFixed(2)}s` +
           (busy ? ` · preparing ${busy}` : '')
         // Empty, it says how to fill it: the strip was a blank half of the
         // window with nothing on it but its name. From the tab that is open,

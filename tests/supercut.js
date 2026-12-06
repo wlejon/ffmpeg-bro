@@ -1583,7 +1583,10 @@ console.log('\nthe line');
        Math.abs(seq[1].inPoint - (seq[0].inPoint + seq[0].length * seq[0].speed)) < 1e-6,
        'a rest holds the shot: the same recording carried on from where the word ended, muted');
     ok(!packed('after → Mix'), packed('after → Mix') || 'and the row is packed');
-    ok(A.line.isCommitted() && /4 in the mix/.test(A.line.note()), `and the line says so (${A.line.note()})`);
+    ok(A.line.isCommitted() && /in the mix: 2 words, 2 rests/.test(A.line.note()), `and the line says so, words and rests apart (${A.line.note()})`);
+    pump(10);
+    const mixNote = document.getElementById('mix-note').textContent;
+    ok(/^2 clips \+ 2 rests/.test(mixNote), `the mix counts the rests beside the clips (${mixNote})`);
     ok(Math.abs(A.duration() - A.line.plan().seconds) < 1e-6,
        `the mix is as long as the line said it was (${A.duration().toFixed(3)})`);
 

@@ -303,7 +303,14 @@ function lay(pieces) {
 
     if (replaced || adjusted) order(keep, hooks);
     committed = true;
-    said = keep.length ? `${keep.length} in the mix` : '';
+    // Words and rests apart: "12 in the mix" for a line of six words read as
+    // six clips that were not asked for.
+    const words = keep.filter((c) => c.word !== undefined).length;
+    const rests = keep.length - words;
+    said = keep.length
+        ? `in the mix: ${words} ${words === 1 ? 'word' : 'words'}` +
+          (rests ? `, ${rests} ${rests === 1 ? 'rest' : 'rests'}` : '')
+        : '';
     if (missing.length) said += `${said ? ' · ' : ''}nothing says ${missing.map((m) => `"${m}"`).join(', ')}`;
     if (replaced && hooks.edited) hooks.edited();
     else if (adjusted && hooks.changed) hooks.changed();
