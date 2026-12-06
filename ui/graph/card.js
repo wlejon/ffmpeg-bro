@@ -256,14 +256,17 @@ function foldCard(n, ctx) {
             // The chain itself, which is the whole claim the card makes: four
             // words where four cards were.
             span(fold.filters.join(' → ') || '—', 'gn-fold-chain mono'),
+            // The file itself is the card's title, so the count no longer
+            // adds "and its -i" to say the input is folded in too.
             span(`${count} filter${count === 1 ? '' : 's'}` +
-                 (fold.points ? ` · ${fold.points} place${fold.points === 1 ? '' : 's'} to insert` : '') +
-                 (fold.input ? ' · and its -i' : ''), 'gn-fold-count dim'),
+                 (fold.points ? ` · ${fold.points} place${fold.points === 1 ? '' : 's'} to add one` : ''),
+                 'gn-fold-count dim'),
         ]),
         el('button', {
             cls: 'gn-fold-open tiny',
             text: 'Open',
-            title: 'Open',
+            title: 'Show this clip\'s filters as cards of their own, to change one or add ' +
+                   'one between them',
             on: { mousedown: (e) => e.stopPropagation(),
                   click: (e) => { e.stopPropagation();
                                   if (hooks.onOpenFold) hooks.onOpenFold(fold.key); } },

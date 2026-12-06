@@ -229,14 +229,21 @@ function find(g, key) {
 
 function empty() {
     const sum = graphSummary();
+    // The counts of inputs, filters and chains are on the bar under the
+    // canvas; what only this panel can say is how much of the graph is yours
+    // rather than made from the edit. It was a row of "user: 0 · locks: 0"
+    // badges, which said it in the program's words.
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const yours = [];
+    if (sum.ok && sum.mine) yours.push(plural(sum.mine, 'node you added', 'nodes you added'));
+    if (sum.ok && sum.locks) yours.push(plural(sum.locks, 'node', 'nodes') +
+        ' holding a value you typed');
     const stats = sum.ok ? [
-        div('stat-row mono', [
-            span(`nodes: ${sum.nodes}`, 'gp-badge'),
-            span(`chains: ${sum.chains}`, 'gp-badge'),
-            span(`inputs: ${sum.inputs}`, 'gp-badge'),
-            span(`user: ${sum.mine}`, 'gp-badge'),
-            span(`locks: ${sum.locks}`, 'gp-badge'),
-        ])
+        div('gp-desc dim', yours.length
+            ? `${yours.join(' · ')}. The rest is made from the edit and follows it. ` +
+              'Click a node to see its settings.'
+            : 'Made from the edit: change a clip and this follows. Click a node to see its ' +
+              'settings, or add one of your own.'),
     ] : [];
 
     return [
@@ -249,12 +256,9 @@ function empty() {
                     openPad({ at: { x: 100, y: 100 } });
                 } }
             }),
-            el('button', {
-                cls: 'tiny', text: 'Collapse',
-                on: { click: () => {
-                    if (refs.fold) refs.fold.click();
-                } }
-            })
+            // No fold button here: it clicked the toolbar's, so on a collapsed
+            // graph it said "Collapse" and expanded it. The toolbar's own
+            // button is just above and says which it will do.
         ]),
         overlay.isEmpty() ? null : el('button', {
             cls: 'tiny warn', text: 'Clear my filters and locks',
