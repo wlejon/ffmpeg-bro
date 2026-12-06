@@ -124,6 +124,25 @@ export function showMenu(x, y, items) {
     return root;
 }
 
+/// The items a row's own controls make: each button as an item (its
+/// `data-menu` label, else the word on it, else its tooltip when it is a
+/// symbol: "▶" is "Listen"), each
+/// checkbox as a checked item. Built from the controls, so a row's menu never
+/// offers what the row itself would not.
+export function controlsMenu(node) {
+    const items = [];
+    for (const b of node.querySelectorAll('button, input[type=checkbox]')) {
+        if (b.tagName === 'INPUT') {
+            items.push({ label: b.title || 'Include', checked: !!b.checked, action: () => b.click() });
+            continue;
+        }
+        const text = b.textContent.trim();
+        items.push({ label: b.dataset.menu || (/\w{2,}/.test(text) ? text : (b.title || text)),
+                     title: b.title || '', disabled: !!b.disabled, action: () => b.click() });
+    }
+    return items;
+}
+
 /// The shortcut as this platform writes it: ⌘ and ⌫ on a Mac, Ctrl and
 /// Backspace elsewhere. `mod` is the command key.
 export function keyLabel(s) {

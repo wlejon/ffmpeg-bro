@@ -44,7 +44,7 @@ import { gb } from '../corpus/files.js';
 import * as library from '../ui/library.js';
 import * as acquire from './acquire.js';
 import * as ruler from './ruler.js';
-import { showMenu } from '../ui/menu.js';
+import { showMenu, controlsMenu } from '../ui/menu.js';
 
 /// A found list is long and the interesting part is the top of it. The cap is on
 /// what is *drawn* rather than on what is found, so the count stays honest.
@@ -103,18 +103,7 @@ export function initResults(refs, h) {
 }
 
 function rowMenu(row) {
-    const items = [];
-    for (const b of row.querySelectorAll('button, input[type=checkbox]')) {
-        if (b.tagName === 'INPUT') {
-            items.push({ label: b.title || 'Include', checked: !!b.checked, action: () => b.click() });
-            continue;
-        }
-        // The word on the button when it has one ("Transcribe", "Carry on");
-        // its tooltip when it is a symbol ("▶" is "Listen", "+" "Add to the mix").
-        const text = b.textContent.trim();
-        items.push({ label: /\w{2,}/.test(text) ? text : (b.title || text),
-                     title: b.title || '', disabled: !!b.disabled, action: () => b.click() });
-    }
+    const items = controlsMenu(row);
     const item = results[Number(row.dataset.n)];
     const where = item && item.vod && item.vod.media;
     if (where) {

@@ -34,6 +34,7 @@
 import { el, div, put } from './dom.js';
 import { clock } from './format.js';
 import * as library from './library.js';
+import { showMenu, controlsMenu } from './menu.js';
 
 /// A found list is long and the interesting part is the top of it. The cap is on
 /// what is *drawn* rather than on what is found, so the count stays honest.
@@ -71,6 +72,13 @@ export function initFind(opts) {
         b.addEventListener('click', () => setTab(b.dataset.findTab));
     const close = document.getElementById('find-close');
     if (close) close.addEventListener('click', () => setOn(false));
+    // A right click on a hit: its own controls as a menu.
+    if (nodes.list) nodes.list.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest && e.target.closest('.find-row');
+        if (!row) return;
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, controlsMenu(row));
+    });
 }
 
 /// Read a corpus from somewhere other than the well-known path — see
@@ -352,6 +360,7 @@ function drawRows() {
             el('span', { cls: 'find-where dim', text: item.vod.title.slice(0, 28) }),
             el('button', {
                 cls: 'tiny', text: 'Add', title: 'Put this on the timeline',
+                'data-menu': 'Add to the timeline',
                 disabled: !item.vod.media,
                 on: { click: () => host && host.addToMix(library.asClip(item)) },
             }),

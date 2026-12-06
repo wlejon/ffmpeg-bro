@@ -143,6 +143,23 @@ console.log('\nwords');
     type(box, 'crossing|indeed');
     ok(A.find.found().length === 2, 'alternates are one search for either');
 
+    // A right click on a hit is a menu of its own controls.
+    pump(40);
+    const hitRow = document.querySelector('.find-row');
+    if (hitRow) {
+        const r = hitRow.getBoundingClientRect();
+        mouseDown(r.left + r.width / 2, r.top + r.height / 2, 2);
+        mouseUp(r.left + r.width / 2, r.top + r.height / 2, 2);
+        pump(40);
+        const labels = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+        ok(labels.includes('Listen') && labels.includes('Add to the timeline'),
+           `a right click on a hit offers its controls (${labels.join(' | ')})`);
+        keyDown('Escape'); keyUp('Escape');
+        pump(20);
+    } else {
+        ok(false, 'the hits are drawn as rows');
+    }
+
     // **A phrase said twice in a breath is one moment**, and the panel has to
     // collapse it exactly as the command line does. It did not: on the real
     // corpus the panel found fifteen of a phrase `search` found fourteen of,
