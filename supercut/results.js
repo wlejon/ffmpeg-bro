@@ -44,6 +44,7 @@ import { gb } from '../corpus/files.js';
 import * as library from '../ui/library.js';
 import * as acquire from './acquire.js';
 import * as ruler from './ruler.js';
+import { showMenu } from '../ui/menu.js';
 
 /// A found list is long and the interesting part is the top of it. The cap is on
 /// what is *drawn* rather than on what is found, so the count stays honest.
@@ -90,6 +91,38 @@ export function initResults(refs, h) {
         controls: nodes.controls, note: nodes.note, list: nodes.list,
         finder: nodes.tabs.parentNode,
     }, hooks);
+
+    // A right click on a row is a menu of the row's own controls — built from
+    // them, so it can never offer what the row would not — plus its path.
+    nodes.list.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest && e.target.closest('.row');
+        if (!row || !nodes.list.contains(row)) return;
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, rowMenu(row));
+    });
+}
+
+function rowMenu(row) {
+    const items = [];
+    for (const b of row.querySelectorAll('button, input[type=checkbox]')) {
+        if (b.tagName === 'INPUT') {
+            items.push({ label: b.title || 'Include', checked: !!b.checked, action: () => b.click() });
+            continue;
+        }
+        // The word on the button when it has one ("Transcribe", "Carry on");
+        // its tooltip when it is a symbol ("▶" is "Listen", "+" "Add to the mix").
+        const text = b.textContent.trim();
+        items.push({ label: /\w{2,}/.test(text) ? text : (b.title || text),
+                     title: b.title || '', disabled: !!b.disabled, action: () => b.click() });
+    }
+    const item = results[Number(row.dataset.n)];
+    const where = item && item.vod && item.vod.media;
+    if (where) {
+        items.push('-', { label: 'Copy its path', action: () => {
+            try { navigator.clipboard.writeText(String(where)); } catch (e) { /* no clipboard */ }
+        } });
+    }
+    return items.length ? items : [{ label: 'Nothing to do with this row', disabled: true, action: () => {} }];
 }
 
 /// Open the corpus and draw. Answers false when there is none.
@@ -969,16 +1002,18 @@ function drawRows() {
         // moment in it to give a timecode to and no words around it to quote —
         // what it has is a date, a name, a size and a *condition*, and those are
         // what the columns are.
-        if (item.kind === 'vod') return recording(item, listen, put_);
-
-        return div('row' + (item.kind === 'run' ? ' run' : '') +
-                   (isPlaying(item) ? ' playing' : ''), [
-            listen,
-            el('span', { cls: 'at mono', text: clock(item.at) }),
-            el('span', { cls: 'label', text: item.label }),
-            el('span', { cls: 'detail dim', text: item.detail }),
-            el('span', { cls: 'where dim', text: (item.vod.title || '').slice(0, 22) }),
-            put_,
-        ]);
+        // `data-n` is how the right-click menu finds the item behind a row.
+        const node = item.kind === 'vod' ? recording(item, listen, put_)
+            : div('row' + (item.kind === 'run' ? ' run' : '') +
+                  (isPlaying(item) ? ' playing' : ''), [
+                listen,
+                el('span', { cls: 'at mono', text: clock(item.at) }),
+                el('span', { cls: 'label', text: item.label }),
+                el('span', { cls: 'detail dim', text: item.detail }),
+                el('span', { cls: 'where dim', text: (item.vod.title || '').slice(0, 22) }),
+                put_,
+            ]);
+        node.dataset.n = String(n);
+        return node;
     }));
 }

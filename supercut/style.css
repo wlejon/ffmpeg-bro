@@ -541,3 +541,21 @@ label.check { display: inline-flex; align-items: center; gap: 5px; color: var(--
 }
 #flash.on { opacity: 1; }
 #flash.bad { border-color: var(--bad); color: #ffc9c9; }
+
+/* ── the context menu (../ui/menu.js; ffmpeg-bro's ui/style.css has the same) */
+.ctx-menu {
+    position: fixed; z-index: 2000;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 5px;
+    padding: 4px 0; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); min-width: 190px;
+}
+.ctx-item {
+    display: flex; align-items: center; padding: 5px 12px 5px 6px;
+    font-size: 12.5px; cursor: pointer; color: var(--text); white-space: nowrap;
+}
+.ctx-check { width: 16px; flex-shrink: 0; text-align: center; font-size: 11px; }
+.ctx-label { flex: 1; padding-right: 18px; }
+.ctx-keys { color: var(--dim); font-size: 11.5px; }
+.ctx-item:hover:not(.disabled) { background: var(--accent); color: #fff; }
+.ctx-item:hover:not(.disabled) .ctx-keys { color: #fff; }
+.ctx-item.disabled { opacity: 0.4; cursor: default; }
+.ctx-sep { height: 1px; margin: 4px 8px; background: var(--line); }
