@@ -248,7 +248,12 @@ export function showTransform(clip) {
             (f) => { for (const k of subjects()) k.xform.zoom = Math.max(0.05, f); },
             5, 400), mark('size')),
         controlRow('Position', div('btns', [
-            span(many ? '—' : `${pc(clip.xform.panX)}%, ${pc(clip.xform.panY)}%`, 'mono dim'),
+            el('span', {
+                cls: 'mono dim',
+                text: many ? '—' : `${pc(clip.xform.panX)}%, ${pc(clip.xform.panY)}%`,
+                title: 'Drag the picture to move it in the frame (with Crop on, drag inside the crop box)',
+            }),
+            span('drag the picture', 'dim'),
             el('button', { cls: 'tiny', text: 'Reset', 'data-reset': 'pan',
                            on: { click: () => {
                                edit((k) => { k.xform.panX = k.xform.panY = 0; k.xform.zoom = 1; });

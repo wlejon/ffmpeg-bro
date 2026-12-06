@@ -559,6 +559,40 @@ ok(el('cropbox').className.indexOf('hidden') < 0, 'crop handles appear');
 ok(Math.abs(parseFloat(el('cropbox').style.width) - cw) < 1,
    'and sit on the cropped picture');
 screenshot('out/08-cropped.png');
+
+// Dragging inside the box places the cropped piece in the frame: the pan
+// moves, the crop does not. With Alt the box holds still and the picture
+// slides under it, which changes the crop and leaves the box where it was.
+{
+    const box = () => el('cropbox').getBoundingClientRect();
+    const dragMid = (dx, dy) => {
+        const b = box();
+        const x = b.left + b.width / 2, y = b.top + b.height / 2;
+        mouseMove(x, y); mouseDown(x, y, 0);
+        mouseMove(x + dx / 2, y + dy / 2); mouseMove(x + dx, y + dy);
+        mouseUp(x + dx, y + dy, 0);
+        pump(20);
+    };
+    const crop0 = JSON.stringify(shown.xform.crop);
+    const b0 = box();
+    dragMid(40, 20);
+    const b1 = box();
+    ok(JSON.stringify(shown.xform.crop) === crop0,
+       'a drag inside the crop box keeps what the crop holds');
+    ok(Math.abs(b1.left - b0.left - 40) < 2 && Math.abs(b1.top - b0.top - 20) < 2,
+       `and moves the cropped piece with the pointer (${(b1.left - b0.left).toFixed(1)}, ${(b1.top - b0.top).toFixed(1)})`);
+    keyDown('AltLeft');
+    dragMid(-30, 0);
+    keyUp('AltLeft');
+    const b2 = box();
+    ok(shown.xform.crop.l !== JSON.parse(crop0).l,
+       `an Alt-drag changes what the crop holds (left ${shown.xform.crop.l.toFixed(3)})`);
+    ok(Math.abs(b2.left - b1.left) < 2 && Math.abs(b2.width - b1.width) < 2,
+       `and leaves the box where it was (${(b2.left - b1.left).toFixed(1)})`);
+    shown.xform.panX = shown.xform.panY = 0;
+    shown.xform.crop = JSON.parse(crop0);
+    A.viewer.refresh(shown);
+}
 A.setCropMode(false);
 
 // Resizing the output canvas re-fits every clip inside it.

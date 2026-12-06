@@ -20,6 +20,12 @@ V2 composites over V1. Per clip, from the **Properties** panel:
   trims edges where the picture already is; it does not re-fit what is left, so
   the frame stays put under the handle you are dragging.
 
+With the crop handles on, a drag **inside** the crop box moves the cropped
+piece around the frame, keeping what it holds; `Alt`+drag inside it keeps the
+box where it is and slides the picture under it, to choose what the crop
+holds. So: crop with the edges, push in with the wheel, `Alt`+drag to frame
+the detail, then drag to put it where it belongs.
+
 With several clips selected the panel edits all of them. A property they
 disagree on reads as blank or `mixed` rather than as one clip's value, so
 tabbing past a field cannot silently apply it to the rest.

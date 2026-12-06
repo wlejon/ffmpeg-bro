@@ -845,18 +845,32 @@ export function initAppControls() {
 
     // Crop handles. Each edge maps a pixel drag back to a fraction of the placed
     // picture, so a handle stays under the pointer whatever the zoom is.
+    //
+    // **Inside the box, a drag places the cropped piece in the frame**: what
+    // is in the crop stays what it is and the whole window moves, which is a
+    // pan. With Alt the box stays where it is and the picture slides under
+    // it, which is choosing what the crop holds. It used to be neither: the
+    // window slid over the source and moved with it, so the piece cropped
+    // changed and could not be put anywhere but where it already was.
     {
         let grab = null;
         for (const h of cropbox.querySelectorAll('.ch')) {
             h.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
                 const c = project.selected;
                 if (!c) return;
                 const s = viewer.stageSize();
+                const place = viewer.placement(c, s.w, s.h);
                 grab = {
                     clip: c, edge: h.getAttribute('data-h'),
                     x: e.clientX, y: e.clientY,
                     crop: Object.assign({}, c.xform.crop),
-                    place: viewer.placement(c, s.w, s.h),
+                    px: c.xform.panX, py: c.xform.panY,
+                    // The pan's unit: the cell in a grid, else the canvas.
+                    bw: Math.max(1, place.cell ? place.cell.w : s.w),
+                    bh: Math.max(1, place.cell ? place.cell.h : s.h),
+                    slide: e.altKey,
+                    place,
                 };
                 e.preventDefault();
                 e.stopPropagation();
@@ -869,11 +883,19 @@ export function initAppControls() {
             const c = grab.clip.xform.crop;
             const o = grab.crop;
             const lim = 0.98;
-            if (grab.edge === 'move') {
-                const mx = Math.max(-o.l, Math.min(o.r, dx));
-                const my = Math.max(-o.t, Math.min(o.b, dy));
+            if (grab.edge === 'move' && !grab.slide) {
+                grab.clip.xform.panX = grab.px + (e.clientX - grab.x) / grab.bw;
+                grab.clip.xform.panY = grab.py + (e.clientY - grab.y) / grab.bh;
+            } else if (grab.edge === 'move') {
+                // The picture follows the pointer under a box that holds still:
+                // the window moves the other way over the source by as much,
+                // and the pan takes the box back to where it was.
+                const mx = Math.max(-o.l, Math.min(o.r, -dx));
+                const my = Math.max(-o.t, Math.min(o.b, -dy));
                 c.l = o.l + mx; c.r = o.r - mx;
                 c.t = o.t + my; c.b = o.b - my;
+                grab.clip.xform.panX = grab.px - mx * grab.place.w / grab.bw;
+                grab.clip.xform.panY = grab.py - my * grab.place.h / grab.bh;
             } else {
                 if (grab.edge.indexOf('w') >= 0) c.l = Math.max(0, Math.min(lim - o.r, o.l + dx));
                 if (grab.edge.indexOf('e') >= 0) c.r = Math.max(0, Math.min(lim - o.l, o.r - dx));
