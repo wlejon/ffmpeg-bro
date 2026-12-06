@@ -306,7 +306,22 @@ SpokenWords runWords(const MediaInput& in, const SpokenWordsOptions& opts,
 
     const auto gaveUp = [&] { return watch && (watch->stopped() || watch->expired()); };
 
-    for (double winAt = 0.0; winAt < dur; winAt += kWordsWindowSec) {
+    // **Carrying on from an earlier read.** Down to a window boundary, so the
+    // windows are the ones a whole read walks; the soundtrack is sought to the
+    // first window's padding and `held` says the buffer begins there.
+    double startAt = 0.0;
+    if (opts.from > 0.0 && opts.from < dur) {
+        startAt = std::floor(opts.from / kWordsWindowSec + 1e-9) * kWordsWindowSec;
+        if (startAt > 0.0) {
+            const double pad = std::max(0.0, startAt - kWordsOverlapSec);
+            src.seekTo(pad);
+            held = frameAt(pad);
+            std::lock_guard<std::mutex> g(live->m);
+            live->t.read = startAt;
+        }
+    }
+
+    for (double winAt = startAt; winAt < dur; winAt += kWordsWindowSec) {
         if (gaveUp()) break;
 
         const double winTo = std::min(dur, winAt + kWordsWindowSec);

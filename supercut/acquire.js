@@ -77,7 +77,7 @@ import { loadChannel, refresh, transcribed, isPulled, loadState,
 import { planPull, startPull, pollPull, stopPull } from '../corpus/pull.js';
 import { startTranscribe, pollTranscribe, stopTranscribe,
          foundSpeechModel, useSpeechModel, chosenSpeechModel,
-         speechRefusal } from '../corpus/words.js';
+         speechRefusal, partialOf } from '../corpus/words.js';
 import { startModel, pollModel, stopModel, modelNote,
          fetching as fetchingModel } from '../ui/speech-model.js';
 import { writeManifest } from '../corpus/index.js';
@@ -738,6 +738,13 @@ export function transcribe(id) {
                    phase: 'queued', job: null, error: '' });
     needRows = true;
     apply();
+}
+
+/// How far an earlier, unfinished read of this row got — `{ read, words }` — or
+/// null. Transcribe carries on from there (`corpus/words.js`).
+export function partialRead(id) {
+    const row = rows.find((r) => r.id === id);
+    return row && login ? partialOf(login, row.id) : null;
 }
 
 /// Is a read already running? The queue is one deep because the lock underneath

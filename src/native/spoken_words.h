@@ -121,6 +121,11 @@ struct SpokenWordsOptions {
     std::string modelDir;
     /// 'cuda', 'cpu', 'metal', or empty for the best available.
     std::string device;
+    /// Where to start, in seconds of the input: a read carried on from where an
+    /// earlier one stopped. Taken down to a window boundary — an earlier run's
+    /// `read` always is one — so the words of the window it lands in are all
+    /// this run's and none of the earlier run's. `read` starts here too.
+    double from = 0.0;
 };
 
 /// Parakeet's input rate, and not a parameter: the front-end's 16 kHz recipe is

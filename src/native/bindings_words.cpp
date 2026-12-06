@@ -119,6 +119,7 @@ bool readArgs(std::span<const bronze::Value> args, MediaInput* in,
     if (args.size() >= 2 && ev::isObject(arg1.get())) {
         opts->modelDir = strProp(arg1.get(), "model", "");
         opts->device = strProp(arg1.get(), "device", "");
+        opts->from = std::max(0.0, numProp(arg1.get(), "from", 0.0));
     }
     if (opts->modelDir.empty()) {
         // Named here rather than discovered on the thread, because this one is a

@@ -43,9 +43,9 @@
 // `.srt` is written on `done` and on nothing else. Part of a transcript is worse
 // than none: a search over it answers "he never said that" about the half nobody
 // read, and unlike a truncated download there is nothing *in the file* that says
-// so. So a `stopped` read keeps its words in memory for whoever asked to stop
-// it, and writes none of them; a `failed` read that died an hour in writes none
-// either.
+// so. So a `stopped` read writes no transcript, and nor does a `failed` read
+// that died an hour in: what they read goes to `words.part.srt`, which no search
+// reads and the next read carries on from ("a read that did not finish", below).
 //
 // **One thing about that is now different and it does not change the answer.**
 // The old path could not describe a partial transcript at all; this one can, and
@@ -59,7 +59,7 @@
 
 import { vodPaths, loadState, saveState, isPulled, mediaOf } from './store.js';
 import { readSrt, writeSrt } from './srt.js';
-import { exists } from './files.js';
+import { exists, unlink } from './files.js';
 
 // ── where the model is ─────────────────────────────────────────────────────
 //
@@ -114,6 +114,7 @@ export function startRead(source, opts = {}) {
         job.id = bro.ffmpeg.words.reads.start(source, {
             model,
             device: opts.device || '',
+            from: opts.from || 0,
         });
     } catch (e) {
         job.state = 'failed';
@@ -230,11 +231,12 @@ export const reading = (job) => !!job && job.state === 'reading';
 export function startTranscribe(login, meta, opts = {}) {
     const p = vodPaths(login, meta.id);
     const st = loadState(login, meta.id);
-    const job = { login, meta, id: 0, path: p.srt, state: 'reading',
+    const job = { login, meta, id: 0, path: p.srt, part: partOf(p.srt), state: 'reading',
                   read: 0, duration: (st.media && st.media.seconds) || 0,
                   words: 0, total: 0, truncated: false,
                   realtime: 0, elapsed: 0, error: '',
-                  began: Date.now(), said: [], result: null };
+                  began: Date.now(), said: [], result: null,
+                  prior: [], from: 0, savedAt: Date.now(), savedRead: 0 };
 
     if (exists(p.srt) && !opts.again) {
         job.state = 'skipped';
@@ -245,6 +247,19 @@ export function startTranscribe(login, meta, opts = {}) {
     if (!isPulled(login, meta.id))
         throw new Error(`${meta.id} has not been pulled completely yet`);
 
+    // **Carried on from where an earlier read got to**, if one was stopped,
+    // failed, or went with its window: its words up to `partial.read` are kept
+    // and this read starts there. `again` throws them away.
+    const part = st.partial;
+    if (opts.again) dropPartial(job);
+    else if (part && part.read > 0 && exists(job.part)) {
+        try {
+            job.prior = readSrt(job.part).filter((w) => w.from < part.read);
+            job.from = part.read;
+            job.savedRead = part.read;
+        } catch (e) { job.prior = []; job.from = 0; }
+    }
+
     // The length comes off the state file rather than off a probe, and it is the
     // same number a probe would give: `corpus/pull.js` wrote it from the local
     // file's own `format.duration` on the frame the copy landed — and
@@ -254,11 +269,61 @@ export function startTranscribe(login, meta, opts = {}) {
     //
     // **Which file is read is `mediaOf`'s and not `vodPaths`'.** A pulled
     // recording is in the store; an adopted one was never moved into it.
-    const read = startRead(mediaOf(login, meta.id), { ...opts, duration: job.duration });
+    const read = startRead(mediaOf(login, meta.id),
+                           { ...opts, duration: job.duration, from: job.from });
     job.id = read.id;
     job.state = read.state;
     job.error = read.error;
+    job.read = job.from;
+    job.words = job.prior.length;
     return job;
+}
+
+// ── a read that did not finish ─────────────────────────────────────────────
+//
+// **Kept beside the transcript and never as it.** The `.srt` stays
+// all-or-nothing, for the reason at the top of this file: a search over it must
+// not answer "he never said that" about what nobody read. But a read that stops
+// an hour into a six-hour recording — a press, a closed window, a crash — threw
+// that hour away, and the next press read it again from the start. So what has
+// been read is written to `words.part.srt`, with how far it got in the state's
+// `partial`, at most every `SAVE_EVERY` seconds and whenever the read ends
+// without finishing; the next read starts there and the two are joined on
+// `done`, when the part goes.
+
+const SAVE_EVERY = 30;
+
+const partOf = (srt) => srt.replace(/\.srt$/, '.part.srt');
+
+/// Every word this job has: the earlier read's, then this one's.
+const allOf = (job) => (job.prior && job.prior.length ? job.prior.concat(job.said) : job.said);
+
+function savePartial(job) {
+    if (!job.part || !(job.read > job.savedRead)) return;
+    try {
+        writeSrt(job.part, allOf(job));
+        saveState(job.login, job.meta.id, {
+            ...loadState(job.login, job.meta.id),
+            partial: { read: job.read, words: allOf(job).length, at: new Date().toISOString() },
+        });
+        job.savedRead = job.read;
+        job.savedAt = Date.now();
+    } catch (e) { /* the next save tries again; nothing is lost but time */ }
+}
+
+function dropPartial(job) {
+    unlink(job.part);
+    const st = loadState(job.login, job.meta.id);
+    if (st.partial) {
+        delete st.partial;
+        saveState(job.login, job.meta.id, st);
+    }
+}
+
+/// How far an unfinished read of this recording got, or null: `{ read, words }`.
+export function partialOf(login, id) {
+    const p = loadState(login, id).partial;
+    return p && p.read > 0 && exists(partOf(vodPaths(login, id).srt)) ? p : null;
 }
 
 /// Read where a transcription has got to, and finish it on the frame it lands.
@@ -271,13 +336,25 @@ export function pollTranscribe(job) {
     if (!job || job.state !== 'reading') return job;
 
     pollRead(job);
-    if (job.state === 'reading') return job;
+    if (job.prior && job.prior.length) job.words = job.prior.length + job.said.length;
+    if (job.state === 'reading') {
+        if (Date.now() - job.savedAt > SAVE_EVERY * 1000) savePartial(job);
+        return job;
+    }
     // Cancelled, or died partway: keep the words on the job for whoever asked,
-    // and write nothing. See the block at the top of this file for why a
-    // half-read recording must not leave a transcript behind.
-    if (job.state !== 'done') return job;
+    // and write no transcript — only the part, which the next read carries on
+    // from. See the block at the top of this file for why a half-read recording
+    // must not leave a transcript behind.
+    if (job.state !== 'done') {
+        if (job.prior && job.prior.length) job.result = allOf(job);
+        savePartial(job);
+        return job;
+    }
 
+    job.result = allOf(job);
+    job.words = job.result.length;
     writeSrt(job.path, job.result);
+    dropPartial(job);
 
     const meta = job.meta;
     saveState(job.login, meta.id, {

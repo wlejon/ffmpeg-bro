@@ -54,17 +54,20 @@ export const abs = (p) =>
     (/^([a-z]:[\\/]|[\\/])/i.test(String(p)) ? String(p) : `${ROOT}/${p}`)
         .replace(/\\/g, '/');
 
-/// Where the corpus lives: `build/corpus`, or `corpus/` inside a scratch
-/// profile (`BRO_APP_HOME`, which bro shows every app) when one is in use. The
-/// suites run on one, and a scratch profile has to read nothing of the real
-/// one: the corpus in `build/corpus` is somebody's, and a folder they had
-/// adopted and transcribed showed up in supercut's searches and failed three of
-/// its checks.
+/// Where the corpus lives: `build/corpus`, or `corpus/` in the app's data
+/// directory when a scratch profile (`BRO_APP_HOME`, which bro shows every app)
+/// is in use. The suites run on one, and a scratch profile has to read nothing
+/// of the real one: the corpus in `build/corpus` is somebody's, and a folder
+/// they had adopted and transcribed showed up in supercut's searches and failed
+/// three of its checks. The data directory and not the profile's root, because
+/// the root is bro's own state and no app may write there.
 function corpusDir() {
     let home = '';
     try { home = (typeof process !== 'undefined' && process.env.BRO_APP_HOME) || ''; }
     catch (e) { home = ''; }
-    return (home ? abs(`${home.replace(/[\\/]+$/, '')}/corpus`) : abs('build/corpus'))
+    let data = '';
+    try { data = (home && bro.app && bro.app.dataDir) || ''; } catch (e) { data = ''; }
+    return (data ? abs(`${String(data).replace(/[\\/]+$/, '')}/corpus`) : abs('build/corpus'))
         .replace(/\/+$/, '');
 }
 export const CORPUS = corpusDir();

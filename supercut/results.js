@@ -840,11 +840,19 @@ function recording(item, listen, put_) {
         // to leave.
         running = true;
         break;
-    case 'pulled':
-        if (canRead)
+    case 'pulled': {
+        // An earlier read that did not finish carries on from where it got to,
+        // and the press says so rather than offering to start again.
+        const part = canRead ? acquire.partialRead(id) : null;
+        if (part)
+            control = act('Carry on', `Read the rest: the first ${clock(part.read)} ` +
+                          `(${part.words} words) were read before it stopped`,
+                          () => { acquire.transcribe(id); refresh(); });
+        else if (canRead)
             control = act('Transcribe', 'Read every word of it',
                           () => { acquire.transcribe(id); refresh(); });
         break;
+    }
     case 'queued':
         // **Not a throttle and not a wait to be apologised for**: one read runs
         // at a time because the pool underneath is process-wide. See
@@ -879,7 +887,8 @@ function recording(item, listen, put_) {
         // The control beside the error is the one that tries again, which is the
         // press that failed.
         control = item.failedAt === 'words'
-            ? (canRead ? act('Transcribe', 'Try reading it again',
+            ? (canRead ? act(acquire.partialRead(id) ? 'Carry on' : 'Transcribe',
+                             'Try reading it again, from where it got to',
                              () => { acquire.transcribe(id); refresh(); }) : null)
             : act('Get', 'Try fetching it again', () => { acquire.get(id); refresh(); });
         break;
