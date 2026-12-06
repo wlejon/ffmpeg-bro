@@ -595,6 +595,7 @@ export function initAppControls() {
         // Keeping the playhead in view is the timeline's business, and it only
         // redraws when the window it is showing actually moved.
         reveal: (t) => { if (timeline.revealTime(t)) timeline.draw(); },
+        started: () => timeline.followPlayhead(),
     });
 
     btnPlay.addEventListener('click', togglePlay);

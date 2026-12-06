@@ -318,6 +318,33 @@ ok(A.timeline.getView().span > zoomedSpan, 'and back out again');
 el('btn-zoom-fit').click();
 pump(40);
 
+// **While it plays, too.** Following the playhead snapped the window back to it
+// on the next frame, so a wheel zoom about anywhere but the playhead did
+// nothing a person could see until playback stopped.
+A.setPlayhead(clip.length * 0.02);
+A.play();
+pump(100);
+const farX = filmRect.left + filmRect.width * 0.95;
+const farT = A.timeline.xToTime(farX - filmRect.left);
+wheel(farX, midY, -3);
+wheel(farX, midY, -3);
+pump(200);
+const playingView = A.timeline.getView();
+ok(A.transport.playing && playingView.span < fitSpan * 0.7,
+   `wheel zooms while playing (${playingView.span.toFixed(3)}s)`);
+ok(farT >= playingView.start && farT <= playingView.start + playingView.span,
+   `and the window stays where it was zoomed (${farT.toFixed(2)}s in ` +
+   `${playingView.start.toFixed(2)}–${(playingView.start + playingView.span).toFixed(2)}), ` +
+   `not back at the playhead (${A.transport.t.toFixed(2)}s)`);
+A.pause();
+A.play();
+pump(100);
+const t = A.transport.t, back = A.timeline.getView();
+ok(t >= back.start && t <= back.start + back.span, 'pressing play follows the playhead again');
+A.pause();
+el('btn-zoom-fit').click();
+pump(40);
+
 // Dragging a clip on V1 moves it in time.
 const wasStart = clip.start;
 const grabX = filmRect.left + filmRect.width * 0.3;

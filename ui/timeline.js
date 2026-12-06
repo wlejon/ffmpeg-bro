@@ -190,10 +190,29 @@ export function panBy(seconds) {
     draw();
 }
 
+/// **The window is let go of while somebody else is holding it.** Zooming with
+/// the wheel about the pointer, panning, or dragging the scrollbar during
+/// playback takes the window somewhere the playhead may not be; following
+/// snapped it straight back to the playhead on the next frame, so while a clip
+/// played the wheel could only ever zoom into the playhead — "zoom does nothing
+/// while it plays". Held, the window stays where it was put until the playhead
+/// walks back into it (then it is followed from there) or play is pressed again.
+let held = false;
+
+function hold() { held = true; }
+
+/// Follow the playhead again — playback starting.
+export function followPlayhead() { held = false; }
+
 /// Bring `t` into view if it has run off the edge — during playback, so the
 /// window follows the playhead instead of the playhead leaving.
 export function revealTime(t) {
     if (view.span >= total()) return false;
+    const inView = t >= view.start && t <= view.start + view.span;
+    if (held) {
+        if (!inView) return false;
+        held = false;
+    }
     if (t >= view.start && t <= view.start + view.span * 0.92) return false;
     view.start = t - view.span * 0.25;
     clampView();
@@ -746,6 +765,7 @@ export function initTimeline(refs) {
     // instead of steering the window back after every notch.
     refs.timeline.addEventListener('wheel', (e) => {
         const x = lanes.length ? localX(e, lanes[0].canvas) : 0;
+        hold();
         if (e.shiftKey) panBy((e.deltaY > 0 ? 0.2 : -0.2) * view.span);
         else zoomBy(e.deltaY > 0 ? 1.25 : 1 / 1.25, xToTime(x));
         e.preventDefault();
@@ -755,11 +775,13 @@ export function initTimeline(refs) {
     tracked(scrollTrack,
         (e) => {
             const f = localX(e, scrollTrack) / Math.max(1, scrollTrack.clientWidth);
+            hold();
             view.start = f * total() - view.span / 2;
             draw();
         },
         (e) => {
             const f = localX(e, scrollTrack) / Math.max(1, scrollTrack.clientWidth);
+            hold();
             view.start = f * total() - view.span / 2;
             draw();
         });

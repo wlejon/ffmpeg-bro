@@ -158,6 +158,9 @@ export function play() {
     if (transport.t >= duration() - 1e-4) setPlayhead(0);
     transport.playing = true;
     idleSince = 0;
+    // Pressing play is asking to watch the playhead again, wherever the
+    // timeline was taken to while it ran (`followPlayhead` in timeline.js).
+    if (hooks.started) hooks.started();
     // **Engaged at the playhead, and that is one call rather than two.**
     // `setOn` re-points a render that is already held — resuming a cached one
     // where it stopped, which is what makes stop-and-go free, and rebuilding it
