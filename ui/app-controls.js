@@ -247,6 +247,10 @@ export function trimToPlayhead(edge) {
         if (edge === 'start') land = Math.min(land, c.start);
     }
     viewer.layout();
+    // A tail trimmed at the end of the timeline left the playhead on the very
+    // end, where no clip is, and the picture went black as if the trim had
+    // lost it. It lands where End does instead: on the last frame.
+    if (edge !== 'start' && !clipsAt(land).length) land = Math.max(0, land - 1e-4);
     setPlayhead(land);
     changed('moved');
     ctx.flash(edge === 'start' ? 'Trimmed the head to the playhead' : 'Trimmed the tail to the playhead');

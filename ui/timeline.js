@@ -304,6 +304,10 @@ export function draw() {
     drawMarksLane();
     drawTelemetryLane();
     drawScrollbar();
+    // The line is placed when the time changes, and the scale changes too: a
+    // trim that refits the view left it where the old scale put that time — at
+    // 3.1 s on the ruler with the readout saying 5.
+    setPlayhead(playheadAt);
 
     // A lane created a moment ago has not been through layout yet, so the width
     // everything was just scaled to is whatever its canvas happened to report —
@@ -315,7 +319,10 @@ export function draw() {
     }
 }
 
+let playheadAt = 0;
+
 export function setPlayhead(t) {
+    playheadAt = Number(t) || 0;
     if (!playhead) return;
     const x = timeToX(t);
     const w = laneWidth();

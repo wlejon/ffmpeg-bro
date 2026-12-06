@@ -2262,4 +2262,35 @@ console.log('\na generator on the timeline');
     pump(120);
 }
 
+// ── trimming the tail at the end of the timeline ───────────────────────────
+// W there left the playhead on the very end, where no clip is, so the picture
+// went black; and the view refitting to the shorter edit left the playhead
+// line where the old scale put that time.
+console.log('\ntrimming the tail at the end');
+{
+    const c = A.open(media);
+    pump(200);
+    if (c) {
+        A.select(c, 'set');
+        A.timeline.fitView();
+        A.setPlayhead(c.start + c.length * 0.5);
+        pump(60);
+        key('w');
+        pump(120);
+        ok(Math.abs(c.length - (A.project.clips[0].length)) < 1e-6 && A.activeClips().length > 0,
+           `after W at the end, a clip is still under the playhead (${A.transport.t.toFixed(3)} of ${A.duration().toFixed(3)})`);
+        A.timeline.fitView();
+        A.timeline.draw();
+        pump(10);
+        const line = document.getElementById('playhead');
+        const lane = document.querySelector('.track-lane');
+        const want = (lane ? lane.offsetLeft : 0) + A.timeline.timeToX(A.transport.t);
+        ok(!!line && Math.abs(parseFloat(line.style.left) - want) < 2,
+           `and the playhead line is where the refitted ruler puts it (${line && line.style.left} vs ${want.toFixed(1)})`);
+        A.selectMany(A.project.clips.slice());
+        A.removeSelection();
+        pump(120);
+    }
+}
+
 console.log(`\n${checks} checks passed`);
