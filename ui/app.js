@@ -710,6 +710,13 @@ function stageState(id) {
         const rows = s.streams || [];
         if (rows.length && rows.every((r) => /^copy:/.test(String(r.source || ''))))
             return ['nothing encoded', 'every stream copied'];
+        // A render with no picture is described by its sound: an MP3 read
+        // "— · 584k", the video rate of a video nobody was writing.
+        if (!rows.some((r) => r.kind === 'video')) {
+            const a = s.audioCodec || '—';
+            return [a, /^pcm_/.test(a) ? 'uncompressed'
+                     : s.audioCodecBitrate ? `${s.audioCodecBitrate}k` : 'sound only'];
+        }
         const rate = s.rate === 'quality' ? `q ${s.quality}`
                    : s.rate === 'lossless' ? 'lossless'
                    : `${s.videoBitrate}k`;

@@ -1208,8 +1208,15 @@ console.log('\nchoosing a muxer');
         const wavTail = pick('wav');
         ok(/sound as pcm_s16le/.test(wavTail), `WAV says the sound becomes PCM ("${wavTail}")`);
         same(S.audioCodec, 'pcm_s16le', 'and picking it writes PCM, not MP4’s AAC');
+        const encodeCard = () => { pump(10); return q('#spine [data-stage="encode"]').textContent; };
+        ok(/pcm_s16le/.test(encodeCard()) && /uncompressed/.test(encodeCard()),
+           `the Encode card describes the sound when there is no picture ("${encodeCard()}")`);
         pick('mp3');
         same(S.audioCodec, 'libmp3lame', 'MP3 from there is LAME');
+        ok(/libmp3lame/.test(encodeCard()) &&
+           encodeCard().indexOf(`${S.audioCodecBitrate}k`) >= 0 &&
+           encodeCard().indexOf(`${S.videoBitrate}k`) < 0,
+           `and its rate is the sound's, not the video's ("${encodeCard()}")`);
         pick('mp4');
         same(S.audioCodec, 'aac', 'and back to MP4 is AAC again, not MP3 in an MP4');
         same(S.videoCodec, 'libx264', 'with the picture’s codec back too');
