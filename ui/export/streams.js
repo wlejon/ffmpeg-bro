@@ -538,9 +538,11 @@ function addRow() {
         // buttons was the largest block of text on the screen.
         // Not for a format that holds sound and nothing else: nobody writing an
         // MP3 asked about subtitles, and "burn them into the picture" offers a
-        // picture the file will not have. Nor for pictures (image2), which no
-        // one expected subtitles beside.
-        sub || !pictureFormat() || settings.container === 'image2' ? null : div('ex-note dim',
+        // picture the file will not have. Nor for pictures (image2) and moving
+        // pictures (GIF, APNG, animated WebP), which no one expected subtitles
+        // beside: a GIF's Write stage had this paragraph as its largest text.
+        sub || !pictureFormat() ||
+        /^(image2|gif|apng|webp)$/.test(settings.container) ? null : div('ex-note dim',
             `The ${settings.container} muxer holds no subtitle codec this build can write. ` +
             'Matroska holds ass, subrip and webvtt; mp4 holds mov_text — or burn them into ' +
             'the picture with a subtitles filter on the Graph stage, which any container ' +

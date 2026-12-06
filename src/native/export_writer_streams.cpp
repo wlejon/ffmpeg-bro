@@ -473,10 +473,40 @@ bool Writer::openVideoStream(Out& o, std::string* err) {
 /// every one.
 bool Writer::ensureScaler(Out& o, int srcW, int srcH, std::string* err) {
     if (o.toEncoder && srcW == o.srcW && srcH == o.srcH) return true;
-    o.toEncoder = sws_getCachedContext(o.toEncoder, srcW, srcH, AV_PIX_FMT_RGBA,
-                                       o.enc->width, o.enc->height, o.enc->pix_fmt,
-                                       scalerFlag(settings_.scaler), nullptr, nullptr,
-                                       nullptr);
+    // **A fixed palette is dithered in place, not diffused.** GIF takes 8-bit
+    // RGB (3-3-2) first, and from RGBA swscale's default dither for it is error
+    // diffusion: a change anywhere ripples through every pixel after it, so no
+    // two frames share a pixel, the encoder's changed-rectangle saving finds
+    // the whole picture changed every time, and a 10 s 640×360 GIF came out at
+    // 20 MB. An ordered (Bayer) dither is the same at the same place frame to
+    // frame — 1.1 MB, which is what ffmpeg's own yuv → rgb8 path writes.
+    const AVPixelFormat dst = o.enc->pix_fmt;
+    const bool fixedPalette = dst == AV_PIX_FMT_RGB8 || dst == AV_PIX_FMT_BGR8 ||
+                              dst == AV_PIX_FMT_RGB4_BYTE || dst == AV_PIX_FMT_BGR4_BYTE ||
+                              dst == AV_PIX_FMT_RGB4 || dst == AV_PIX_FMT_BGR4;
+    if (fixedPalette) {
+        if (o.toEncoder) sws_freeContext(o.toEncoder);
+        o.toEncoder = sws_alloc_context();
+        if (o.toEncoder) {
+            av_opt_set_int(o.toEncoder, "srcw", srcW, 0);
+            av_opt_set_int(o.toEncoder, "srch", srcH, 0);
+            av_opt_set_int(o.toEncoder, "src_format", AV_PIX_FMT_RGBA, 0);
+            av_opt_set_int(o.toEncoder, "dstw", o.enc->width, 0);
+            av_opt_set_int(o.toEncoder, "dsth", o.enc->height, 0);
+            av_opt_set_int(o.toEncoder, "dst_format", dst, 0);
+            av_opt_set_int(o.toEncoder, "sws_flags", scalerFlag(settings_.scaler), 0);
+            av_opt_set(o.toEncoder, "sws_dither", "bayer", 0);
+            if (sws_init_context(o.toEncoder, nullptr, nullptr) < 0) {
+                sws_freeContext(o.toEncoder);
+                o.toEncoder = nullptr;
+            }
+        }
+    } else {
+        o.toEncoder = sws_getCachedContext(o.toEncoder, srcW, srcH, AV_PIX_FMT_RGBA,
+                                           o.enc->width, o.enc->height, dst,
+                                           scalerFlag(settings_.scaler), nullptr, nullptr,
+                                           nullptr);
+    }
     if (!o.toEncoder) { *err = "cannot build the output colour converter"; return false; }
     setColorspace(o.toEncoder, SWS_CS_ITU709, 1, o.dstSpace, o.dstFullRange ? 1 : 0);
     o.srcW = srcW;

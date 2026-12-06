@@ -4704,6 +4704,36 @@ console.log('\nkeep trying if it drops');
        A.exporter.currentSettings().streams.some((s) => s.kind === 'video'),
        'an .mp4 path afterwards is MP4 with its picture back');
 
+    // A GIF is dithered in place. From the RGBA composite swscale's default
+    // dither for GIF's 3-3-2 picture was error diffusion: every frame differed
+    // everywhere, the encoder stored each whole, and 10 s of 640×360 was 20 MB
+    // where ffmpeg's own path writes 1.1.
+    {
+        const gif = out.replace(/\.mp3$/, '.gif');
+        f('path').value = gif;
+        f('path').dispatchEvent(new Event('change'));
+        pump(60);
+        const G = A.exporter.currentSettings();
+        same(G.container, 'gif', 'a .gif path picks GIF');
+        ok(!/subtitle codec/.test(q('#st-write').textContent),
+           'and says nothing about subtitles, which nobody making a GIF asked about');
+        const wasIn = G.rangeIn, wasOut = G.rangeOut;
+        G.rangeIn = 0; G.rangeOut = 3;
+        const spec = A.exporter.buildSpec();
+        G.rangeIn = wasIn; G.rangeOut = wasOut;
+        bro.ffmpeg.render.start(spec);
+        waitFor('the GIF render', () => !bro.ffmpeg.render.poll().running, 60000);
+        same(bro.ffmpeg.render.poll().state, 'done', 'the GIF render finishes');
+        const g = bro.ffmpeg.probe(gif);
+        const frames = Math.round(3 * (spec.fps || 25));
+        const bytes = require('fs').statSync(gif).size;
+        const perPixel = bytes / (spec.width * spec.height * frames);
+        ok(!!g && !!g.video && perPixel < 0.12,
+           `and frames after the first store what changed (${perPixel.toFixed(3)} bytes a pixel a ` +
+           `frame, ${(bytes / 1e6).toFixed(2)} MB for ${frames} frames of ` +
+           `${spec.width}×${spec.height})`);
+    }
+
     if (blob !== null) {
         localStorage.setItem(EXPORT_STORE_KEY, blob);
         A.exporter.restoreSettings();
