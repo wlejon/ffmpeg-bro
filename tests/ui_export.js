@@ -854,8 +854,19 @@ console.log('\nthe Write stage is the output’s stream list');
     // bitstream and only the first plays on Apple hardware.
     ok(bro.ffmpeg.codecTags('mp4', 'libx264').length > 0,
        `the mp4 muxer names its h264 tags (${bro.ffmpeg.codecTags('mp4', 'libx264').join(' ')})`);
-    q('[data-f="detail"]', qq('#ex-streams .ex-stream')[0]).click();
+    // Opened from the row's menu, which is its two small buttons in words.
+    q('.ex-stream-tail', qq('#ex-streams .ex-stream')[0]).dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 300, clientY: 300 }));
+    pump(20);
+    const streamMenu = Array.from(document.querySelectorAll('.ctx-item .ctx-label'), (n) => n.textContent);
+    ok(streamMenu.includes('Show what it carries') && streamMenu.includes('Take it out of the file'),
+       `a right click on a stream row opens its menu (${streamMenu.join(' | ')})`);
+    Array.from(document.querySelectorAll('.ctx-item'))
+        .find((n) => n.textContent.includes('Show what it carries'))
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     pump(60);
+    ok(!q('.ex-stream-detail', qq('#ex-streams .ex-stream')[0]).classList.contains('hidden'),
+       'and Show what it carries opens the row');
     facet('naming');
     const tag = q('#ex-streams [data-f="stream-tag"]');
     ok(!!tag && tag.options.length > 1, 'the video row offers them as a menu');
@@ -2763,7 +2774,10 @@ pump(20);
 
 el('ex-go').click();
 pump(60);
-ok(A.exporter.isRunning(), 'the render started');
+// Running, or already done: 40 frames at this size can be written inside the
+// pump, and a render that finished was certainly started.
+ok(A.exporter.isRunning() || (A.exporter.lastStatus() && A.exporter.lastStatus().state === 'done'),
+   'the render started');
 ok(el('ex-progress').className.indexOf('hidden') < 0, 'the progress panel replaced the form');
 // Not just visible — filled in. An exception inside the first draw leaves an
 // empty panel behind a passing "it is not hidden", which is exactly how the

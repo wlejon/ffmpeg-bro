@@ -38,6 +38,7 @@
 
 import { el, div, span, put, select, head, fromTemplate, show } from '../dom.js';
 import { basename } from '../format.js';
+import { showMenu } from '../menu.js';
 import { project, hasPicture } from '../project.js';
 import { inputs, hasSound } from '../inputs.js';
 import { settings, activeVideoCodec, activeAudioCodec } from './state.js';
@@ -675,6 +676,17 @@ function streamRow(list, s, i) {
     node.querySelector('[data-f="drop"]').addEventListener('click', () => {
         removeStream(s.id);
         hooks.changed();
+    });
+    // A right click on the row's line is what its two small buttons do, in words.
+    node.querySelector('.ex-stream-head').addEventListener('contextmenu', (e) => {
+        if (e.target.closest && e.target.closest('select, input')) return;
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, [
+            { label: opened ? 'Hide what it carries' : 'Show what it carries', action: () => more.click() },
+            '-',
+            { label: 'Take it out of the file',
+              action: () => node.querySelector('[data-f="drop"]').click() },
+        ]);
     });
     return node;
 }
