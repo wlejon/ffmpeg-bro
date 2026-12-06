@@ -169,6 +169,26 @@ console.log('\nfinding');
     ok(document.querySelectorAll('#f-list .row.rec').length === 1,
        'as a row of its own shape, not as a hit');
 
+    // A transcript from before words had their own ends — every word running
+    // to the next — is told apart from one with pauses in it.
+    ok(!library.abuts('1'), 'a transcript with pauses between its words is not an old one');
+    {
+        const abut = WORDS.map((w, i) => [w[0], w[1], i + 1 < WORDS.length ? WORDS[i + 1][1] : w[2]]);
+        const many = [];
+        for (let k = 0; k < 3; k++) for (const w of abut) many.push([w[0], w[1] + k * 40, w[2] + k * 40]);
+        const srt = `${dir}/words.srt`;
+        const kept = fs.readFileSync(srt, 'utf-8');
+        fs.writeFileSync(srt, many.map((w, i) =>
+            `${i + 1}\n${stamp(w[1])} --> ${stamp(w[2])}\n${w[0]}\n`).join('\n'), 'utf-8');
+        library.reload();
+        pump(40);
+        ok(library.abuts('1'), 'one whose words all abut is');
+        fs.writeFileSync(srt, kept, 'utf-8');
+        library.reload();
+        pump(40);
+        ok(!library.abuts('1'), 'and the real one is back');
+    }
+
     A.results.setTab('words');
     pump(80);
     const box = document.getElementById('f-phrase');

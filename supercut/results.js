@@ -910,6 +910,15 @@ function recording(item, listen, put_) {
         running = true;
         break;
     case 'transcribed':
+        // A transcript read before words had their own ends: every pause is
+        // inside a word, and a clip of `okay` carries the six seconds after it.
+        // Nothing on the row said so, and the cure — reading it again — had no
+        // press at all.
+        if (canRead && library.abuts(id))
+            control = act('Read again',
+                          'Read before words had their own ends: each word runs on to the ' +
+                          'next, so a clip of one carries the pause after it. A fresh read fixes that.',
+                          () => { acquire.transcribe(id, { again: true }); refresh(); });
         break;
     // **A file that is already here has no `Get`**, and the three conditions
     // below are the ones a fetch cannot be the answer to. `measuring` is a probe

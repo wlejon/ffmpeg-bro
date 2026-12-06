@@ -330,11 +330,8 @@ export function recordings() {
     })).sort((a, b) => String(b.vod.publishedAt).localeCompare(String(a.vod.publishedAt)));
 }
 
-/// Every place a phrase is said, newest recording first.
-///
-/// A phrase of one character finds most of the corpus and is nobody's question,
-/// so the floor is two — expressed against the *letters*, since `|` and spaces
-/// are not part of what is being matched.
+/// Every place a phrase is said, newest recording first. What is too short to
+/// be a question is `askable`'s to say.
 export function searchWords(phrase, opts = {}) {
     if (!askable(phrase, opts)) return [];
     const had = answered.get(keyOf(phrase, opts));
@@ -405,6 +402,19 @@ export function naturalGap() {
     gaps.sort((a, b) => a - b);
     vocab.gap = gaps.length >= 20 && gaps.length >= zero ? gaps[Math.floor(gaps.length / 2)] : NATURAL_GAP;
     return vocab.gap;
+}
+
+/// Was this recording read before a word had its own end? Then its words abut —
+/// every pause sits inside the word before it, and a clip of a word carries the
+/// silence after it — and a fresh read is the cure. Most gaps exactly zero is
+/// that reader's shape; a speaker's own never are.
+export function abuts(vodId) {
+    if (!channel) return false;
+    const v = channel.vods.find((x) => String(x.id) === String(vodId));
+    if (!v) return false;
+    let zero = 0, open = 0;
+    for (const g of gapsOf(streamFor(v).words)) { if (g < 0.001) zero++; else open++; }
+    return zero >= 20 && zero > 4 * open;
 }
 
 /// What a speaker leaves between words when the corpus cannot say.

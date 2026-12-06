@@ -208,6 +208,12 @@ and the Line tab can say things out of it.
 recordings have no words yet and a speech model is there. It queues every one
 of them, read one after another, and goes away once nothing is left to queue.
 
+**Read again** is on a transcribed recording whose words all run on to the
+next one — a transcript made before a word had its own end, where every pause
+sits inside the word before it and a clip of `okay` carries the seconds of
+silence after it. It reads the recording afresh; the old words stay searchable
+until the new ones are written.
+
 **Re-scan looks at the folder again.** A folder on screen is named above the
 list — `folder vids`, and where it is — with **Re-scan** beside it; the channel
 box stays empty for looking up a broadcaster. Re-scan takes in whatever has

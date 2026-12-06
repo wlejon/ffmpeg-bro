@@ -755,12 +755,13 @@ export function chooseSpeechModel() {
 // ── transcribing ───────────────────────────────────────────────────────────
 
 /// Read one pulled recording's words. Queued behind any read already running.
-export function transcribe(id) {
+/// `opts.again` reads a recording that already has words, replacing them.
+export function transcribe(id, opts = {}) {
     const row = rows.find((r) => r.id === id);
     if (!row || work.has(id)) return;
     if (!row.vod.media) return;
     work.set(id, { chan: login, meta: metaOf(row), kind: 'words',
-                   phase: 'queued', job: null, error: '' });
+                   phase: 'queued', job: null, error: '', again: !!opts.again });
     needRows = true;
     apply();
 }
@@ -803,7 +804,7 @@ function startQueued() {
     for (const [id, w] of work) {
         if (w.kind !== 'words' || w.phase !== 'queued') continue;
         try {
-            const job = startTranscribe(w.chan, w.meta, {});
+            const job = startTranscribe(w.chan, w.meta, { again: !!w.again });
             w.job = job;
             if (job.state === 'skipped') { work.delete(id); scan(); }
             else if (job.state === 'reading') w.phase = 'running';
