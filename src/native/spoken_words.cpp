@@ -44,9 +44,14 @@ std::mutex& modelsLock() {
     return m;
 }
 
+/// **Leaked on purpose.** A static map is destroyed at `exit`, after the
+/// tensor runtime in libbro has torn down the mutex a `Tensor` destructor
+/// locks: every run that had loaded a model ended in `mutex lock failed`
+/// and an abort (rc 134) after its work was done. The process is going; the
+/// GPU memory goes with it.
 std::map<std::string, Loaded>& models() {
-    static std::map<std::string, Loaded> m;
-    return m;
+    static auto* m = new std::map<std::string, Loaded>();
+    return *m;
 }
 
 bool fileThere(const std::string& p) {
@@ -125,6 +130,10 @@ Loaded loadModel(const SpokenWordsOptions& opts, std::string& err) {
 /// whose *start* lands in [`keepFrom`, `keepTo`) are kept, which is what makes a
 /// word straddling a window boundary whole in exactly one window and counted
 /// once.
+/// The longest silence inside one word: a piece later than this after the
+/// word's last sounded piece adds to its text and not to its length.
+constexpr double kWordBreathSeconds = 0.6;
+
 void wordsFrom(const brosoundml::Parakeet::Transcription& res,
                const brolm::t5::Tokenizer& tok, double frameSeconds,
                double base, double keepFrom, double keepTo, SpokenWords& into) {
@@ -193,7 +202,13 @@ void wordsFrom(const brosoundml::Parakeet::Transcription& res,
             bool sounded = false;
             for (unsigned char ch : piece)
                 if (std::isalnum(ch) || ch >= 0x80) { sounded = true; break; }
-            if (sounded) wordEnds = std::max(wordEnds, tokenEnds);
+            // **Nor does a piece that comes after a silence.** A word is said
+            // in one breath; a continuation the model writes seconds after the
+            // word's last sounded piece (`an` … `other`, 7.7 s apart in a real
+            // recording) is text for the word, not time for it, and stretching
+            // to it made one word own the whole pause again.
+            if (sounded && at - wordEnds < kWordBreathSeconds)
+                wordEnds = std::max(wordEnds, tokenEnds);
         }
     }
     flush(base + (n ? (res.token_frames[n - 1] +

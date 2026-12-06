@@ -57,9 +57,11 @@ std::mutex& modelsLock() {
     return m;
 }
 
+/// Leaked on purpose, for `spoken_words.cpp`'s reason: destroyed at `exit`,
+/// a model's tensors lock a mutex libbro has already torn down, and abort.
 std::map<std::string, Loaded>& models() {
-    static std::map<std::string, Loaded> m;
-    return m;
+    static auto* m = new std::map<std::string, Loaded>();
+    return *m;
 }
 
 bool fileThere(const std::string& p) {

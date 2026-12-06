@@ -231,12 +231,16 @@ int main(int argc, char** argv) {
         // talking are measured by.
         size_t gaps = 0;
         double longest = 0.0;
+        size_t which = 0;
         for (size_t i = 0; i < t.words.size(); i++) {
-            longest = std::max(longest, t.words[i].end - t.words[i].start);
+            const double len = t.words[i].end - t.words[i].start;
+            if (len > longest) { longest = len; which = i; }
             if (i + 1 < t.words.size() && t.words[i + 1].start - t.words[i].end > 0.2) gaps++;
         }
         checkf(gaps > 0, "a pause is a gap between two words (%zu of them)", gaps);
-        checkf(longest < 3.0, "and no word lasts longer than a word is said (%.2f s)", longest);
+        checkf(longest < 3.0, "and no word lasts longer than a word is said (%.2f s: '%s' at %.2f)",
+               longest, t.words.empty() ? "" : t.words[which].text.c_str(),
+               t.words.empty() ? 0.0 : t.words[which].start);
         checkf(t.truncated || t.total == (int64_t)t.words.size(),
                "the count is the list when nothing was capped (%lld / %zu)",
                (long long)t.total, t.words.size());
