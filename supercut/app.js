@@ -192,6 +192,9 @@ function touched(by = 'edit') {
     documentModel.touch();
     if (by === 'self') history.rebaseEdit();
     else history.record(by);
+    // The clock under the picture says how long the mix is, so every change to
+    // the mix redraws it: Clear left "/ 00:00:12" over an empty mix.
+    drawBar();
     drawDoc();
 }
 
@@ -271,6 +274,9 @@ function adopt() {
     mix.draw();
     screen.refresh();
     screen.warm();
+    // The clock under the picture: an opened cut of 12.72 s read "00:00:00 /
+    // 00:00:00" until something else happened to redraw it.
+    drawBar();
     drawDoc();
     // Undo starts over with the cut that was opened: the steps before it were
     // a different edit.

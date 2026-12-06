@@ -956,6 +956,29 @@ console.log('\nthe document');
     pump(200);
     ok(order().length === 2, 'and it opens back into two clips');
     ok(order()[0].id === wasFirst, 'with the ids the document named, not fresh ones');
+
+    // Opened the way a person opens one — Cmd+O and the dialog — the clock
+    // under the picture says how long it is. It read "00:00:00 / 00:00:00"
+    // over a 12.72 s cut until something else redrew it.
+    // From an empty mix, so a stale clock is a wrong one: the cut opened over
+    // a mix of the same length would read right by accident.
+    const keep = fs.readFileSync(path, 'utf-8');
+    const clear = Array.prototype.slice.call(document.querySelectorAll('button'))
+        .find((b) => b.textContent === 'Clear');
+    if (clear) clear.click();
+    pump(20);
+    const cleared = (document.getElementById('t-time') || {}).textContent || '';
+    ok(order().length === 0 && /\/ 00:00:00$/.test(cleared),
+       `Clear empties the mix and the clock says so ("${cleared}")`);
+    A.doc.save(bro.ffmpeg.tempPath('supercut-empty.fbro'));   // or Open asks first
+    fs.writeFileSync(path, keep);
+    pump(20);
+    setPickedFiles([path]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', metaKey: true, bubbles: true }));
+    pump(200);
+    const said = (document.getElementById('t-time') || {}).textContent || '';
+    ok(!/\/ 00:00:00$/.test(said) && order().length === 2,
+       `opened with Cmd+O, the transport says the cut's length ("${said}")`);
 }
 
 // ── writing the file ───────────────────────────────────────────────────────
