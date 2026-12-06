@@ -146,9 +146,13 @@ export function rateModes(codec) {
     // switch beside it. A separate checkbox would let somebody ask for two
     // passes of constant quality, which is two runs of an encoder that had
     // nothing to learn from the first.
-    modes.push('twopass');
-    if (hasOpt(codec, 'maxrate') || hasOpt(codec, 'rc')) modes.push('constrained');
+    //
+    // Not for a hardware encoder: videotoolbox, nvenc, vaapi, qsv and amf never
+    // read `-pass` or `-passlogfile`, so the first pass is a whole encode thrown
+    // away and the second is the one-pass bitrate it would have been anyway.
     const info = encoderInfo(codec);
+    if (!(info && info.hardware)) modes.push('twopass');
+    if (hasOpt(codec, 'maxrate') || hasOpt(codec, 'rc')) modes.push('constrained');
     if (info && info.lossless &&
         (hasOpt(codec, 'lossless') || hasOpt(codec, 'crf') || hasOpt(codec, 'qp')))
         modes.push('lossless');

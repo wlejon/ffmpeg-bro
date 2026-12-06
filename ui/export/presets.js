@@ -139,7 +139,10 @@ export function clampToEncoder() {
     // "no control for the mode you are in" state a stored mpeg2video used to
     // reach, and this one needs no stored blob at all.
     const modes = rateModes(codec);
-    if (modes.indexOf(settings.rate) < 0) settings.rate = modes[0] || 'bitrate';
+    // Two-pass on an encoder that cannot do it keeps its target in one pass,
+    // rather than becoming whichever mode is listed first.
+    if (modes.indexOf(settings.rate) < 0)
+        settings.rate = settings.rate === 'twopass' ? 'bitrate' : (modes[0] || 'bitrate');
     if (!info) return;
 
     const q = qualityRange(codec);

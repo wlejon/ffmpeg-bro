@@ -48,9 +48,12 @@ VP9's is `-lossless 1`.
 one decision — spend this many bits — taken twice: the range is rendered once
 to measure where the bits are needed and once to spend them. It is one job on
 screen: one Stop, one progress bar that says which pass it is in, one file at
-the end. **Whether an encoder honours `-pass` at all cannot be promised in
-advance** — there is no way to ask libavcodec — so a render whose encoder kept
-its statistics somewhere else says so in the report rather than pretending.
+the end. A hardware encoder (VideoToolbox, NVENC, VAAPI, QSV, AMF) never
+reads `-pass`, so it is not offered there, and a render set to two-pass that
+moves to one keeps its bitrate in one pass. For a software encoder, **whether
+it honours `-pass` cannot be promised in advance** — there is no way to ask
+libavcodec — so a render whose encoder kept its statistics somewhere else
+says so in the report rather than pretending.
 
 **Where the keyframes go** is a different question from how often. `-g` is
 the interval; `Force at` is the places:

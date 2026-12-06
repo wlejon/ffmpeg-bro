@@ -1837,6 +1837,29 @@ console.log('\ntwo passes are a rate-control mode, not a switch');
     ok(/-passlogfile \S+/.test(lines[0]) && /-passlogfile \S+/.test(lines[1]),
        'and both name the log');
 
+    // **Not on a hardware encoder**, which never reads `-pass`: the first pass
+    // would be a whole encode thrown away. Moving to one keeps the target in one
+    // pass rather than jumping to whichever mode is listed first.
+    const offered = Array.from(f('vcodec').options, (o) => o.value);
+    const hw = (bro.ffmpeg.encoders || []).find((e) => e.hardware && offered.indexOf(e.id) >= 0);
+    if (hw) {
+        f('vcodec').value = hw.id;
+        f('vcodec').dispatchEvent(new Event('change'));
+        pump(60);
+        names = [];
+        for (const b of qq('button[data-seg="rate"]')) names.push(b.getAttribute('data-v'));
+        ok(names.indexOf('twopass') < 0, `${hw.id} offers no two-pass (${names.join(', ')})`);
+        same(S.rate, 'bitrate', 'and the render keeps its bitrate, in one pass');
+        same(A.exporter.buildSpec().passes, undefined, 'so the spec walks the range once');
+        f('vcodec').value = 'libx264';
+        f('vcodec').dispatchEvent(new Event('change'));
+        pump(60);
+        q('button[data-seg="rate"][data-v="twopass"]').click();
+        pump(60);
+    } else {
+        console.log('  (no hardware video encoder in this build: two-pass refusal not exercised)');
+    }
+
     // **The bow-out.** A caller that names its own option bag has taken the
     // passes with it, and the caller that does is the A/B comparison's lossless
     // reference: it is `crf 0` and there is no bitrate for a second pass to
