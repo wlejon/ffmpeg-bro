@@ -109,6 +109,20 @@ public:
     LogQuiet& operator=(const LogQuiet&) = delete;
 };
 
+/// Collect this thread's libav lines, down to info, into `lines` for the length
+/// of a scope, and send them nowhere else. For the one device that answers a
+/// question only in its log: avfoundation's `list_devices` prints the cameras,
+/// screens and microphones it can see and then fails the open on purpose.
+class LogTap {
+public:
+    explicit LogTap(std::vector<std::string>* lines);
+    ~LogTap();
+    LogTap(const LogTap&) = delete;
+    LogTap& operator=(const LogTap&) = delete;
+private:
+    std::vector<std::string>* prev_;
+};
+
 /// Take over `av_log`. Safe to call more than once; the second call does
 /// nothing. Call it before the engine exists, so that startup has somewhere to
 /// say things too.

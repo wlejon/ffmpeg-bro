@@ -1447,5 +1447,22 @@ console.log('\nleaving gives the device back');
        'can open');
 }
 
+// ── each device's own spelling of a camera and a mic ───────────────────────
+// `video=Cam:audio=Mic` is dshow's, and avfoundation fails it with an I/O
+// error: there it is `Cam:Mic`, `Cam`, or `:Mic`.
+{
+    same(cap.composeSourcePath('FaceTime HD Camera', 'MacBook Pro Microphone', 'avfoundation'),
+         'FaceTime HD Camera:MacBook Pro Microphone', 'avfoundation joins camera and mic with a colon');
+    same(cap.composeSourcePath('', 'MacBook Pro Microphone', 'avfoundation'),
+         ':MacBook Pro Microphone', 'and a mic alone after one');
+    same(cap.sourceArg({ name: 'FaceTime HD Camera', mediaTypes: ['video'] }, '', 'avfoundation'),
+         'FaceTime HD Camera', 'a camera alone is its name');
+    same(JSON.stringify(cap.parseSourcePath('Cam:none', 'avfoundation')),
+         JSON.stringify({ video: 'Cam', audio: '' }), '`none` is nothing');
+    same(cap.composeSourcePath('Cam', 'Mic', 'dshow'), 'video=Cam:audio=Mic', 'dshow keeps its own');
+    same(cap.sourceArg({ name: '/dev/video0', description: 'Webcam', mediaTypes: ['video'] }, '', 'v4l2'),
+         '/dev/video0', 'and v4l2 opens the device it listed');
+}
+
 screenshot('out/ui-capture.png');
 console.log(`\n${checks} checks passed`);

@@ -2,6 +2,7 @@
 // capability queries. See ffmpeg_capabilities.h.
 
 #include "ffmpeg_capabilities.h"
+#include "ffmpeg_report.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -395,6 +396,53 @@ bool isInputDevice(const std::string& name) {
     return isKnownDevice(inputDeviceFormats(), ifmt);
 }
 
+/// avfoundation's own listing, which it gives only in its log.
+///
+/// It has no `get_device_list`, so libavdevice answers ENOSYS, and the Capture
+/// stage said "named directly" — leaving somebody who wanted to record the
+/// screen to know that the screen is called `Capture screen 0`. What it does
+/// have is `-list_devices true`, which prints
+///
+///     AVFoundation video devices:
+///     [0] FaceTime HD Camera
+///     [1] Capture screen 0
+///     AVFoundation audio devices:
+///     [0] MacBook Pro Microphone
+///
+/// and then fails the open on purpose. The lines are caught by a `LogTap` on
+/// this thread, so they reach neither the console nor a render's report.
+static bool listedInLog(const AVInputFormat* ifmt, DeviceSourceList& out) {
+    std::vector<std::string> lines;
+    {
+        LogTap tap(&lines);
+        AVDictionary* opts = nullptr;
+        av_dict_set(&opts, "list_devices", "1", 0);
+        AVFormatContext* ctx = nullptr;
+        avformat_open_input(&ctx, "", ifmt, &opts);
+        if (ctx) avformat_close_input(&ctx);
+        av_dict_free(&opts);
+    }
+    const char* kind = nullptr;
+    for (const std::string& line : lines) {
+        if (line.find("video devices:") != std::string::npos) { kind = "video"; continue; }
+        if (line.find("audio devices:") != std::string::npos) { kind = "audio"; continue; }
+        if (!kind || line.size() < 4 || line[0] != '[') continue;
+        const size_t close = line.find("] ");
+        if (close == std::string::npos) continue;
+        DeviceSource s;
+        s.name = line.substr(close + 2);
+        // Newer builds append `  [uid:…]`, which is not part of the name the
+        // device answers to.
+        const size_t uid = s.name.find("  [uid:");
+        if (uid != std::string::npos) s.name.resize(uid);
+        s.description = s.name;
+        s.mediaTypes.push_back(kind);
+        out.sources.push_back(std::move(s));
+    }
+    out.ok = !out.sources.empty();
+    return out.ok;
+}
+
 DeviceSourceList deviceSources(const std::string& name) {
     ensureDevices();
     DeviceSourceList out;
@@ -406,6 +454,10 @@ DeviceSourceList deviceSources(const std::string& name) {
 
     AVDeviceInfoList* list = nullptr;
     const int rc = avdevice_list_input_sources(ifmt, nullptr, nullptr, &list);
+    if ((rc < 0 || !list) && std::strcmp(ifmt->name, "avfoundation") == 0) {
+        if (list) avdevice_free_list_devices(&list);
+        if (listedInLog(ifmt, out)) return out;
+    }
     if (rc < 0 || !list) {
         // ENOSYS is the ordinary answer from a device with nothing to
         // enumerate — gdigrab takes a rectangle rather than a device name —

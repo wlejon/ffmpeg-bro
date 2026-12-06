@@ -168,7 +168,23 @@ const char* sourceOf(void* ptr) {
 /// its words.
 thread_local int g_quiet = 0;
 
+/// Where this thread's lines go instead, under a `LogTap`.
+thread_local std::vector<std::string>* g_tap = nullptr;
+
 void capture(void* ptr, int level, const char* fmt, va_list vl) {
+    if (g_tap) {
+        if (level > AV_LOG_INFO) return;
+        char tapped[1024];
+        int pre = 0;
+        va_list copy;
+        va_copy(copy, vl);
+        av_log_format_line2(ptr, level, fmt, copy, tapped, sizeof(tapped), &pre);
+        va_end(copy);
+        size_t n = std::strlen(tapped);
+        while (n && (tapped[n - 1] == '\n' || tapped[n - 1] == '\r')) tapped[--n] = 0;
+        if (n) g_tap->emplace_back(tapped, n);
+        return;
+    }
     if (g_quiet > 0) return;
     // The console and the report want different amounts of the same stream, and
     // this is the only place that can serve both: `av_log_set_level` governs
@@ -243,6 +259,9 @@ void capture(void* ptr, int level, const char* fmt, va_list vl) {
 }
 
 } // namespace
+
+LogTap::LogTap(std::vector<std::string>* lines) : prev_(g_tap) { g_tap = lines; }
+LogTap::~LogTap() { g_tap = prev_; }
 
 LogQuiet::LogQuiet() { g_quiet++; }
 LogQuiet::~LogQuiet() { g_quiet--; }

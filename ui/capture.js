@@ -239,6 +239,15 @@ const HINTS = {
     vfwcap: '0',
 };
 
+/// Options a device starts with, where its own default is one no device takes.
+/// avfoundation asks for 29.97 fps unless told otherwise, and the FaceTime
+/// cameras offer 15–30 and fail the open on 29.97 with "Input/output error";
+/// 30 is inside every range a Mac camera lists. Set in the options like any
+/// other, so it shows and can be changed.
+const START_OPTIONS = {
+    avfoundation: { framerate: '30' },
+};
+
 const cards = [];   // parallel to capture.inputs
 
 const sharedContext = {
@@ -338,14 +347,32 @@ function forgetLostPads() {
 }
 
 function defaultPath() {
-    // Somewhere that always exists, named for when it was taken. A recording is
-    // a real file and not a preview, so it is not overwritten on the next one:
-    // the second take is not a correction of the first.
+    // Named for when it was taken. A recording is a real file and not a
+    // preview, so it is not overwritten on the next one: the second take is
+    // not a correction of the first.
     const now = new Date();
     const two = (n) => String(n).padStart(2, '0');
     const stamp = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}` +
                   `-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+    const dir = moviesDir();
+    if (dir) return `${dir}/capture-${stamp}.mkv`;
     try { return bro.ffmpeg.tempPath(`capture-${stamp}.mkv`); } catch (e) { return ''; }
+}
+
+/// Where a recording is kept unless somebody says otherwise: the folder the
+/// system keeps films in. It used to be the temp directory, which is a place a
+/// take is cleared out of rather than kept — the one file there is no second
+/// copy of. The temp directory is still the answer where neither exists.
+function moviesDir() {
+    try {
+        const fs = require('fs');
+        const home = require('os').homedir();
+        for (const name of ['Movies', 'Videos']) {
+            const dir = `${home}/${name}`;
+            if (fs.existsSync(dir)) return dir;
+        }
+    } catch (e) { /* no home: the temp directory */ }
+    return '';
 }
 
 /// The inputs this recording reads, as the document's own objects.
@@ -589,11 +616,11 @@ export function activate(name) {
     if (list.ok && list.sources.length) {
         const first = list.sources.find((s) => (s.mediaTypes || []).indexOf('video') >= 0) ||
                       list.sources[0];
-        path = sourceArg(first);
+        path = sourceArg(first, '', name);
     } else if (HINTS[name]) {
         path = HINTS[name];
     }
-    const input = addInput({ path, format: name, options: {} });
+    const input = addInput({ path, format: name, options: Object.assign({}, START_OPTIONS[name] || {}) });
     capture.inputs.push(input.id);
     focus = capture.inputs.length - 1;
     projectChanged('inputs');

@@ -78,9 +78,33 @@ function drawDevices() {
     });
 }
 
-export function parseSourcePath(path) {
+// ── a device's "-i", spelled its own way ───────────────────────────────────
+//
+// **Each device names a camera and a mic in its own words**, and this used to
+// write dshow's for all of them: `video=FaceTime HD Camera` is what dshow
+// opens and what avfoundation fails with "Input/output error". avfoundation's
+// is `camera:mic` — `FaceTime HD Camera`, `:MacBook Pro Microphone`, or both
+// either side of the colon. Anything else (v4l2, alsa, pulse) opens one thing
+// by the name it listed.
+
+/// The name a listed source is opened by. dshow's `device_name` is a long
+/// moniker and its description the friendly name it also answers to.
+export function sourceName(s, format) {
+    return format === 'dshow' ? (s.description || s.name) : (s.name || s.description);
+}
+
+export function parseSourcePath(path, format) {
     let video = '', audio = '';
     if (!path) return { video, audio };
+    if (format === 'avfoundation') {
+        const at = path.lastIndexOf(':');
+        if (at < 0) return { video: path, audio };
+        video = path.slice(0, at);
+        audio = path.slice(at + 1);
+        if (video === 'none') video = '';
+        if (audio === 'none') audio = '';
+        return { video, audio };
+    }
     const vMatch = path.match(/(?:^|:)video=([^:]+)/);
     if (vMatch) video = vMatch[1];
     const aMatch = path.match(/(?:^|:)audio=([^:]+)/);
@@ -91,25 +115,28 @@ export function parseSourcePath(path) {
     return { video, audio };
 }
 
-export function composeSourcePath(video, audio) {
+export function composeSourcePath(video, audio, format) {
+    if (format === 'avfoundation') return audio ? `${video || ''}:${audio}` : (video || '');
+    if (format && format !== 'dshow') return video || audio || '';
     const parts = [];
     if (video) parts.push(`video=${video}`);
     if (audio) parts.push(`audio=${audio}`);
     return parts.join(':');
 }
 
-export function sourceArg(s, audioName) {
+export function sourceArg(s, audioName, format) {
     if (typeof s === 'string') {
-        return composeSourcePath(s, audioName);
+        return composeSourcePath(s, audioName, format);
     }
     if (!s) return '';
     if (s.video || s.audio) {
-        return composeSourcePath(s.video, s.audio);
+        return composeSourcePath(s.video, s.audio, format);
     }
     const kinds = s.mediaTypes || [];
-    if (kinds.indexOf('video') >= 0) return `video=${s.description || s.name}`;
-    if (kinds.indexOf('audio') >= 0) return `audio=${s.description || s.name}`;
-    return s.description || s.name;
+    const name = sourceName(s, format);
+    if (kinds.indexOf('video') >= 0) return composeSourcePath(name, '', format);
+    if (kinds.indexOf('audio') >= 0) return composeSourcePath('', name, format);
+    return name;
 }
 
 function sourceRows(inp) {
@@ -135,21 +162,24 @@ function sourceRows(inp) {
 
     const videoSources = list.sources.filter((s) => (s.mediaTypes || []).indexOf('video') >= 0);
     const audioSources = list.sources.filter((s) => (s.mediaTypes || []).indexOf('audio') >= 0);
-    const { video: curVideo, audio: curAudio } = parseSourcePath(inp.path);
+    const fmt = inp.format;
+    const { video: curVideo, audio: curAudio } = parseSourcePath(inp.path, fmt);
+    // Whether this device takes a camera and a mic in one `-i`.
+    const joins = fmt === 'dshow' || fmt === 'avfoundation';
 
     if (videoSources.length) {
         const vSelect = el('select', {
             cls: 'wide', 'data-f': 'capvsrc',
             title: 'Select video source',
             on: { change: (e) => {
-                const nextPath = composeSourcePath(e.target.value, curAudio);
+                const nextPath = composeSourcePath(e.target.value, joins ? curAudio : '', fmt);
                 ctx.change(inp, { path: nextPath });
             } }
         }, [
             el('option', { value: '', text: 'No video source', selected: !curVideo })
         ].concat(videoSources.map((s) => {
-            const name = s.description || s.name;
-            return el('option', { value: name, text: name, selected: name === curVideo });
+            const name = sourceName(s, fmt);
+            return el('option', { value: name, text: s.description || name, selected: name === curVideo });
         })));
         out.push(row('Video source', vSelect));
     }
@@ -159,29 +189,35 @@ function sourceRows(inp) {
             cls: 'wide', 'data-f': 'capasrc',
             title: 'Select audio source',
             on: { change: (e) => {
-                const nextPath = composeSourcePath(curVideo, e.target.value);
+                const nextPath = composeSourcePath(joins ? curVideo : '', e.target.value, fmt);
                 ctx.change(inp, { path: nextPath });
             } }
         }, [
             el('option', { value: '', text: 'No audio source', selected: !curAudio })
         ].concat(audioSources.map((s) => {
-            const name = s.description || s.name;
-            return el('option', { value: name, text: name, selected: name === curAudio });
+            const name = sourceName(s, fmt);
+            return el('option', { value: name, text: s.description || name, selected: name === curAudio });
         })));
         out.push(row('Audio source', aSelect));
     }
 
     for (const s of list.sources) {
-        const arg = sourceArg(s);
-        const selected = arg === inp.path ||
-            ((s.mediaTypes || []).indexOf('video') >= 0 && (s.description || s.name) === curVideo) ||
-            ((s.mediaTypes || []).indexOf('audio') >= 0 && (s.description || s.name) === curAudio);
+        const name = sourceName(s, fmt);
+        const isVideo = (s.mediaTypes || []).indexOf('video') >= 0;
+        const isAudio = (s.mediaTypes || []).indexOf('audio') >= 0;
+        const selected = sourceArg(s, '', fmt) === inp.path ||
+            (isVideo && name === curVideo) || (isAudio && name === curAudio);
+        // A sound source clicked while a camera is chosen joins it rather than
+        // replacing it, on a device that opens both as one input.
+        const target = isAudio && !isVideo && joins && curVideo && !curAudio
+            ? composeSourcePath(curVideo, name, fmt)
+            : sourceArg(s, '', fmt);
 
         out.push(el('div', {
             cls: 'cap-device' + (selected ? ' on' : ''),
-            'data-source': s.description || s.name,
-            title: `Capture from ${s.description || s.name}`,
-            on: { click: () => setSource(arg, inp) },
+            'data-source': name,
+            title: `Capture from ${s.description || name}`,
+            on: { click: () => setSource(target, inp) },
         }, [
             div('cap-device-text', [
                 div('cap-device-name', s.description || s.name),
@@ -192,7 +228,7 @@ function sourceRows(inp) {
     if (!list.sources.length)
         out.push(div('cap-note dim', 'Nothing plugged in.'));
 
-    if (audioSources.length && inp.path.indexOf('video=') === 0)
+    if (audioSources.length && joins && curVideo && !curAudio)
         out.push(el('div', {
             cls: 'cap-note dim', text: 'Click a sound source to add a mic.',
             title: 'Add sound source',
@@ -206,15 +242,8 @@ function sourceRows(inp) {
     return out;
 }
 
-function setSource(arg, inp) {
+function setSource(path, inp) {
     if (!inp) return;
-    // A sound source clicked while a camera is chosen joins it rather than
-    // replacing it: `video=Cam:audio=Mic` is one input and two streams, which
-    // is what dshow means by it.
-    const path = (arg.indexOf('audio=') === 0 && inp.path.indexOf('video=') === 0 &&
-                  inp.path.indexOf(':audio=') < 0)
-        ? `${inp.path}:${arg}`
-        : arg;
     ctx.change(inp, { path });
 }
 
