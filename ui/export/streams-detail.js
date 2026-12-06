@@ -219,6 +219,12 @@ function namingRows(s, restate) {
 // words, what the current in-point costs — because a strip answers "where" and
 // only a sentence answers "and what does that mean".
 
+/// A span's end as the field shows it: to the millisecond. The value a trim
+/// follows is wherever the pointer let go, 2.036727879799665, and a field five
+/// digits wide showed "2.036" with the rest under its spinner. Only the shown
+/// text is rounded; the row keeps what it was given until somebody types.
+function secs(v) { return String(Math.round((Number(v) || 0) * 1000) / 1000); }
+
 function copyRows(s, restate) {
     // **A subtitle stream has no keyframes**, and for a while that was taken to
     // mean there was nothing to draw a window against. Every cue does stand on
@@ -248,8 +254,8 @@ function copyRows(s, restate) {
     const total = input ? inputLength(input) : 0;
 
     const num = (key, placeholder) => el('input', {
-        cls: 'num', 'data-f': `copy-${key}`, type: 'number', min: 0, step: 0.1,
-        value: Number(s[key]) || 0, placeholder,
+        cls: 'num secs', 'data-f': `copy-${key}`, type: 'number', min: 0, step: 0.1,
+        value: secs(s[key]), placeholder,
         on: { change: (e) => {
             s[key] = Math.max(0, Number(e.target.value) || 0);
             // Restated first, then redrawn. `restate` closes over the tail of
@@ -376,8 +382,8 @@ function followRow(s, restate) {
 /// marks go on describing the previous one.
 function subNum(s, key, restate) {
     return el('input', {
-        cls: 'num', 'data-f': `copy-${key}`, type: 'number', min: 0, step: 0.1,
-        value: Number(s[key]) || 0,
+        cls: 'num secs', 'data-f': `copy-${key}`, type: 'number', min: 0, step: 0.1,
+        value: secs(s[key]),
         on: { change: (e) => {
             s[key] = Math.max(0, Number(e.target.value) || 0);
             // `restate` ends in `hooks.restated()` already; saying it twice ran

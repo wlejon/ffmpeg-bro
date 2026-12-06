@@ -716,6 +716,8 @@ textarea:focus { border-color: var(--accent); outline: none; }
 /* A field whose selection disagrees. Empty rather than showing one clip's
    value, so tabbing past it cannot silently apply that value to the rest. */
 input.num.mixed { color: var(--dim); border-style: dashed; }
+/* Seconds to the millisecond, "123.456", beside the spinner. */
+input.num.secs { width: 84px; }
 input[type=range] { width: 130px; }
 .row input[type=range] { width: 96px; }
 

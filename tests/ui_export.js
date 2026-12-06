@@ -2255,6 +2255,24 @@ console.log('\na stream copied rather than encoded');
     from.value = String(between);
     from.dispatchEvent(new Event('change'));
     pump(80);
+    {
+        // A followed trim writes wherever the pointer let go; the field showed
+        // "2.036" of 2.036727879799665 with the rest under its spinner.
+        const f = q('#ex-streams [data-f="copy-copyFrom"]');
+        const row = S.streams.find((r) => Number(r.copyFrom) === Number(f.value));
+        if (row) {
+            const was = row.copyFrom;
+            row.copyFrom = 2.036727879799665;
+            A.exporter.redraw();
+            pump(20);
+            const shown = q('#ex-streams [data-f="copy-copyFrom"]').value;
+            ok(shown === '2.037', `an in-point is shown to the millisecond ("${shown}")`);
+            ok(row.copyFrom === 2.036727879799665, 'and kept as it was given');
+            row.copyFrom = was;
+            A.exporter.redraw();
+            pump(20);
+        } else ok(false, 'the copy row behind the From field was found');
+    }
 
     ok(qq('#ex-streams .ex-kf').length === keys.times.length,
        `the keyframes are drawn, one mark each (${qq('#ex-streams .ex-kf').length})`);
