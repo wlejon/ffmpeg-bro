@@ -502,9 +502,6 @@ function listSection(key, title, count, build) {
 function addRow() {
     const sub = holdsSubtitles(settings.container);
     const data = copyChoices('data').length > 0;
-    // Said only where somebody has opened something, so an empty stage is not
-    // lectured about a stream kind it has no file to have one of.
-    const opened = inputs.some((i) => i && i.probe);
     return [
         div('ex-add', [
             addButton('Video', 'video'),
@@ -529,9 +526,9 @@ function addRow() {
             'Matroska holds ass, subrip and webvtt; mp4 holds mov_text — or burn them into ' +
             'the picture with a subtitles filter on the Graph stage, which any container ' +
             'takes.'),
-        (data || !opened) ? null : div('ex-note dim',
-            'No open input has a data stream — telemetry, timecode, timed metadata — so ' +
-            'there is none to carry through, and one cannot be made here.'),
+        // No sentence for a missing Data button: it was under every ordinary
+        // render, about telemetry nobody had, and the button simply appears
+        // when an open input has a data stream to carry.
     ];
 }
 

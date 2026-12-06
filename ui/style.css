@@ -699,6 +699,20 @@ input.num {
     font-family: Consolas, monospace;
     font-size: 11px;
 }
+/* Every text field, which had no rule at all and so came out as the engine's
+   default — a white box with black text on a dark page: the output path, the
+   title, every option search. Dark like the number fields beside them. */
+input[type=text], input[type=search], input[type=url], input:not([type]), textarea {
+    background: #0e1014;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2px 5px;
+}
+input[type=text]::placeholder, input[type=search]::placeholder,
+input:not([type])::placeholder, textarea::placeholder { color: var(--dim); }
+input[type=text]:focus, input[type=search]:focus, input:not([type]):focus,
+textarea:focus { border-color: var(--accent); outline: none; }
 /* A field whose selection disagrees. Empty rather than showing one clip's
    value, so tabbing past it cannot silently apply that value to the rest. */
 input.num.mixed { color: var(--dim); border-style: dashed; }
