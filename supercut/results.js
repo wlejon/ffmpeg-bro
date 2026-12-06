@@ -399,6 +399,13 @@ function drawChannel() {
     });
 }
 
+/// A folder's place, short enough for the controls row: its last two parts
+/// (the whole path is the tooltip).
+function shortPath(p) {
+    const parts = String(p).split(/[\\/]+/).filter(Boolean);
+    return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : String(p);
+}
+
 function drawControls() {
     put(nodes.controls, () => {
         // **One parameter: which channel.** This said "nothing to set — what the
@@ -408,8 +415,13 @@ function drawControls() {
         // and a channel nobody has pulled is a valid answer to it.
         if (tab === 'recordings') {
             const folder = acquire.showingFolder();
+            // **A folder is named as one, not typed into a channel box.** The
+            // box held "vids" under a "a Twitch channel" placeholder, which read
+            // as a broadcaster called vids. A folder gets its own label — name,
+            // and where it is — with `Re-scan` beside it, and the box is left
+            // empty for the other question, a channel to look up.
             const box = el('input', {
-                type: 'text', id: 'f-channel', value: acquire.channelName(),
+                type: 'text', id: 'f-channel', value: folder ? '' : acquire.channelName(),
                 placeholder: 'a Twitch channel',
                 // **Committed on the press and on Enter, never on `input`.**
                 // Every commit is an HTTP request to Twitch, which is the one
@@ -423,15 +435,29 @@ function drawControls() {
             // `acquire.lookUp`, and a second button for the second one would be
             // a control that is dead for every channel the other is alive for.
             const btn = el('button', {
-                cls: 'text', text: folder ? 'Re-scan' : 'Look up',
+                cls: 'text', id: 'f-lookup', text: 'Look up',
                 disabled: acquire.busy(),
                 on: { click: () => go() },
             });
-            function go() {
-                if (acquire.busy()) return;
+            const path = acquire.folderPath();
+            const here = folder ? el('span', { cls: 'pair', id: 'f-here' }, [
+                el('span', {
+                    cls: 'folder-name', text: `folder ${acquire.channelName()}`,
+                    title: path,
+                }),
+                path ? el('span', { cls: 'folder-path', text: shortPath(path), title: path }) : null,
+                el('button', {
+                    cls: 'text', id: 'f-rescan', text: 'Re-scan',
+                    title: 'Take in whatever has appeared in the folder since',
+                    disabled: acquire.busy(),
+                    on: { click: () => go(acquire.channelName()) },
+                }),
+            ].filter(Boolean)) : null;
+            function go(name = box.value) {
+                if (acquire.busy() || !String(name || '').trim()) return;
                 btn.disabled = true;
                 drawNote();
-                acquire.lookUp(box.value).then(() => {
+                acquire.lookUp(name).then(() => {
                     // The whole tab, because a look-up changes the channel the
                     // box is showing as well as every row under it.
                     search();
@@ -459,7 +485,7 @@ function drawControls() {
             // Wrapped together, because they are one offer in two pickers: the
             // controls row wraps, and a `Folder…` on one line with its `Files…`
             // on the next reads as two unrelated buttons.
-            const kids = [box, btn, el('span', { cls: 'pair' }, [
+            const kids = [...(here ? [here] : []), box, btn, el('span', { cls: 'pair' }, [
                 el('button', {
                     cls: 'text', id: 'f-folder', text: 'Folder…',
                     title: 'Add every video in a folder',

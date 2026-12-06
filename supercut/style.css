@@ -183,6 +183,9 @@ label.check { display: inline-flex; align-items: center; gap: 5px; color: var(--
 
 /* Two pickers for one offer — they wrap together or not at all. */
 #f-controls .pair { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+#f-here { margin-right: 8px; }
+#f-here .folder-name { color: #e8e8e8; }
+#f-here .folder-path { color: #8a8f98; font-size: 11px; }
 /* A refusal on the tab's own line: what a build would not do, and why. */
 .note.bad { color: var(--bad); }
 

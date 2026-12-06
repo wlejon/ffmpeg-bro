@@ -956,6 +956,11 @@ console.log('\nfootage already here');
         const listText = () => (document.getElementById('f-list') || {}).textContent || '';
         for (let i = 0; i < 50 && listText().indexOf('landscape') < 0; i++) pump(20);
         ok(listText().indexOf('portrait') < 0, 'the channel is on screen without the second file');
+        // A folder is named as a folder, with its own Re-scan, and the channel
+        // box is left for a broadcaster rather than holding the folder's name.
+        const box = document.getElementById('f-channel');
+        ok(!!document.getElementById('f-rescan') && box && box.value === '',
+           `a folder has its own Re-scan and the channel box is empty (${box && JSON.stringify(box.value)})`);
         const more = local.adopt([second], CHAN);
         ok(more.added.length === 1, 'a second file is adopted');
         local.measure(CHAN);

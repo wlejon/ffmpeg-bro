@@ -204,9 +204,10 @@ recording is already here — and with three conditions a download cannot be in:
 recording like any other: the words are searchable, `+` cuts a moment out of it,
 and the Line tab can say things out of it.
 
-**Press the same button again to look at the folder again.** Where a broadcaster
-gets **Look up**, a folder gets **Re-scan**: it takes in whatever has appeared
-since and leaves everything already transcribed alone. Nothing is ever removed by
+**Re-scan looks at the folder again.** A folder on screen is named above the
+list — `folder vids`, and where it is — with **Re-scan** beside it; the channel
+box stays empty for looking up a broadcaster. Re-scan takes in whatever has
+appeared since and leaves everything already transcribed alone. Nothing is ever removed by
 a re-scan.
 
 For a folder of five hundred clips, `adopt` on the command line below does the

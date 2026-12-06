@@ -242,8 +242,9 @@ export function about() {
     const vods = searched();
     const hours = vods.reduce((n, v) => n + (v.seconds || 0), 0) / 3600;
     const words = vods.reduce((n, v) => n + (v.words || 0), 0);
-    const what = only ? `${vods.length} of ${channel.vods.length} recordings`
-                      : `${vods.length} recordings`;
+    const of = only ? channel.vods.length : vods.length;
+    const what = (only ? `${vods.length} of ${of}` : `${of}`) +
+                 (of === 1 ? ' recording' : ' recordings');
     return `${what} · ${hours.toFixed(1)} h · ${words.toLocaleString()} words`;
 }
 

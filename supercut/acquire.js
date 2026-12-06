@@ -180,7 +180,7 @@ export function note() {
     // line about a checkpoint on it would be a warning about work nobody has
     // started. `Model…` beside the channel box is the press either way.
     const noModel = disk > words && !speech() && !onModel;
-    return `${rows.length} recordings · ${disk} on disk · ${words} transcribed` +
+    return `${rows.length} recording${rows.length === 1 ? '' : 's'} · ${disk} on disk · ${words} transcribed` +
            (being ? ` · measuring ${being}` : '') +
            (noModel ? ' · no speech model' : '') +
            (onModel ? ` · ${onModel}` : '');
@@ -355,6 +355,9 @@ function refold(name) {
 /// (`corpus/local.js`), read through here so that `results.js` goes on having
 /// exactly one opinion about a recording's condition.
 export function showingFolder() { return !!login && local.isLocal(login); }
+
+/// Where the folder being shown was adopted from, or '' for a broadcaster.
+export function folderPath() { return showingFolder() ? local.folderOf(login) : ''; }
 
 /// Every folder already adopted, for the picker beside the box.
 export function folders() { return local.localChannels(); }
