@@ -633,20 +633,19 @@ mix.draw();
 drawBar();
 drawDoc();
 
-// A file named on the command line. A document becomes the edit; anything else
-// is a recording, and the whole of it goes in the mix.
-try {
-    const start = bro.ffmpeg.openOnStart;
-    if (start) {
+// The files named on the command line. A document becomes the edit; anything
+// else is a recording, and the whole of it goes in the mix, in order.
+for (const start of Array.from(bro.ffmpeg.openAllOnStart || [], String)) {
+    try {
         if (start.toLowerCase().endsWith(`.${documentModel.EXTENSION}`)) {
             documentModel.load(start);
             adopt();
         } else {
             addMoment({ path: start, name: start, from: 0, to: 0 });
         }
+    } catch (e) {
+        flash(String((e && e.message) || e), true);
     }
-} catch (e) {
-    flash(String((e && e.message) || e), true);
 }
 
 requestAnimationFrame(frame);

@@ -68,9 +68,10 @@ inline bool locateApp(const char* dir, bro::engine::EngineConfig& config) {
 /// Deriving it would have quietly renamed that file and thrown away everybody's
 /// window size to save one argument.
 ///
-/// `argv[1]`, if there is one, is a media file, and it reaches the UI as
-/// `bro.ffmpeg.openOnStart` rather than as the launch target: the engine is
-/// being handed the application, so the file cannot arrive the usual way.
+/// Every argument is a media file (or a document), and they reach the UI as
+/// `bro.ffmpeg.openOnStart` / `openAllOnStart` rather than as the launch
+/// target: the engine is being handed the application, so the files cannot
+/// arrive the usual way.
 inline int runApp(const char* dir, const char* title, const char* settingsFile,
                   int argc, char* argv[]) {
     // First of all, because everything below this line logs: a build's
@@ -98,7 +99,9 @@ inline int runApp(const char* dir, const char* title, const char* settingsFile,
     }
     bro::engine::publishLaunchEnv(config);
 
-    if (argc >= 2) setInitialMedia(bro::engine::absolutePath(argv[1]));
+    std::vector<std::string> media;
+    for (int i = 1; i < argc; ++i) media.push_back(bro::engine::absolutePath(argv[i]));
+    setInitialMedia(std::move(media));
 
     try {
         bro::engine::Engine engine(config);

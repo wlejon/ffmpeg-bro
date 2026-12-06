@@ -24,10 +24,10 @@
 namespace ffmpegbro {
 
 namespace {
-std::string g_initialMedia;
+std::vector<std::string> g_initialMedia;
 }
 
-void setInitialMedia(const std::string& path) { g_initialMedia = path; }
+void setInitialMedia(std::vector<std::string> paths) { g_initialMedia = std::move(paths); }
 
 void installFfmpegBindings(bro::engine::Engine& /*engine*/) {
     namespace ev = bronze::embed;
@@ -70,11 +70,14 @@ void installFfmpegBindings(bro::engine::Engine& /*engine*/) {
         installProxy(rootTable);
         installCapture(rootTable);
 
+        // `openOnStart` is the first, which is all a document or a single
+        // recording needs; `openAllOnStart` is every one, in order.
         if (g_initialMedia.empty()) {
             rootTable.value("openOnStart", ev::null());
         } else {
-            rootTable.value("openOnStart", g_initialMedia);
+            rootTable.value("openOnStart", g_initialMedia.front());
         }
+        rootTable.value("openAllOnStart", stringsToJs(g_initialMedia));
     }
 }
 

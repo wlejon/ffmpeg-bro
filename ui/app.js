@@ -157,7 +157,7 @@ const sharedContext = {
     scheduleSeek, finalSeek, needs, busyWord, drawPending,
     setOutputPreview, syncOutputPicture, setSoftCues,
     openDocument, saveDocument, newDocument, stepHistory,
-    openSpec, settleProbes, hasAwaitingProbes,
+    openSpec, openBatch, settleProbes, hasAwaitingProbes,
     setControlsEnabled, updateCropUI, syncUI,
 };
 bindAppPlaybackContext(sharedContext);

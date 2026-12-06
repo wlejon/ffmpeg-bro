@@ -26,7 +26,10 @@ int main(int argc, char* argv[]) {
         std::fprintf(stderr,
             "ffmpeg-bro -- a comprehensive UI on ffmpeg\n"
             "\n"
-            "Usage: ffmpeg-bro [media-file]\n");
+            "Usage: ffmpeg-bro [media-file | document.fbro] ...\n"
+            "\n"
+            "Several media files open as one drop of them does: two go on the\n"
+            "timeline one after the other, three or more as a grid.\n");
         return 0;
     }
     return ffmpegbro::runApp("ui", "ffmpeg-bro", ".bro_settings.json", argc, argv);

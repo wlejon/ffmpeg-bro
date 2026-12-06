@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
         std::fprintf(stderr,
             "supercut -- find what was said, and cut it together\n"
             "\n"
-            "Usage: supercut [document.fbro]\n"
+            "Usage: supercut [document.fbro | recording] ...\n"
             "\n"
             "Reads the corpus written by `tools/supercut.js index <channel>`\n"
             "at build/corpus/find.json, relative to the working directory.\n");

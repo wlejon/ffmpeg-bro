@@ -2,6 +2,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace bro::engine {
 class Engine;
@@ -9,10 +10,11 @@ class Engine;
 
 namespace ffmpegbro {
 
-// A media file named on the command line. Surfaced as
-// `bro.ffmpeg.openOnStart` — a binding rather than an environment variable so
-// the UI needs nothing from the Node compatibility layer to find it.
-void setInitialMedia(const std::string& path);
+// The files named on the command line, absolute. Surfaced as
+// `bro.ffmpeg.openOnStart` (the first) and `bro.ffmpeg.openAllOnStart` (all of
+// them) — a binding rather than an environment variable so the UI needs
+// nothing from the Node compatibility layer to find them.
+void setInitialMedia(std::vector<std::string> paths);
 
 // Install `bro.ffmpeg` into a realm. Wired through
 // EngineConfig::installHostBindings so every realm (reloads, iframes) gets it.

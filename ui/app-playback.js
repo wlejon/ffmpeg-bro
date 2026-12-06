@@ -907,18 +907,21 @@ export function initAppPlayback() {
     drawDocument();
     drawHistory();
 
-    // A file named on the command line, handed over by the host binding. A document
-    // too: the same argument opens one, because "open this" is one act and which
-    // kind of file it is, is something the extension already says.
-    if (bro.ffmpeg.openOnStart) {
-        const start = String(bro.ffmpeg.openOnStart);
-        if (start.toLowerCase().endsWith(`.${doc.EXTENSION}`)) {
-            try { documentOpened(doc.load(start)); }
-            catch (e) { ctx.flash(String((e && e.message) || e)); }
-        } else {
-            open(start);
-        }
+    // The files named on the command line, handed over by the host binding. A
+    // document too: the same argument opens one, because "open this" is one act
+    // and which kind of file it is, is something the extension already says.
+    // Several media files are one gesture, opened as a drop of them is —
+    // `ffmpeg-bro a.mp4 b.mp4` used to open a.mp4 and say nothing about b.
+    const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
+    const isDoc = (p) => p.toLowerCase().endsWith(`.${doc.EXTENSION}`);
+    const docStart = starts.find(isDoc);
+    if (docStart) {
+        try { documentOpened(doc.load(docStart)); }
+        catch (e) { ctx.flash(String((e && e.message) || e)); }
     }
+    const media = starts.filter((p) => !isDoc(p));
+    if (media.length === 1) open(media[0]);
+    else if (media.length > 1) ctx.openBatch(media);
 
     // Everything above is where this edit started, so it is where the history
     // starts. After `openOnStart`, because a file named on the command line is what
