@@ -239,7 +239,7 @@ connected — which is the point, since a URL that isn't there *yet* is
 precisely what this is for. An option nothing recognised is likewise reported
 at the end rather than before the first frame.
 
-The command bar prints `-f fifo`, with the real muxer as `-fifo_format`'s
+In ffmpeg's terms that is `-f fifo`, with the real muxer as `-fifo_format`'s
 argument and its own options in `-format_opts` rather than as flags — a
 `-movflags` handed to `fifo` itself is an error.
 
@@ -301,9 +301,8 @@ encode, are one Stop button and one row of progress, with the status naming
 which output and which pass it is on. A version carries its own composited
 stack at its own scale — a clip filling a 1920-wide canvas is not simply
 cropped or stretched onto a 1280-wide one — so it renders as this application
-would render that size, not the master scaled afterward. The command bar
-prints a whole invocation per version, each with its own filter chain scaled
-to its own size.
+would render that size, not the master scaled afterward. Each version is a
+whole invocation, with its own filter chain scaled to its own size.
 
 Two versions aimed at the same path is on the warnings list rather than
 refused outright: the render succeeds and one of the two files you paid for

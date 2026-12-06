@@ -270,7 +270,6 @@ ok(!el('rep-body').classList.contains('hidden'),
 console.log('\nwhat it costs the window');
 const body = el('rep-body');
 const foot = el('reportbar');
-const cmdbar = el('commandbar');
 const tall = (n) => (n && n.getBoundingClientRect ? n.getBoundingClientRect().height : 0);
 
 ok(!body.classList.contains('hidden'), 'the drawer is open to be measured');
@@ -291,11 +290,12 @@ pump(120);
 ok(el('rep-body').classList.contains('hidden'), 'R shuts it again');
 ok(tall(body) === 0, `and shut it takes no room at all (${tall(body)}px)`);
 ok(tall(foot) < 40, `the footer is the one-line bar again (${Math.round(tall(foot))}px)`);
-// The one that is visible from across the room: the drawer used to push this
-// off the bottom edge, which is how a window with no command bar in it happens.
-const cmdBottom = cmdbar.getBoundingClientRect().bottom;
-ok(cmdBottom <= window.innerHeight + 1,
-   `and the command bar is still on the screen (bottom ${Math.round(cmdBottom)} of ` +
+// The one that is visible from across the room: an open drawer used to push
+// the bar under it off the bottom edge. The report's own bar is the last one
+// in the window now, so it is the one that has to stay on screen.
+const footBottom = foot.getBoundingClientRect().bottom;
+ok(footBottom <= window.innerHeight + 1,
+   `and the report bar is still on the screen (bottom ${Math.round(footBottom)} of ` +
    `${window.innerHeight})`);
 
 // ── a damaged file is said as one, not as errors ───────────────────────────

@@ -965,7 +965,6 @@ button.track-lock.on { color: var(--accent); }
 
 body.fs #topbar,
 body.fs #spine,
-body.fs #commandbar,
 body.fs #reportbar,
 body.fs #inspector,
 body.fs #controls { display: none; }
@@ -2161,67 +2160,6 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
 .ex-quality { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .ex-q { display: inline-flex; align-items: baseline; gap: 4px; }
 
-/* ── the command bar ──────────────────────────────────────────────────────
-
-   Under every stage, because the invocation is the point: an application whose
-   whole argument is that ffmpeg should stop being a thing you guess at cannot
-   keep what it is about to run in a footnote on one screen.
-
-   Two kinds of statement, drawn as two. `.cmd-exact` is what the encoder is
-   actually told — those keys go to av_opt_set. `.cmd-equiv` is the
-   composition, which this binary performs itself, so the filtergraph is a
-   translation and is dimmed to say so. */
-.cmd {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    flex-shrink: 0;
-    padding: 5px 12px;
-    background: #101216;
-    border-top: 1px solid var(--line);
-    max-height: 34vh;
-}
-.cmd-toggle {
-    min-width: 20px;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--dim);
-    font-size: var(--fs-base);
-    flex-shrink: 0;
-}
-.cmd-toggle:hover { background: none; color: var(--accent); }
-.cmd-line {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--fs-sm);
-    line-height: 1.6;
-    color: var(--text);
-    /* Collapsed it is one line and elided; opened it wraps and scrolls. A
-       command that is eight hundred characters long is not a status bar.
-       The space between the spans this line is built from is a non-breaking
-       one, put there by command.js — see the note beside it. `pre` here would
-       keep an ordinary space, but it also laid each span out on a line of its
-       own, which is three lines where the design says one. */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-top: 2px;
-}
-.cmd.open { align-items: flex-start; }
-.cmd.open .cmd-line {
-    white-space: pre-wrap;
-    word-break: break-all;
-    overflow-y: auto;
-    max-height: 30vh;
-}
-.cmd-exact { color: var(--text); }
-.cmd-equiv { color: var(--dim); }
-/* Which pass a line is. Only ever present when there is more than one, so an
-   ordinary render still reads as the single invocation it is. */
-.cmd-pass { color: var(--accent); }
 
 /* The packet chain on a stream row. An ordered list, drawn as one: the order
    is the whole of the meaning, so the number and the arrows are not decoration. */
@@ -2315,22 +2253,6 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
 
 .ex-copy-note { font-size: var(--fs-sm); line-height: 1.5; padding: 3px 0; }
 .ex-copy-note.warn { color: var(--accent); }
-.cmd-note {
-    display: block;
-    color: var(--dim);
-    font-size: var(--fs-xs);
-    font-family: "Segoe UI", system-ui, sans-serif;
-    line-height: 1.6;
-    padding-top: 5px;
-    white-space: normal;
-}
-.cmd-note .lead { color: var(--accent); }
-/* Nothing to describe until there is an edit — but an edit is the only
-   condition. The Sources stage used to hide it as well, which made the claim
-   this bar exists to make ("under every stage, live") false on a quarter of
-   the application, and hid it on the one stage whose subject is the `-i`
-   arguments it opens with. */
-.cmd.empty { display: none; }
 
 /* ── the report ───────────────────────────────────────────────────────────
 

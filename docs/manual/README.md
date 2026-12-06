@@ -11,7 +11,7 @@ reader has to scroll to find out whether the thing they want is in here at all.
 Nothing was cut in the splitting and nothing was reordered; what changed is that
 everything from *Copying instead of encoding* onwards has its own heading now
 instead of sitting under **Subtitles**, where it had quietly ended up and where
-no reader looking for the command bar would have gone.
+no reader looking for it would have gone.
 
 - **[How playback works](playback.md)** — what happens between the file and the
   screen, why there is no proxy transcode, and the render itself on the monitor

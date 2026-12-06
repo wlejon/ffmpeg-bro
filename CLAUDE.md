@@ -236,7 +236,7 @@ frame for ever.
 The same document exposed a second cost that was never about the elements. A
 measurement landing — a waveform or filmstrip off `ui/analysis.js`'s worker —
 arrives on the model's change channel, and that channel's listener rebuilds the
-Sources cards, the spine, the command bar, the export rows and every element's
+Sources cards, the spine, the export rows and every element's
 source. Seventy-five clips answer with a hundred and fifty of those and they arrive
 in one drain: at 22 clips it was a **single frame of 12.9 s** against a median frame
 of 1 ms. Derived channels are excluded from the undo track and the unsaved marker
@@ -244,23 +244,22 @@ for the same reason — so the listener now returns early and marks the timeline
 for one redraw on the next frame.
 
 That last move is the general one and `needs()`/`drawPending()` in `ui/app.js`
-is where it lives. Five redraws restate the *whole* edit — `refreshPlayback`
+is where it lives. Four redraws restate the *whole* edit — `refreshPlayback`
 settles a filter chain per clip, the timeline draws a lane per clip, the spine
-and the command bar each build a render spec out of all of them, and the graph
-lays out a node per filter — so all five are priced in the size of the project
-(0.6 s, 0.5 s, 0.8 s and 2.3 s at 75 clips). Opening a document ran them several
+builds a render spec out of all of them, and the graph lays out a node per
+filter — so all four are priced in the size of the project. Opening a document ran them several
 times over: the overlay a document brings says so on its own channel, the
 document says so on the model's, restoring the session's selection says so
 again, and `closeExport()` — which every walk away from the encode side goes
-through — is *itself* a spine-and-command redraw, so walking to the Sources
-stage drew both twice. So a change **marks** what is out of date and the frame
+through — is *itself* a spine redraw, so walking to the Sources
+stage drew it twice. So a change **marks** what is out of date and the frame
 loop draws it, which took `doc.load()` on that montage from 8.0 s to 1.0 s and
 the whole blocking open from 25.9 s to 3.6 s. Two things about it are easy to get
-wrong. The frame loop draws **one** of the five per frame and rotates, starting
+wrong. The frame loop draws **one** of the four per frame and rotates, starting
 where the last pass stopped — straight priority order starves, because readings
 landing off the analysis worker mark the timeline on every frame for as long as a
-large document is being read, and a command bar that goes minutes without being
-drawn is the one failure this application refuses to have. And the **Sources
+large document is being read, and a spine that goes minutes without being drawn
+describes a render that is no longer the one that will run. And the **Sources
 stage is deliberately not among them**: it is the one whole-edit redraw that is
 not priced in the project's size (7 ms at 75 inputs, because the list is one row
 each and the detail column is the selected input only), so it is drawn directly

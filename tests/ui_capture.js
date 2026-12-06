@@ -349,7 +349,7 @@ console.log('\na file laid over the device, by the graph');
         // its file inside libavfilter, so the command has the device's input
         // and no other — and the Sources stage is where the file is accounted
         // for, under `Opened by the graph`.
-        const line = text('#cmd-line');
+        const line = A.command.currentCommand();
         same((line.match(/-i /g) || []).length, 1,
              `one -i, because a movie is not one: ${line.slice(0, 160)}`);
     }
@@ -400,8 +400,8 @@ console.log('\nand the destination can be a URL');
     ok(text('#cap-settings').indexOf('udp · linked in') >= 0,
        'the stage says whether the protocol the URL names is in this build, which is the ' +
        `one thing a path field cannot show: ${text('#cap-settings').slice(0, 120)}`);
-    ok(text('#cmd-line').indexOf('udp://127.0.0.1:45233') >= 0,
-       'and the command bar prints the URL where the filename goes');
+    ok(A.command.currentCommand().indexOf('udp://127.0.0.1:45233') >= 0,
+       'and the command has the URL where the filename goes');
     ok(!q('[data-f="caprecord"]').disabled,
        'and nothing about a URL destination is refused');
 
@@ -694,9 +694,9 @@ console.log('\nmore than one file out of one recording');
     // One command line, two outputs, and the second names the pad it is of.
     // That is what the spec sends, so the bar and the recording cannot
     // disagree about which end goes where.
-    const line = text('#cmd-line');
+    const line = A.command.currentCommand();
     ok(line.indexOf('-map [vout]') >= 0 && line.indexOf(`-map [${own.name}]`) >= 0,
-       `the command bar maps both (${line})`);
+       `the command maps both (${line})`);
     ok(line.indexOf('ui-capture-also.mkv') > line.indexOf('-map [vout]'),
        'with the second file after the first, which is what several outputs is');
 
@@ -907,8 +907,8 @@ console.log('\nseveral destinations out of one recording');
        'which is shown in full under the list, because an argument assembled on your behalf ' +
        'is the thing that has to be visible');
 
-    const line = text('#cmd-line');
-    ok(line.indexOf('-f tee') >= 0, `the command bar says -f tee (${line})`);
+    const line = A.command.currentCommand();
+    ok(line.indexOf('-f tee') >= 0, `the command says -f tee (${line})`);
     ok(/"[^"]*\|[^"]*"/.test(line), 'and quotes it, so the | is tee’s and not the shell’s');
     same(text('.cap-dest-name'), '2 destinations',
          'the button names how many there are — a tee has no basename to show');

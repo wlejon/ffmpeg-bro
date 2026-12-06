@@ -503,21 +503,6 @@
         <div id="rep-body" class="rep-body hidden"></div>
     </footer>
 
-    <!-- What the render amounts to, in ffmpeg's own terms. Not a summary line
-         at the bottom of one form: the whole point of the application is that
-         the invocation is never hidden and never a surprise, so it runs under
-         every stage and is as long as it needs to be when opened.
-
-         Two kinds of statement, drawn as two. The options are exact — they are
-         the keys handed to av_opt_set. The filtergraph is equivalent: this
-         binary composites internally, so the graph is a translation, and how
-         close a one is measured rather than asserted. See ui/filtergraph.js. -->
-    <footer id="commandbar" class="cmd">
-        <button id="cmd-toggle" class="cmd-toggle" title="Show the whole command">&#9656;</button>
-        <div id="cmd-line" class="cmd-line mono"></div>
-        <button id="cmd-copy" class="tiny">Copy</button>
-    </footer>
-
     <!-- The structures the UI clones rather than writes out as strings. What
          is here is anything with a shape: nesting, a class on a child, an
          element that has to be found by selector afterwards. Flat runs of text

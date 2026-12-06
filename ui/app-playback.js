@@ -30,7 +30,6 @@ import * as shell from './shell.js';
 import * as capture from './capture.js';
 import { drawSources } from './sources.js';
 import { transport, setPlayhead, play, applyAudioAll } from './transport.js';
-import * as command from './command.js';
 import * as report from './report.js';
 
 let ctx = null;
@@ -39,8 +38,7 @@ export function bindAppPlaybackContext(c) { ctx = c; }
 // ── what has to be redrawn, drawn once a frame ─────────────────────────────
 //
 // Every one of these restates the *whole* edit: the timeline draws a lane per
-// clip, the spine and the command bar each build a render spec out of all of
-// them, and `refreshPlayback` settles a filter chain per clip. Each is therefore
+// clip, the spine builds a render spec out of all of them, and `refreshPlayback` settles a filter chain per clip. Each is therefore
 // priced in the size of the project: at seventy-five clips they are 0.6 s,
 // 0.5 s, 0.8 s and 2.3 s.
 //
@@ -73,7 +71,7 @@ export function bindAppPlaybackContext(c) { ctx = c; }
 // assert.
 const dirty = {
     playback: false, timeline: false, readouts: false, spine: false,
-    command: false, document: false, graph: false, seek: false,
+    document: false, graph: false, seek: false,
 };
 
 // ── one seek per frame, and one more at the end of the gesture ─────────────
@@ -86,7 +84,7 @@ const dirty = {
 // than being slow.
 //
 // So a moving hand *marks* where it wants to be and the frame loop performs the
-// last one (`drawPending`, with the five redraws), which is the same rule
+// last one (`drawPending`, with the four redraws), which is the same rule
 // everything else on that list follows. The gesture's end is not marked but
 // performed: `finalSeek` is where the playhead actually settles, and a release
 // that only marked would leave the last position waiting on a frame that a
@@ -121,7 +119,7 @@ export function finalSeek(t) {
 /// Mark one or more of them out of date.
 export function needs(...what) { for (const k of what) dirty[k] = true; }
 
-/// The five that are priced in the size of the edit, and how to draw one.
+/// The four that are priced in the size of the edit, and how to draw one.
 ///
 /// Playback is first because settling a chain can resize a picture and move the
 /// playhead, and every one below it draws one or the other. The graph is last
@@ -130,7 +128,6 @@ const HEAVY = [
     ['playback', () => refreshPlayback()],
     ['timeline', () => timeline.draw()],
     ['spine',    () => shell.drawSpine()],
-    ['command',  () => command.draw()],
     // Only while it is up: everything the layout measures is zero behind a
     // `display:none`, and it is rebuilt on the way in anyway.
     ['graph',    () => { if (shell.currentStage() === 'graph') drawGraph(); }],
@@ -153,7 +150,6 @@ const BUSY_WORDS = {
     playback: 'settling playback',
     timeline: 'redrawing the timeline',
     spine: 'restating the render',
-    command: 'restating the command',
     graph: 'laying out the graph',
 };
 
@@ -166,7 +162,7 @@ const BUSY_MS = 120;
 /// this is designed to be, which is everything keeping up.
 ///
 /// The slowest owed thing rather than a list: two of them are usually owed at
-/// once and "restating the render, restating the command, laying out the graph"
+/// once and "restating the render, laying out the graph"
 /// is a sentence nobody reads. What somebody wants to know is that the window is
 /// working and roughly on what.
 ///
@@ -196,13 +192,12 @@ export function busyWord() {
 /// **Round-robin rather than in priority order**, and that is the load-bearing
 /// part. Straight priority starves: readings landing off the analysis worker
 /// mark the timeline on *every* frame for as long as a large document is being
-/// read, so a command bar below it in a fixed order would go minutes without
-/// being drawn — and a command bar that does not say what will be rendered is
-/// the one failure this application refuses to have. Starting each pass where
+/// read, so the spine below it in a fixed order would go minutes without being
+/// drawn, saying a render that is no longer the one that will run. Starting each pass where
 /// the last one stopped means every marked thing is drawn within a turn of the
 /// wheel, whatever else is being marked.
 export function drawPending() {
-    // Before the five, and in full rather than in rotation: it is what the rest
+    // Before the four, and in full rather than in rotation: it is what the rest
     // of the frame draws *from*, and a redraw of a playhead position that is
     // about to change is a redraw thrown away. See `scheduleSeek`.
     if (dirty.seek) {
@@ -256,12 +251,11 @@ export function refreshPlayback() {
     viewer.refreshAll();
     // A clip whose chain resizes the picture is a clip of a different size, and
     // a size is upstream of every statement of the render: the rectangle the
-    // clip is placed in, the `scale` the graph writes to reach it, the command
-    // that prints both. Those are drawn on the model's channel, which runs
+    // clip is placed in and the `scale` the graph writes to reach it. Those are drawn on the model's channel, which runs
     // *before* this does — a view settles here — so a resize restates them
     // rather than leaving them a gesture out of date. Not `changed()`, which
     // would be an edit: nothing here is in the document.
-    if (resized.length) needs('spine', 'command', 'graph');
+    if (resized.length) needs('spine', 'graph');
     // And the output preview is a render of the edit that has just changed, so
     // what is on the screen is of a render that no longer exists. It waits for
     // the edit to hold still before rebuilding — see `chase()` — so this is a
@@ -469,7 +463,7 @@ export function openDocument() {
     if (result.path) {
         const clip = open(result.path);
         if (clip) {
-            needs('timeline', 'readouts', 'spine', 'command');
+            needs('timeline', 'readouts', 'spine');
             viewer.refreshAll();
             ctx.flash(`Added ${basename(result.path)}`);
         }
@@ -689,8 +683,7 @@ export function initAppPlayback() {
         // and none of it is true of a measurement landing. The rest of this function
         // already knew that and said so three times over, in the three places it
         // excluded them one at a time; what it did not do was stop early, so each
-        // one still rebuilt the Sources cards, the spine, the command bar, the
-        // export rows and every element's source.
+        // one still rebuilt the Sources cards, the spine, the export rows and every element's source.
         //
         // That is what froze the window on a large document. Seventy-five clips
         // answer with a hundred and fifty of these, they arrive in one drain, and at
@@ -781,12 +774,12 @@ export function initAppPlayback() {
         // both are downstream of every change to the model — not just the ones
         // made on the encode side. The Sources stage is downstream of the same
         // thing: which files are on the timeline. And so is the graph, which is the
-        // same statement as the command bar's drawn as the shape it is.
+        // same statement as the spine's drawn as the shape it is.
         //
         // All of them are *marked* rather than drawn — see `needs` above. They used
         // to be drawn here, which is what made one change to a large edit cost a
         // second and a document's several changes cost eight.
-        needs('timeline', 'readouts', 'spine', 'command', 'graph');
+        needs('timeline', 'readouts', 'spine', 'graph');
         // Drawn rather than marked — see `dirty`: it is cheap, and a card that
         // arrived a frame after the file did would be a worse thing to explain than
         // the 7 ms it costs.
@@ -903,7 +896,7 @@ export function initAppPlayback() {
     // back in exactly the way a test that writes into `settings` does.
     history.onOutputRestored(() => {
         exporter.redraw();
-        needs('spine', 'command');
+        needs('spine');
     });
 
     ctx.el('doc-open').addEventListener('click', openDocument);

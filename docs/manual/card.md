@@ -122,9 +122,8 @@ for the same reason: it exists to be compared against, not to be fast. See
 A render whose pictures are made on a card and encoded on the same card never
 touches system memory. Put `hwupload` on the last wire before the output,
 choose a hardware encoder such as `h264_nvenc`, and the render has nothing
-left to copy — the command bar's `-filter_hw_device` and `hwupload` describe
-exactly that, and a standalone `ffmpeg` given the same command does the same
-thing. It is all-or-nothing per file: a render that would otherwise keep its
+left to copy, exactly as a standalone `ffmpeg` given `-filter_hw_device` and
+`hwupload` would. It is all-or-nothing per file: a render that would otherwise keep its
 pictures up but still has one software video stream in it is refused, naming
 the stream, rather than silently downloading behind your back.
 

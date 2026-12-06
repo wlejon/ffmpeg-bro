@@ -216,7 +216,7 @@ find.initFind({
                 (n, c) => (c === clip || c.track !== clip.track
                            ? n : Math.max(n, c.start + c.length)), 0);
             sortClips();
-            needs('timeline', 'spine', 'command', 'playback');
+            needs('timeline', 'spine', 'playback');
             changed('open');
         };
         if (input.probe) lay();
@@ -365,7 +365,7 @@ capture.initCapture({
     // What is set on this stage changes the two things that state it — the
     // spine's card, and the command underneath, which prints the capture as
     // the capture rather than the render.
-    changed: () => needs('spine', 'command'),
+    changed: () => needs('spine'),
 });
 
 // What was inserted and locked last time, before anything asks for a graph.
@@ -409,7 +409,7 @@ initGraphView({
     // stopped applying. The picture too — not because it can show a filter, but
     // because it has to say that it cannot.
     changed: () => {
-        needs('spine', 'command');
+        needs('spine');
         showProperties();
         viewer.refreshAll();
     },
@@ -485,7 +485,7 @@ exporter.initExport({
     leave: () => shell.goTo('encode'),
     // Anything that changes what will be written changes the two things that
     // state it: the spine's cards and the command underneath them.
-    described: () => needs('spine', 'command'),
+    described: () => needs('spine'),
     // The preview starts where you were looking, which is nearly always the
     // part of the render worth checking.
     playhead: () => transport.t,
@@ -587,7 +587,6 @@ shell.initShell({
             graphPreview.setRange(transport.t, transport.t + graphPreview.previewSeconds);
             needs('graph');
         }
-        needs('command');
         // Which stack the buttons are about has just changed, even though
         // neither stack has.
         drawHistory();
@@ -596,13 +595,6 @@ shell.initShell({
     warnings: (id) => (id === 'encode' || id === 'write' ? exporter.currentWarnings() : null),
 });
 
-command.initCommand({
-    bar: el('commandbar'),
-    line: el('cmd-line'),
-    toggle: el('cmd-toggle'),
-    copy: el('cmd-copy'),
-    flash,
-});
 
 // What came back, under every stage for the same reason the command is: the
 // application's argument is that nothing about a render should be hidden, and
@@ -745,7 +737,7 @@ function stageState(id) {
 /// and this is called from `closeExport()`, which every walk *away* from the
 /// encode side goes through. Walking to the Sources stage drew both of them
 /// twice, once here and once from the stage hook, for 6.5 s of the open.
-function syncWorkspace() { needs('spine', 'command'); }
+function syncWorkspace() { needs('spine'); }
 
 function flash(message) {
     osd.textContent = message;

@@ -108,7 +108,6 @@ console.log('\na drop of numbered files is one input');
     // Every one of those printed in front of its own `-i`, which is where an
     // input option has to be: the same words after it are output options
     // meaning something else.
-    A.command.draw();
     const cmd = A.command.currentCommand();
     const i = cmd.indexOf(' -i ');
     const before = cmd.slice(0, i);
@@ -160,7 +159,6 @@ console.log('\na still is a decision about how long it is');
     eq(A.project.clips.length, 1, 'and there is a clip');
     ok(Math.abs(A.project.clips[0].length - 5) < 0.05, 'as long as the hold');
 
-    A.command.draw();
     const cmd = A.command.currentCommand();
     const before = cmd.slice(0, cmd.indexOf(' -i '));
     ok(before.indexOf('-loop 1') >= 0, '-loop 1 is printed before the -i');
@@ -403,7 +401,6 @@ console.log('\nthe Write stage says what will be on disk');
     ok(!bro.ffmpeg.hasFramePattern(S.path),
        `and takes the frame number back out of the name: ${S.path.replace(/^.*[/\\]/, '')}`);
 
-    A.command.draw();
     const cmd = A.command.currentCommand();
     ok(cmd.indexOf('-update 1') >= 0, 'which the command bar prints');
 

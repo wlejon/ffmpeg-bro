@@ -22,8 +22,7 @@ pictures](#drawing-them-when-they-are-pictures).
 ## A file of cues is an `-i`
 
 Add an `.srt`, a `.vtt` or an `.ass` on the Sources stage and it is an input
-like any other: the demuxer can be forced, `-ss` shifts every cue, the
-command bar prints all of it in front of the same `-i`. What it is not is a
+like any other: the demuxer can be forced and `-ss` shifts every cue. What it is not is a
 clip — there is no picture to lay out and no sound to mix — so nothing
 appears on the timeline and the panel says so rather than offering `Use on
 the timeline`.
@@ -132,8 +131,7 @@ and every file of cues that is open, and it does not take you anywhere,
 because the point of it is that the picture in front of you changes.
 
 **What either button places is an ordinary node** — it can be moved,
-configured and deleted on the Graph stage like any other, and it is printed
-by the command bar.
+configured and deleted on the Graph stage like any other.
 
 Burned-in subtitles *are* visible in this application. On one clip they are
 in the program monitor, because a clip's playback chain is a filtergraph and

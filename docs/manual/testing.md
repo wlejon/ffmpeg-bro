@@ -140,7 +140,7 @@ their mean colours differ, which a `tee` of the same encode could not do; then i
 records a proxy beside a master with no graph at all, where the two means agree and
 only the size differs, which is the other reason for a second file. `ui_capture.js`
 does the same through the stage: a `split` and a `crop` wired on the Graph stage, an
-Also-write row pointed at the output of its own, the command bar asserted to map both
+Also-write row pointed at the output of its own, the command asserted to map both
 pads on one line, the clash of two files at one path caught before the press, and
 then the recording run — the second file half the width of the first, off the disk.
 
@@ -173,7 +173,7 @@ timeline that is holding still and requires that **nothing was read**.
 `ui_subtitles.js` is the three things people mean by subtitles, each of which is
 a different mechanism: the cue file arriving as an `-i` and being recognised
 from what libavformat found in it, the stream row that carries or converts it,
-the container narrowing the codec menu, the command bar printing the `-i`, the
+the container narrowing the codec menu, the command printing the `-i`, the
 `-map` and the `-c:s`, and the burn-in placed as an ordinary node with its path
 escaped the way libavfilter needs it. It renders both and reads the results
 back, because a subtitle track that is described correctly and not written is
@@ -530,7 +530,7 @@ given `-probesize` out of the option column, given `-skip_frame` out of the
 *decoder's* column beside it — a separate bag, because a decoder is a separate
 object with a separate table — cut to a two-second window, used on
 the timeline, and then found in the spec with the clip pointing at it by index —
-and every one of those printed by the command bar **in front of** its `-i`,
+and every one of those printed by the command **in front of** its `-i`,
 because the same words after it are output options meaning something else. It
 also adds a URL, to check that it survives as written rather than being resolved
 against the document, that the protocol is named, and that its own option table
@@ -605,7 +605,7 @@ with `landscape.mp4`, whose bar sweeps across it over ten seconds: frame 0 and f
 and both would read alike. That is the assertion that says the file is pulled one
 frame per output frame. `ui_capture.js` does the same from the stage a person uses —
 a `movie` node placed, wired into an `overlay` beside `[0:v]`, `recordGraph`
-accepting it, one `-i` in the command bar because a `movie` is not one, and a real
+accepting it, one `-i` in the command because a `movie` is not one, and a real
 recording that comes out at the device's own size. Its file is the one the suite
 recorded a section earlier, so that half still needs no fixture.
 
@@ -618,7 +618,7 @@ the plumbing, so a check without one proves nothing — then records `testsrc` w
 that the job is Done, that it reports what it sent, and that the listener received
 it beginning with a `0x47` sync byte. Nothing reaches a network. `ui_capture.js`
 does the stage half: a URL in **Save to** draws the `udp · linked in` row, the
-command bar prints the URL where a filename goes, and nothing about it is refused.
+command prints the URL where a filename goes, and nothing about it is refused.
 
 **A device is not a clip, and `Stop at` does not change that**, which is asserted
 at both ends because the refusal used to be keyed on the wrong question.
@@ -640,7 +640,7 @@ would still be caught — and then the graph, built the way a person builds one:
 calls naming the devices' input ids, an `hstack` placed, three wires. Nothing in that sequence
 knows what a recording is, which is the point of it. What is asserted off the other end is the
 chain (`[0:v][1:v]hstack=inputs=2[vout]`), the pad it is mapped by, two `-f`/`-i` pairs and one
-exact `-filter_complex` in the command bar, and then a real recording of two paced lavfi
+exact `-filter_complex` in the command, and then a real recording of two paced lavfi
 devices whose file comes back **640 wide from two 320-wide pictures**. That last number is the
 assertion worth having: nothing but the graph could have produced it, so a session that quietly
 recorded one device would fail rather than pass with a plausible file.
@@ -701,7 +701,7 @@ about, and the whole thing stopping with the session when the stage is left.
 
 Then the states either side of a graph that works. Widening the `hstack` to three inputs leaves
 a pad nothing arrives at, and that is a *refusal* — the button goes dead, the stage names the
-empty pad in the Graph stage's own words, and the command bar prints no `-filter_complex` at
+empty pad in the Graph stage's own words, and the command prints no `-filter_complex` at
 all rather than a line that cannot be run. Releasing an input takes the node reading it with
 it, which leaves the same refusal from the other direction. Clearing the graph is the third
 state and the commonest: `recordGraph` answers null, which is not a broken graph, and one
@@ -877,7 +877,7 @@ halves of the A/B preview render and land on identical pixels, and that the
 file that comes out can be dropped straight back on the timeline. It also
 drives the Write stage's stream list: a second audio track added, given a
 language, a name and two flags at once, and then rendered and opened to find
-both tracks in it — and every one of those printed by the command bar, because
+both tracks in it — and every one of those printed by the command, because
 anything reaching the muxer the bar does not print is a bug. And the muxer
 picker: that the default group is only muxers `avformat_query_codec` said yes
 to, that searching reaches the other hundred and forty by name, by libavformat's
@@ -927,7 +927,7 @@ the *fields* is what did not.
 It also drives everything on the encode side that is not an encoder option: that
 two-pass is a *mode* of the rate control and that choosing it makes the spec say
 the range is walked twice with both passes naming one statistics file and the
-command bar printing two invocations; that a forced keyframe at a cut point
+command printing two invocations; that a forced keyframe at a cut point
 **follows the clip when the clip moves**, which is the whole claim of deriving
 it rather than copying it; that the field order prints as the two things it is;
 that `-fps_mode` is a choice of two whose variable half is **present and refused,

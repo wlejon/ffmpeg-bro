@@ -62,9 +62,7 @@ Three columns, in the order somebody works:
   `offset_x`, `audio_buffer_size`, `rtbufsize`. An unknown key stops the open
   rather than being ignored.
 
-The two fields on a card are **Source** and **Stop after**, and
-`ffmpeg -f gdigrab -i desktop …` is printed exactly, and copyably, in the
-command bar along the bottom of the window. The one piece of ffmpeg
+The two fields on a card are **Source** and **Stop after**. The one piece of ffmpeg
 vocabulary left on a card is the `-i` **number** — a badge, `0`, `1` —
 because the graph genuinely calls them that.
 
@@ -75,7 +73,7 @@ graph as `[0:v]`/`[0:a]`, the second `1`. Each card is a whole input — its
 source, its window, its own option bag — and clicking one points the device
 list and the option column at it. An option set on it anywhere reaches the
 recording: a `-probesize` typed on the Sources stage reaches the recording
-too, and the command bar prints it in front of that `-i`.
+too, as an option of that `-i`.
 
 Changing a card's device is releasing one and activating another — two
 clicks, because a device and its option bag go together, and carrying
@@ -311,8 +309,8 @@ something no player reads. The same check refuses a destination that would
 overwrite a file already open elsewhere as one of this recording's own
 inputs.
 
-The command bar prints it as what it is — several outputs on one line, each
-naming the pad it is of:
+As an ffmpeg command it is several outputs on one line, each naming the pad
+it is of:
 
 ```
 ffmpeg -f dshow -i video=Cam -filter_complex "[0:v]split[vout][x0];[x0]crop=…[left]" \
@@ -324,7 +322,7 @@ All of that is **one line** on the Capture stage — `Filters: none`, or
 Graph stage on the end of it, and the chains that will run listed under it
 when there are any. A graph that will not run says so in the words the Graph
 stage uses against the node it is about, the `Record` button is dead until
-it does, and the command bar prints no `-filter_complex` at all.
+it does.
 
 **A region is dragged, not typed, and it lives on the card whose picture it
 is dragged on.** Drag a box on an input's picture and it becomes

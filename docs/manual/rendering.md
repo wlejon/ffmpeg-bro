@@ -151,8 +151,7 @@ are not expressible on the line even though the render writes them.
 
 ## What the render said
 
-Under the command bar, and under every stage, is its counterpart: what came
-back. Collapsed it is one line — *"The last render: 1 warning · 9 series ·
+Under every stage is what came back from the last render. Collapsed it is one line — *"The last render: 1 warning · 9 series ·
 207 samples"* — and `R` opens it from anywhere; `R` again shuts it, and open
 it is exactly as tall as what it has to say.
 
@@ -187,8 +186,7 @@ metadata or logs.
 **Starting one is placing a filter on the graph**, and stays that way. The
 Report drawer offers shortcuts — `Crop`, `Black`, `Scenes`, `Freezes`,
 `Levels`, `Silence`, `Loudness`, `Sound levels` — each the same gesture the
-Graph stage's palette offers, so the node it adds shows up on the graph and
-in the command bar too. The shortcut also sets the options that make a filter
+Graph stage's palette offers, so the node it adds shows up on the graph. The shortcut also sets the options that make a filter
 answer at all — `ebur128` says nothing without `metadata=1`, for instance.
 
 `Measure now` runs the graph and range for real, with the output thrown away

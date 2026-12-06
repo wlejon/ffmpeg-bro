@@ -686,20 +686,8 @@ console.log('\nthe command says what will happen');
     ok(/ -g \d+/.test(text),
        'and the keyframe interval, which defaults to two seconds here and to 250 in x264');
 
-    // The two halves have to be distinguishable on screen, or the exact part
-    // and the translated part read as one claim.
-    A.shell.goTo('encode');
-    pump(40);
-    el('cmd-toggle').click();
-    pump(60);
-    ok(!!q('#cmd-line .cmd-exact') && !!q('#cmd-line .cmd-equiv'),
-       'the exact half and the equivalent half are drawn apart');
-    ok(q('#cmd-line .cmd-equiv').textContent.indexOf('overlay=') > 0,
-       'the composition is the half marked as a translation');
-    ok(q('#cmd-line .cmd-note').textContent.indexOf('av_opt_set') > 0,
-       'and the note says which half is which');
-    el('cmd-toggle').click();
-    pump(40);
+    // Not on screen: the window has no command bar to print it in.
+    ok(!el('commandbar') && !el('cmd-line'), 'the command is not drawn under the stages');
 
     // A graph it cannot express faithfully must produce no graph rather than a
     // wrong one: the only reason to print a command is that it can be run.
@@ -981,12 +969,6 @@ console.log('\nthe Write stage is the output’s stream list');
     chTitle.dispatchEvent(new Event('change'));
     pump(40);
     same(A.exporter.buildSpec().chapters[0].title, 'Opening', 'and reaches the renderer');
-    el('cmd-toggle').click();
-    pump(60);
-    ok(q('#cmd-line .cmd-note').textContent.indexOf('FFMETADATA') >= 0,
-       'the command bar says chapters cannot be expressed as an argument');
-    el('cmd-toggle').click();
-    pump(40);
 
     // The spine states the whole render, so it has to count them.
     ok(q('#spine [data-stage="write"]').textContent.indexOf('streams') >= 0,
@@ -2734,8 +2716,6 @@ console.log('\nthe title of the file');
     same(A.exporter.buildSpec().title, 'Programme one', 'and reaches the spec');
     ok(A.command.currentCommand().indexOf('title=Programme one') > 0,
        'the command says -metadata title=…, because it reaches the muxer');
-    ok(el('cmd-line').textContent.indexOf('Programme one') > 0,
-       'and the bar under the stage was re-said rather than left describing the old one');
 }
 
 // ── set it up and go ───────────────────────────────────────────────────────
@@ -3871,7 +3851,6 @@ console.log('\na stream fed from a pad of the graph');
     ok(!!spec.filterGraph && spec.filterGraph.indexOf('[left]') >= 0,
        `and the graph the renderer is handed produces it: ${spec.filterGraph || 'none'}`);
 
-    A.command.draw();
     const text = A.command.currentCommand();
     ok(text.indexOf('-map "[left]"') >= 0,
        `the command bar maps it as ffmpeg would: ${text.slice(text.indexOf('-map'))}`);
@@ -3999,7 +3978,6 @@ if (videoOnly) {
     ok(!(spec2.streams || []).some((s) => s.kind === 'audio'),
        'the spec carries no audio stream, which is what the renderer would do anyway');
 
-    A.command.draw();
     const line2 = A.command.currentCommand();
     ok(line2.indexOf('[0:a]') < 0, 'the printed graph reads no pad the -i does not produce');
     ok(line2.indexOf('-map "[a0]"') < 0 && line2.indexOf('-map [a0]') < 0,
@@ -4077,7 +4055,6 @@ if (soundOnly) {
     ok((spec4.streams || []).some((s) => s.kind === 'audio'),
        'and does carry the soundtrack, which is the whole of what this render is');
 
-    A.command.draw();
     const line4 = A.command.currentCommand();
     ok(line4.indexOf(' -vn') >= 0, '-vn says so out loud, as ffmpeg spells it');
     ok(line4.indexOf('-c:v') < 0, 'and no video encoder is named');
@@ -4164,7 +4141,6 @@ if (dataFile) {
          `as a copy naming the input stream (${drow ? drow.source : 'nothing'})`);
     same(drow.codec, '', 'with no codec on it');
 
-    A.command.draw();
     const dline = A.command.currentCommand();
     ok(dline.indexOf('-c:d copy') >= 0, `the command prints -c:d copy (${dline})`);
     ok(dline.indexOf(`-map 0:${dataStreams[0].index}`) >= 0,

@@ -4,8 +4,7 @@
 
 `N` opens the Graph stage, which is the edit drawn as the filtergraph that
 performs it. Every trim, every scale, every overlay, named the way ffmpeg names
-them, wired the way ffmpeg wires them — the same chains the command bar prints
-along the bottom, laid out so they can be read.
+them, wired the way ffmpeg wires them, laid out so they can be read.
 
 It is derived from the timeline and rebuilt on every change. Nothing on this
 screen invents a graph; it asks for one and draws the answer, which is what
@@ -273,8 +272,7 @@ whichever stage you are on.
 | nothing mapped | `nothing is wired to video out, so the render has no picture to write` |
 | a wire on a pad that stopped existing | see above |
 
-**A render is refused rather than approximated.** The command bar prints the
-reason instead of a filtergraph, and the export goes through the internal
+**A render is refused rather than approximated.** The export goes through the internal
 compositor *without your filters* and says so on the Encode stage — the
 honest outcome, because the alternative is a file that succeeded and is not
 what you asked for.
@@ -513,13 +511,10 @@ A render with a filter of your own in it goes through **libavfilter**
 instead of the internal compositor, and nothing has to be switched on for
 that — it happens automatically the moment the graph carries one.
 
-One consequence worth knowing: the command bar stops calling its filtergraph
-a translation, because on this path it is not one — those are the exact
-chains libavfilter parses, all but the last. Everything past the compositor
-in the printed command is **exact** (literally what the render sets); the
-composition itself, when there is no filter of yours in it, is only
-**equivalent** (the renderer composites RGBA rather than building that
-graph).
+One consequence worth knowing: on this path the graph is not a translation
+of the render; its chains are exactly what libavfilter parses, all but the
+last. Without a filter of yours the composition is only **equivalent** to
+the graph drawn here (the renderer composites RGBA rather than building it).
 
 ## A filter in the viewer
 

@@ -209,7 +209,6 @@ if (canDecode.length) {
             pick(f('srchwdev'), last);
             pump(80);
             same(input.hwaccelDevice, last, `picking ${device} ${last} sets -hwaccel_device`);
-            A.command.draw();
             ok(inFrontOfTheInput(A.command.currentCommand(), `-hwaccel_device ${last}`),
                `and the command prints -hwaccel_device ${last} in front of the -i`);
 
@@ -240,7 +239,6 @@ if (canDecode.length) {
 
     // The command bar is where this has to show up in ffmpeg's own words, and
     // in front of its own `-i` — after it, `-hwaccel` is not an option at all.
-    A.command.draw();
     const line = A.command.currentCommand();
     ok(inFrontOfTheInput(line, `-hwaccel ${device}`),
        `the command prints -hwaccel ${device} in front of the -i, where an input option has to be`);
@@ -249,7 +247,6 @@ if (canDecode.length) {
     pump(80);
     ok(!!input.hwaccelOutputFormat,
        `keeping them up sets -hwaccel_output_format ${input.hwaccelOutputFormat}`);
-    A.command.draw();
     const kept = A.command.currentCommand();
     ok(inFrontOfTheInput(kept, `-hwaccel_output_format ${input.hwaccelOutputFormat}`),
        'and the command says so, in front of the -i as well');
@@ -261,7 +258,6 @@ if (canDecode.length) {
     pump(80);
     same(input.hwaccel, '', 'setting it back to the CPU clears -hwaccel');
     same(input.hwaccelOutputFormat, '', 'and takes the output format with it');
-    A.command.draw();
     ok(A.command.currentCommand().indexOf("-hwaccel") < 0, 'and the command stops mentioning it');
 }
 
@@ -328,7 +324,6 @@ if (canDecodeSomething()) {
     ok(!!A.inputs.inputs[0].hwaccelOutputFormat, 'the input keeps its pictures on the card');
     ok(!problemsNow().length,
        'and the derivation brings them down for the compositor, so nothing is wrong');
-    A.command.draw();
     ok(A.command.currentCommand().indexOf('hwdownload') >= 0,
        'the printed graph says so — hwdownload, where the render does it');
 

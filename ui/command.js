@@ -1,12 +1,9 @@
-// What is about to happen, in ffmpeg's own words.
+// What is about to happen, in ffmpeg's own words: the render as an ffmpeg
+// command line, complete enough to be taken somewhere else and run. It is not
+// on screen — at a few dozen clips it was thousands of characters nobody read —
+// and `currentCommand()` builds it when asked.
 //
-// This application's argument is that ffmpeg should stop being a thing you
-// guess at. That argument is not made by a friendly form — every ffmpeg GUI
-// has one — it is made by never hiding the invocation. So the command runs
-// under every stage, it is live, and it is complete enough to be taken
-// somewhere else and run.
-//
-// **It is two kinds of statement and it has to be drawn as two.** Everything
+// **It is two kinds of statement.** Everything
 // past the compositor is *exact*: those keys are literally what
 // `av_opt_set(ctx, k, v, AV_OPT_SEARCH_CHILDREN)` is called with, which is the
 // same path the ffmpeg CLI uses for its own `-key value` arguments. The
@@ -27,47 +24,17 @@
 //   - the scaler, which is a flag and not an option.
 
 import { project } from './project.js';
-import { div, span, put, show } from './dom.js';
 import { shellArg as arg } from './format.js';
 import { filtergraph, outputColor } from './filtergraph.js';
 import { settings, outputExt } from './export/state.js';
-import { freshSpec, specSources, needsGraph } from './export/spec.js';
+import { freshSpec, specSources } from './export/spec.js';
 import { parseCopy, clockShift } from './export/copy.js';
 import { parseDecode, defaultSubtitleCodec } from './export/subtitles.js';
 import { parsePad } from './export/pads.js';
-import { kindOf, escapeDictArg } from './export/destination.js';
-import { muxerInfo } from './export/capabilities.js';
-import { current as overlayState, isEmpty as noUserNodes } from './graph/overlay.js';
+import { escapeDictArg } from './export/destination.js';
+import { current as overlayState } from './graph/overlay.js';
 import { commandParts as captureParts } from './capture.js';
 import { currentStage } from './shell.js';
-
-// The space between one span and the next, non-breaking on purpose. The line
-// is three spans because it is three kinds of statement, and an ordinary space
-// at the end of an inline box is whitespace at a seam: collapsed away, it drew
-// `…/clip.mp4-filter_complex"color=…` — one argument where the command has
-// two. The copied string was always right, which is the worse way round, since
-// the thing on screen is the thing that gets read. It never reaches the
-// clipboard: `commandText()` is assembled separately, from the same parts.
-const GAP = '\u00a0';
-
-/// What shape the destination is, for the notes below. Asked of the muxer and
-/// the path rather than stated, exactly as the Write stage asks it.
-const destinationKind = () => kindOf(muxerInfo(settings.container) || {});
-
-let refs = {};
-let open = false;
-let lastText = '';
-
-export function initCommand(r) {
-    refs = r;
-    refs.toggle.addEventListener('click', () => {
-        open = !open;
-        refs.bar.classList.toggle('open', open);
-        refs.toggle.textContent = open ? '\u25BE' : '\u25B8';
-        draw();
-    });
-    refs.copy.addEventListener('click', copy);
-}
 
 // The video options that an audio encoder also has, and so the ones that have
 // to say which stream they are for. Unqualified, `-b 8000k` in a command line
@@ -647,271 +614,15 @@ function commandText(from) {
     }).join('\n');
 }
 
-export function draw() {
-    if (!refs.line) return;
-
-    const cap = describing();
-    if (cap) {
-        show(refs.copy, true);
-        refs.bar.classList.remove('empty');
-        lastText = commandText();
-        put(refs.line, () => [
-            span(cap.pre.concat(cap.inputs).join(' ') + GAP, 'cmd-exact'),
-            span(cap.out.join(' '), 'cmd-exact'),
-            open ? div('cmd-note', [div('', [
-                span('Exact: ', 'lead'),
-                'all of it. A capture is one device into one file with nothing composited ' +
-                'in between, so there is no filtergraph here to be a translation of ' +
-                'anything — the device options are what av_opt_set is called with and the ' +
-                'encoder options are what the writer is given.',
-            ]), div('', [
-                span('Before the -i: ', 'lead'),
-                'everything the device is opened with, including -t. After it those same ' +
-                'words are output options meaning something else — -t after the -i limits ' +
-                'the output rather than the capture.',
-            ])]) : null,
-        ].filter(Boolean));
-        return;
-    }
-
+/// The render as an ffmpeg command line, built when asked. Nothing on screen
+/// shows it: printed whole it was thousands of characters at a few dozen clips,
+/// which nobody read and which cost a layout every frame to cut down to the
+/// bar's width. The tests read it, and it says what a render does in terms of
+/// the tool it is built on.
+export function currentCommand() {
     // A render that copies packets has no timeline behind it — a rewrap is one
     // input and one muxer — so an empty edit is not an empty command.
-    const empty = !project.clips.length &&
-                  !(settings.streams || []).some((s) => parseCopy(s.source));
-    show(refs.copy, !empty);
-    refs.bar.classList.toggle('empty', empty);
-    if (empty) { put(refs.line, () => []); lastText = ''; return; }
-
-    const p = parts();
-    lastText = commandText(p);
-
-    put(refs.line, () => {
-        const bits = [];
-        // A pass at a time, each a whole invocation. With one pass — every
-        // render that is not two-pass — this is the single line it always was,
-        // because `tails` has one entry and nothing is labelled.
-        p.tails.forEach((t, i) => {
-            if (p.passes[i] && p.passes[i].label)
-                bits.push(span(`# ${p.passes[i].label}\n`, 'cmd-pass'));
-            bits.push(span(p.pre.concat(p.inputs).join(' ') + GAP, 'cmd-exact'));
-            if (p.graphUsed) {
-                bits.push(span('-filter_complex' + GAP, 'cmd-exact'));
-                // Dimmed, and on its own lines when opened, because this is the
-                // half that is a translation rather than a transcript.
-                bits.push(span(arg((p.graphs[i] || p.graph).chains.join(open ? ';\n  ' : ';')) +
-                               GAP, 'cmd-equiv'));
-            }
-            bits.push(span(t.join(' ') + (i + 1 < p.tails.length ? '\n' : ''), 'cmd-exact'));
-        });
-        if (open) bits.push(notes(p));
-        return bits;
-    });
+    if (!describing() && !project.clips.length &&
+        !(settings.streams || []).some((s) => parseCopy(s.source))) return '';
+    return commandText();
 }
-
-/// Does any chain read an input's **subtitle** pad?
-///
-/// Asked of the graph rather than of the spec's inputs, because what matters is
-/// whether a wire leaves such a pad: an `-i` with a `dvdsub` track in it that
-/// nothing is drawing says nothing about the command. Exported nowhere — the note
-/// below is the only caller and the graph is already in hand.
-function drawsCues(g) {
-    if (!g || !g.ok || !g.graph) return false;
-    return g.graph.edges.some((e) => {
-        const from = g.graph.node(e.from);
-        if (!from || from.kind !== 'input' || !from.outs) return false;
-        const pad = from.outs[e.fromPort || 0];
-        return !!pad && pad.stream === 's';
-    });
-}
-
-/// What is exact, what is not, and what is known to differ about *this*
-/// render. Only when the bar is open: it is the explanation, not the headline,
-/// and a disclaimer that is always on screen is one nobody reads.
-function notes(p) {
-    const lines = [
-        [span('Exact: ', 'lead'),
-         'everything but the filtergraph — those keys are what av_opt_set is called with.'],
-        // Which of the two the graph is depends on which path this render takes,
-        // and the whole point of printing a command is that the claim about it
-        // is true. With a filter of your own in the graph the render *is* the
-        // graph, and saying "translation" would be underselling it by exactly
-        // the amount that matters.
-        //
-        // Asked of `needsGraph()` rather than of the overlay, because there are
-        // two reasons the render is the graph and only one of them is a filter
-        // somebody placed: a generator clip has no `-i` to composite from, so an
-        // edit holding one is run through libavfilter with nothing on the Graph
-        // stage at all. One home for that question, or this bar would call a
-        // graph a translation while the renderer parsed it.
-        !needsGraph(p.spec)
-            ? [span('Equivalent: ', 'lead'),
-               'this binary composites internally rather than running a filter graph, so ' +
-               'the graph above is a translation. Measured against the render it describes, ' +
-               'it comes out around 39 dB — the same picture, not the same bits.']
-            : [span('Run, not translated: ', 'lead'),
-               'this render goes through libavfilter and these are the chains it parses — ' +
-               'all but the last, which converts into the encoder’s colour and is the ' +
-               'writer’s job here.'],
-    ];
-    // **The one pad in a printed chain that libavfilter does not make.** Said
-    // rather than left in the graph looking like every other wire, because the
-    // line above it claims the chains are what libavfilter parses and for this
-    // one pad that is not true: `[0:s]` is ffmpeg's *CLI* painting cues into
-    // frames (sub2video), which is what this renderer does too — so the command
-    // runs and draws the same pictures, and the chain pasted into something that
-    // only parses a filtergraph does not.
-    if (drawsCues(p.graph))
-        lines.push([span('Cues, drawn: ', 'lead'),
-                    'libavfilter has no subtitle input — [0:s] reaching an overlay is ' +
-                    'ffmpeg’s own sub2video, which decodes the cues and paints each one into ' +
-                    'a frame the size of the picture it was authored against before feeding ' +
-                    'an ordinary buffer source. This render does exactly that, so the command ' +
-                    'above runs and draws the same cues; what that one wire is not is a link ' +
-                    'libavfilter makes, so a tool that parses only a filtergraph will refuse ' +
-                    'it. A text track cannot go this way at all — drawing characters is ' +
-                    'libass’s job, which is the subtitles filter.']);
-
-    const streams = p.spec.streams || [];
-    const copied = streams.filter((s) => parseCopy(s.source));
-    const allCopied = copied.length && copied.length === streams.length;
-
-    // No graph means the second line is about something that is not on screen,
-    // so it goes and the refusal takes its place — unless there is nothing for
-    // a graph to describe, which is what a render made entirely of copied
-    // streams is. A rewrap has no composition to translate and saying "the
-    // graph cannot be expressed" about it would be reporting a problem that
-    // does not exist.
-    if (!p.graphUsed) {
-        lines.length = 1;
-        if (!allCopied)
-            lines.push([span('No graph: ', 'lead'),
-                        `${p.graph.reason}, so the command above is incomplete.`]);
-    }
-
-    // **A clip's speed resamples its sound**, and that is worth one line because it
-    // is the one thing about a speed nobody can read off the command:
-    // `asetrate=<rate>*<speed>,aresample=<rate>` is in the printed chain and what
-    // it means is not obvious from it. Said only where there is a sped-up clip,
-    // like everything else in this list — and said *after* the truncation above,
-    // because it is true of the render whether or not there is a graph on screen to
-    // read it out of. The pitch-preserving alternative is named because it is real
-    // and one stage away; see `ui/project.js`'s speed section for why it is not the
-    // default.
-    const fast = (p.spec.clips || []).filter((c) => Number(c.speed) > 0 &&
-                                                    Number(c.speed) !== 1);
-    if (fast.length)
-        lines.push([span('Speed: ', 'lead'),
-                    `${fast.length === 1 ? 'a clip plays' : `${fast.length} clips play`} at a ` +
-                    'speed of its own, which is a divisor on the setpts that puts it on the ' +
-                    'render’s clock and a resample of its sound — so the pitch moves with the ' +
-                    'speed. Preserving it is atempo, a filter you can place on the Graph ' +
-                    'stage; the compositor has no graph to hold one, and the two paths have ' +
-                    'to describe one render. A copied stream cannot be sped up at all.']);
-
-    // The one distinction people get wrong about a copy, said where the two
-    // arguments are a foot apart on the screen. It is not trivia: the same
-    // three characters on either side of the `-i` are two different operations,
-    // and only one of them can produce a lossless cut.
-    if (allCopied)
-        lines[0] = [span('Exact: ', 'lead'),
-                    'all of it — a render made only of copied streams has no composition ' +
-                    'in it to be a translation of.'];
-    if (copied.length)
-        lines.push([span('Copied: ', 'lead'),
-                    `${copied.length} stream${copied.length === 1 ? '' : 's'} go in as the ` +
-                    'packets that are already there — no decode, no filter, no encoder, and ' +
-                    'nothing from the Compose or Graph stages reaches them. The -ss and -to ' +
-                    'sit before the -i, which is an input seek: the demuxer jumps to the ' +
-                    'keyframe at or before it, and that is why a copy starts there. After ' +
-                    'the -i they would be an output seek — the whole file read and the front ' +
-                    'discarded, slower and beginning on a frame nothing can decode.']);
-    // Where it goes, when that is not a filename. Both of these change what the
-    // last argument on the line *is*, and neither is legible from the argument
-    // itself: a tee spec looks like a filename with punctuation in it, and a
-    // URL looks like a filename that happens to have a scheme.
-    const kind = destinationKind();
-    if (kind === 'several')
-        lines.push([span('Several destinations: ', 'lead'),
-                    'the last argument is not a filename — it is tee’s own list, separated ' +
-                    'by | with each destination’s muxer in [ ]. It is escaped twice on the ' +
-                    'way here: once for tee, which reads a backslash, and once for the ' +
-                    'shell, which is what the quotes are. One encode reaches all of them.']);
-    if (kind === 'stream')
-        lines.push([span('A stream: ', 'lead'),
-                    'the output is a URL, so the render is pushed as it is made. The ' +
-                    'protocol’s options are the ones the muxer did not recognise, printed ' +
-                    'in the same place — libavformat hands them down to the AVIO layer, ' +
-                    'which is the same route they take at the reading end.']);
-    if (p.spec.keepTrying && p.spec.keepTrying.on)
-        lines.push([span('Wrapped in a fifo: ', 'lead'),
-                    'the muxer on the line is fifo and the real one is -fifo_format’s ' +
-                    'argument, which is exactly what the render allocates. Its own options ' +
-                    'go in -format_opts rather than as flags, because ffmpeg applies output ' +
-                    'options to the muxer it was named with and fifo has never heard of ' +
-                    'them. A render that reconnects has a gap in the file where the ' +
-                    'destination was gone, and the report says how many times.']);
-    if (kind === 'files')
-        lines.push([span('A set of files: ', 'lead'),
-                    'this muxer writes more than the file it is named with. What the ' +
-                    'command says is what it is told; how many files come out is decided ' +
-                    'by its own options and by where the keyframes are.']);
-
-    for (const c of (p.graph.caveats || []))
-        lines.push([span('Differs: ', 'lead'), c + '.']);
-
-    if (p.tails.length > 1)
-        lines.push([span('Two commands: ', 'lead'),
-                    'a two-pass render is two invocations and ffmpeg has no way to say it ' +
-                    'in one. The first writes the statistics through -f null - and keeps ' +
-                    'no file; the second reads them and writes the output. This binary ' +
-                    'runs both as one job, with one Stop and one progress bar.']);
-
-    // **Cues this document holds, and the `-i` that is how they get there.**
-    // ffmpeg has no way to receive cues except as a file, so a render writes one
-    // and reads it back — which is not a compromise but the only exact form, and
-    // it is why the command above stays *runnable* rather than joining the
-    // chapters below in the "not expressible" line. Said because the `-i` looks
-    // like a file somebody added on the Sources stage and is not: nothing put it
-    // there, this render did.
-    const cueFiles = p.spec.cueFiles || [];
-    if (cueFiles.length)
-        lines.push([span('Cues, written: ', 'lead'),
-                    `${cueFiles.length === 1 ? 'one of the -i files above is'
-                                             : `${cueFiles.length} of the -i files above are`} ` +
-                    'not something you added — the render writes ' +
-                    `${cueFiles.length === 1 ? 'it' : 'them'} beside the output from the cues ` +
-                    'this document holds, because ffmpeg takes cues from an input and there ' +
-                    'is nowhere else to put them. The times in the file are already the ' +
-                    'output’s, which is why there is no -ss in front of it. Run this command ' +
-                    'after a render and the file is there; run it before one and it is not.']);
-
-    // The one thing on this stage that an ffmpeg command line genuinely cannot
-    // say. There is no `-chapter` option: ffmpeg takes chapters from an input,
-    // so the equivalent is an FFMETADATA file and a second `-i`. Printing one
-    // would be printing a file that does not exist, and quietly dropping them
-    // would make the command describe a different output — so it is said.
-    if ((p.spec.chapters || []).length)
-        lines.push([span('Not expressible: ', 'lead'),
-                    `the ${p.spec.chapters.length} chapter marks. ffmpeg reads chapters from ` +
-                    'an input rather than from an option, so a command that wrote them would ' +
-                    'need an FFMETADATA file and a second -i; this render writes them directly.']);
-    return div('cmd-note', lines.map((l) => div('', l)));
-}
-
-function copy() {
-    if (!lastText) return;
-    // bro's clipboard where there is one; the field is a fallback that at least
-    // lets the command be selected by hand.
-    try {
-        if (typeof bro !== 'undefined' && bro.clipboard && bro.clipboard.setText) {
-            bro.clipboard.setText(lastText);
-            if (refs.flash) refs.flash('Command copied');
-            return;
-        }
-    } catch (e) { /* fall through to saying so */ }
-    if (refs.flash) refs.flash('No clipboard here — the command is above, in full');
-    if (!open) refs.toggle.click();
-}
-
-/// For the tests, and for anything that wants the string without the panel.
-export function currentCommand() { return lastText || commandText(); }
