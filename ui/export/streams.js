@@ -500,6 +500,13 @@ function listSection(key, title, count, build) {
 /// the last button to the far margin. It looked like a rendering fault and it
 /// was a shape mismatch: a button and a sentence are not two of the same thing
 /// and cannot be laid out as though they were.
+/// Whether the current format can hold a picture at all — false for wav, mp3,
+/// flac and the other sound-only muxers.
+function pictureFormat() {
+    const c = muxerInfo(settings.container);
+    return !c || c.videoCodecs.length > 0 || settings.container === 'tee';
+}
+
 function addRow() {
     const sub = holdsSubtitles(settings.container);
     const data = copyChoices('data').length > 0;
@@ -522,7 +529,10 @@ function addRow() {
         // is true of *this* stage right now. Where each stream kind can come
         // from instead is in the manual, and a paragraph of it under a row of
         // buttons was the largest block of text on the screen.
-        sub ? null : div('ex-note dim',
+        // Not for a format that holds sound and nothing else: nobody writing an
+        // MP3 asked about subtitles, and "burn them into the picture" offers a
+        // picture the file will not have.
+        sub || !pictureFormat() ? null : div('ex-note dim',
             `The ${settings.container} muxer holds no subtitle codec this build can write. ` +
             'Matroska holds ass, subrip and webvtt; mp4 holds mov_text — or burn them into ' +
             'the picture with a subtitles filter on the Graph stage, which any container ' +

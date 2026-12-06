@@ -4560,6 +4560,8 @@ console.log('\nkeep trying if it drops');
     ok(!S.streams.some((s) => s.kind === 'video'),
        `and a format with no picture takes the made video out (${S.streams.map((s) => s.kind).join(', ')})`);
     ok(f('path').value.endsWith('.mp3'), 'the box keeps the name typed');
+    ok(!/subtitle codec/.test(q('#st-write').textContent),
+       'and says nothing about subtitles, which nobody writing sound asked about');
     const said = el('ex-summary').textContent.replace(/\s+/g, ' ').trim();
     ok(/sound only/.test(said) && !/frames/.test(said),
        `the summary describes a file with no picture as one (${said})`);
