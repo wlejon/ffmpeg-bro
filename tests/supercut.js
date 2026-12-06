@@ -1201,6 +1201,8 @@ console.log('\nthe line');
     pump(80);
 
     const box = document.getElementById('l-text');
+    ok(/→ Mix/.test(document.getElementById('mix-note').textContent),
+       `the empty mix says how to fill it from this tab (${document.getElementById('mix-note').textContent})`);
     ok(!!box && !!document.getElementById('l-say') && !!document.getElementById('l-pace') &&
        !!document.getElementById('l-mix'),
        'the tab has the box, Say, the pace and → Mix');

@@ -166,6 +166,8 @@ export function setTab(next) {
     }
     // The other one: the line arrives with the caret in its box.
     if (tab === 'line') ruler.arrive();
+    // The empty mix says how to fill it from the tab that is open.
+    document.dispatchEvent(new CustomEvent('supercut-tab', { detail: tab }));
 }
 
 /// What the list is showing, for a caller that has to check it rather than read

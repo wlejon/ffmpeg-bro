@@ -106,6 +106,7 @@ const cards = new Map();
 export function initMix(refs, h) {
     nodes = refs;
     hooks = h || {};
+    document.addEventListener('supercut-tab', (e) => { openTab = e.detail; drawNote(); });
     nodes.zoom.addEventListener('input', () => {
         setZoom(Number(nodes.zoom.value) || 120);
         draw();
@@ -799,9 +800,17 @@ function drawNote() {
         ? `${n} ${n === 1 ? 'clip' : 'clips'} · ${total.toFixed(2)}s` +
           (busy ? ` · preparing ${busy}` : '')
         // Empty, it says how to fill it: the strip was a blank half of the
-        // window with nothing on it but its name.
-        : 'empty · search on the Words tab and press + on a line to put it here';
+        // window with nothing on it but its name. From the tab that is open,
+        // because the Line tab's way in is → Mix, not a + it does not have.
+        : `empty · ${EMPTY[openTab] || EMPTY.words}`;
 }
+
+const EMPTY = {
+    words: 'search on the Words tab and press + on a line to put it here',
+    talking: 'press + on a stretch of talking to put it here',
+    line: 'type a line above and press → Mix to put it here',
+};
+let openTab = 'recordings';
 
 /// Where the playhead line goes, in strip pixels. Called every frame by the app,
 /// which owns the clock.
