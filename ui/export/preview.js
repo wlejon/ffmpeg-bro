@@ -241,7 +241,11 @@ function stage(busy, have) {
     node.ref = node.cand = null;
     const idle = fromTemplate('tpl-pv-idle');
     const message = idle.querySelector('.message');
-    message.textContent = preview.error || '';
+    // Said, rather than an empty black box: what this pane is for is not
+    // something anybody can guess from a rectangle and a button under it.
+    message.textContent = preview.error ||
+        'Render preview encodes a few seconds at these settings and shows them beside ' +
+        'a lossless copy, so you can see what the settings cost before the whole render.';
     if (preview.error) message.className = 'message ex-failed';
     return idle;
 }

@@ -292,11 +292,11 @@ function advancedRows(codec) {
         head('Advanced'),
         row('Keyframes', num('gop', { min: 0, max: 60, step: 0.5, value: settings.gopSeconds,
                                          on: { change: number('gopSeconds', 0) } },
-                             'seconds (0 = encoder default)')),
+                             'seconds · 0 = encoder decides')),
         ...keyframeRows(),
         row('B-frames', num('bf', { min: -1, max: 16, value: settings.bframes,
                                        on: { change: number('bframes', -1) } },
-                            '-1 = leave alone')),
+                            '-1 = encoder decides')),
         ...timingRows(),
         row('Scaler', select({ 'data-f': 'scaler', on: { change: set('scaler') } },
                              SCALERS, settings.scaler)),
@@ -368,8 +368,12 @@ const THREAD_TYPES = [{ id: '', label: 'auto' }, { id: 'frame', label: 'frame' }
                       { id: 'frame+slice', label: 'frame + slice' }];
 
 const FPS_MODES = [
-    { v: 'cfr', l: 'Constant', title: 'Constant' },
-    { v: 'vfr', l: 'Variable', title: 'Variable' },
+    { v: 'cfr', l: 'Constant',
+      title: 'Every frame at the output rate, repeating or dropping pictures to keep it ' +
+             '(-fps_mode cfr). What every player and editor expects.' },
+    { v: 'vfr', l: 'Variable',
+      title: 'Frames when the filter graph makes them, each with its own time ' +
+             '(-fps_mode vfr). Smaller for screen recordings that sit still.' },
 ];
 
 function timingRows() {
@@ -383,10 +387,15 @@ function timingRows() {
         segmented('fpsmode', FPS_MODES.map(
             (m) => (m.v === 'vfr' && !canVary
                 ? Object.assign({}, m, { disabled: true,
-                                         title: 'Requires filter graph' })
+                                         title: padFed
+                                             ? 'Not with a second picture taken from a pad: ' +
+                                               'each pad keeps its own times'
+                                             : 'Only when the render runs a filter graph — ' +
+                                               'it is the graph’s frame times that are kept' })
                 : m)), settings.fpsMode,
             (v) => { settings.fpsMode = v; drawForm(); hooks.changed(); }),
-        span(`-fps_mode ${inForce}`, 'mono dim'),
+        el('span', { cls: 'dim tiny', title: `-fps_mode ${inForce}`,
+                     text: inForce === 'vfr' ? 'frames kept as made' : 'steady rate' }),
     ])));
 
     rows.push(row('Field order', segmented('fieldorder', FIELD_ORDERS, settings.fieldOrder,
@@ -400,10 +409,12 @@ function timingRows() {
                THREAD_TYPES, settings.threadType),
     ])));
 
-    rows.push(row('Shortest', btns(el('button', {
+    rows.push(row('End at shortest', btns(el('button', {
         cls: 'tiny' + (settings.shortest ? ' on' : ''), 'data-f': 'shortest',
         text: settings.shortest ? 'On' : 'Off',
-        title: 'Shortest',
+        title: 'Stop writing when the shortest stream ends (-shortest), so a picture ' +
+               'that runs past the sound — or sound past the picture — is cut there ' +
+               'instead of carrying on alone.',
         on: { click: () => { settings.shortest = !settings.shortest; drawForm();
                              hooks.changed(); } },
     }))));
