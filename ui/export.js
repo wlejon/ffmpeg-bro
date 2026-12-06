@@ -22,7 +22,7 @@
 
 import { project, duration } from './project.js';
 import { el, div, span, put, byId, show } from './dom.js';
-import { bytes, clock, basename } from './format.js';
+import { bytes, clock, basename, timecode } from './format.js';
 
 import { settings, preview, currentJob, setJob, onJobChange, isRendering,
          settingsChanged, activeVideoCodec, activeAudioCodec,
@@ -342,7 +342,7 @@ function updateSummary() {
             ` · ${settings.container}`),
     ] : pictured && frames === 1 ? [
         div('mono', `${settings.width}×${settings.height} · one picture${size}`),
-        div('mono dim', `the frame at ${clock(r.start)} · ${codec || '?'} · ${settings.container}`),
+        div('mono dim', `the frame at ${timecode(r.start, outputFps())} · ${codec || '?'} · ${settings.container}`),
     ] : pictured ? [
         div('mono', `${settings.width}×${settings.height} · ${fps.toFixed(3)} fps`),
         div('mono', `${clock(r.length)} · ${frames} frames${size}`),

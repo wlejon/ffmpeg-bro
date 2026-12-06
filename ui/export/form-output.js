@@ -3,7 +3,7 @@
 
 import { project } from '../project.js';
 import { el, div, span, put, segmented, row, head } from '../dom.js';
-import { basename } from '../format.js';
+import { basename, timecode } from '../format.js';
 import { btns } from './controls.js';
 import { settings, activeVideoCodec, activeAudioCodec, outputExt,
          outputFps } from './state.js';
@@ -309,7 +309,7 @@ function numberingRows(pathInput, ctx) {
         const r = range();
         const one = r.length <= 1.5 / Math.max(1, outputFps());
         rows.push(row('', div('', [
-            span(one ? `The frame at ${r.start.toFixed(2)} s. `
+            span(one ? `The frame at ${timecode(r.start, outputFps())}. `
                      : 'Rewritten on every frame of the range, so what is left is the last. ',
                  'dim'),
             el('button', { 'data-f': 'still-here', text: 'Take the frame at the playhead',
