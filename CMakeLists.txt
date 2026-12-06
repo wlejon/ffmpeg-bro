@@ -132,6 +132,43 @@ if(NOT FFMPEG_FOUND)
         "  -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake")
 endif()
 
+# FFmpeg 7.1 or newer: the encoders' formats, rates and layouts are asked with
+# `avcodec_get_supported_config` (libavcodec 61.13), and an older FFmpeg failed
+# minutes into the build on that one call. Said here instead, with the version
+# found, by reading libavcodec's own version headers.
+set(_avc_major "")
+set(_avc_minor "")
+foreach(_dir ${FFMPEG_INCLUDE_DIRS} ${FFMPEG_INCLUDEDIR})
+    foreach(_h version_major.h version.h)
+        if(EXISTS "${_dir}/libavcodec/${_h}")
+            file(STRINGS "${_dir}/libavcodec/${_h}" _lines
+                 REGEX "^#define LIBAVCODEC_VERSION_(MAJOR|MINOR) +[0-9]+")
+            foreach(_l ${_lines})
+                if(_l MATCHES "MAJOR +([0-9]+)")
+                    set(_avc_major ${CMAKE_MATCH_1})
+                elseif(_l MATCHES "MINOR +([0-9]+)")
+                    set(_avc_minor ${CMAKE_MATCH_1})
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    if(_avc_major AND NOT _avc_minor STREQUAL "")
+        break()
+    endif()
+endforeach()
+if(_avc_major AND NOT _avc_minor STREQUAL "")
+    if("${_avc_major}.${_avc_minor}" VERSION_LESS "61.13")
+        message(FATAL_ERROR
+            "FFmpeg is too old: libavcodec ${_avc_major}.${_avc_minor} was found, and this "
+            "application needs FFmpeg 7.1 or newer (libavcodec 61.13+, for "
+            "avcodec_get_supported_config).\n"
+            "Install a newer FFmpeg (Homebrew's ffmpeg, a distribution backport, or vcpkg).")
+    endif()
+    message(STATUS "FFmpeg: libavcodec ${_avc_major}.${_avc_minor}")
+else()
+    message(STATUS "FFmpeg: libavcodec's version headers were not found; not checking the version")
+endif()
+
 # The backend + its JS surface, as a library so the app and its tests share
 # one build of it. The encode half is several files rather than one: each stage of the render —
 # what the sources are, how a frame is composited, what the file is written
