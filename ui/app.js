@@ -77,7 +77,7 @@ import {
 import {
     bindAppControlsContext, initAppControls,
     addGenerator, setGeneratorArgs, reloadInput, openBatch,
-    removeSelection, splitAtPlayhead, splitAt, setLayout,
+    removeSelection, keepOnlySelection, splitAtPlayhead, splitAt, setLayout,
     setControlsEnabled, updateCropUI, syncUI, setCropMode, cropModeOf, goToMark,
 } from './app-controls.js';
 
@@ -758,7 +758,7 @@ function flash(message) {
 // only exists while one particular clip is selected.
 globalThis.__ffmpegBro = {
     project, transport, resolveOverlaps, find,
-    open, openBatch, openInput, removeSelection,
+    open, openBatch, openInput, removeSelection, keepOnlySelection,
     // A generator laid out on the timeline, and its arguments retyped. On the
     // surface because everything a test wants to check about one is downstream of
     // there being a clip — what it derives to, what the document does with it,

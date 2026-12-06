@@ -21,7 +21,7 @@ import * as find from './find.js';
 import * as timeline from './timeline.js';
 import * as exporter from './export.js';
 import { showProperties, showTransform, subjects } from './inspector.js';
-import { timecode } from './format.js';
+import { timecode, clock } from './format.js';
 import { setText } from './dom.js';
 import { setIcon } from './icons.js';
 import { chaseGraph, tickGraph, graphKey } from './graph/view.js';
@@ -180,7 +180,35 @@ export function removeSelection(ripple = false) {
     setPlayhead(Math.min(transport.t, duration()));
     showProperties();
     changed('remove');
-    ctx.flash(doomed.length === 1 ? 'Removed ' + doomed[0].name : `Removed ${doomed.length} clips`);
+    ctx.flash(removedNote(doomed, ripple));
+}
+
+/// Delete every clip that is not selected and close the gaps they leave: the
+/// last step of cutting highlights out of a long recording, which was one
+/// click and one Shift+Delete per piece between them.
+export function keepOnlySelection() {
+    const kept = project.selection.slice();
+    const others = project.clips.filter((c) => !kept.includes(c));
+    if (!kept.length || !others.length) return;
+    selectMany(others);
+    removeSelection(true);
+    selectMany(kept.filter((c) => project.clips.includes(c)));
+    timeline.fitView();
+    setPlayhead(0);
+    ctx.flash(`Kept ${kept.length} clip${kept.length === 1 ? '' : 's'}, ${clock(duration())} in all`);
+}
+
+/// What a delete says it did. **A piece is named as a piece**: after a split,
+/// "Removed recording.mkv" read as the file itself gone from the edit, when
+/// fourteen minutes of it had been.
+function removedNote(doomed, ripple) {
+    const gap = ripple ? ' and closed the gap' : '';
+    if (doomed.length !== 1) return `Deleted ${doomed.length} clips${gap}`;
+    const c = doomed[0];
+    const from = c.inPoint || 0, to = from + Math.max(0, c.length) * (c.speed || 1);
+    const whole = from < 0.05 && !(c.media > 0 && to < c.media - 0.05);
+    return whole ? `Deleted ${c.name} from the timeline${gap}`
+                 : `Deleted ${clock(from)}–${clock(to)} of ${c.name}${gap}`;
 }
 
 /// Split every selected clip the playhead is inside. Splitting the selection
@@ -644,6 +672,11 @@ function timelineItems(what) {
             { label: `Delete ${them}`, keys: K('Backspace'), action: () => removeSelection(false) },
             { label: `Delete ${them} and close the gap`, keys: K('Shift+Backspace'),
               action: () => removeSelection(true) },
+            { label: many ? `Keep only these ${project.selection.length}` : 'Keep only this clip',
+              disabled: project.selection.length >= project.clips.length,
+              title: 'Delete every other clip and close the gaps — split out the moments you want, ' +
+                     'select them, and this is the last step',
+              action: keepOnlySelection },
         ];
     } else if (what.area === 'lane' || what.area === 'audio') {
         const gens = generators.pictureSources();

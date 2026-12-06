@@ -674,6 +674,39 @@ console.log('\nsplit and trim');
     A.setPlayhead(0);
     pump(60);
     ok(A.project.clips.length === before, 'back to where we started');
+
+    // Highlights: split the clip in three, keep the first and last pieces.
+    // The middle goes and the gap closes, the last piece sliding up to the
+    // first with its own pictures.
+    if (A.project.clips.length === 1) {
+        A.select(left);
+        A.splitAt(whole * 0.3, true);
+        pump(40);
+        const tail0 = A.project.selection[0];
+        A.select(tail0);
+        A.splitAt(whole * 0.6, true);
+        pump(40);
+        ok(A.project.clips.length === 3, `three pieces (${A.project.clips.length})`);
+        const last = A.project.clips.slice().sort((a, b) => a.start - b.start)[2];
+        const lastIn = last.inPoint;
+        A.selectMany([left, last]);
+        A.keepOnlySelection();
+        pump(60);
+        ok(A.project.clips.length === 2 && A.project.clips.includes(left) && A.project.clips.includes(last),
+           'keeping only the selection deletes every other clip');
+        ok(Math.abs(last.start - left.length) < 1e-6 && Math.abs(last.inPoint - lastIn) < 1e-6,
+           `and closes the gap, the kept piece unchanged (${last.start.toFixed(2)}s, ${last.inPoint.toFixed(2)} in)`);
+        A.select(last);
+        A.removeSelection();
+        pump(40);
+        left.start = 0; left.inPoint = 0; left.length = whole;
+        A.timeline.fitView();
+        A.select(left, 'auto');
+        A.setPlayhead(0);
+        pump(60);
+    } else {
+        console.log(`(keep-only skipped: ${A.project.clips.length} clips)`);
+    }
 }
 
 // ── the three edits that are about a cut ───────────────────────────────────
