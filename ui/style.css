@@ -1047,7 +1047,9 @@ body.player.player-sound #player-card {
     color: #d7dbe2; overflow-wrap: anywhere;
 }
 body.player.player-sound #stage { display: none; }
-body.player.player-sound #levels { display: flex; }
+/* Below the top-right line where bro says it is building native code
+   (ui/system/status.html), which would otherwise cover the L / R heads. */
+body.player.player-sound #levels { display: flex; padding-top: 30px; }
 body.player.fs:not(.player-awake) #viewer { cursor: none; }
 
 /* ── the Output workspace ─────────────────────────────────────────────────
