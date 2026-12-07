@@ -75,11 +75,12 @@ export function initPlayer(h) {
 /// Come up as a player. Called before the file is opened, so the picture is
 /// laid out at the player's size from its first frame.
 export function enter() {
+    if (!on) titleBefore = document.title;
     on = true;
     document.body.classList.add('player');
     setDirect(true);
     holdAnalysis(true);
-    titleBefore = document.title;
+    unread = [];
 }
 
 /// The file is open: name it, and keep its reading for the editor.

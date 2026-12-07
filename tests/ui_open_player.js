@@ -82,6 +82,22 @@ ok(Math.abs(A.transport.t - (before + 5)) < 0.05 ||
 ok(/^\d+:\d\d$/.test(document.getElementById('tc-current').textContent),
    `the clock reads as a player's (${document.getElementById('tc-current').textContent})`);
 
+// Another file to watch — picked with Ctrl-O, or dropped — takes the place of
+// this one rather than going on the end of a timeline nobody can see.
+{
+    const next = starts[0].replace(/[^/]*$/, 'portrait.mp4');
+    setPickedFiles([next]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true }));
+    for (let i = 0; i < 100 && !A.transport.playing; i++) pump(50);
+    ok(A.player.active(), 'Ctrl-O in the player stays the player');
+    same(A.project.clips.length, 1, 'with the picked file in place of the one that was playing');
+    ok(A.inputs.inputs.length === 1 && String(A.inputs.inputs[0].path).endsWith('portrait.mp4'),
+       `the one input is the new file (${A.inputs.inputs.map((i) => i.path).join(', ')})`);
+    ok(A.transport.playing, 'playing it');
+    ok(document.title.startsWith('portrait.mp4'), `named for it (${document.title})`);
+    ok(!A.doc.isModified(), 'and still nothing unsaved');
+}
+
 // Edit: the editor, all of it, and the reading the player put off.
 press('e');
 pump(200);

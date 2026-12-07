@@ -1175,7 +1175,14 @@ export function initAppControls() {
         dropzone.classList.remove('over');
         const files = e.dataTransfer && e.dataTransfer.files;
         if (!files) return;
-        openBatch(Array.from(files, (f) => f.path || f.name));
+        const paths = Array.from(files, (f) => f.path || f.name);
+        // One file dropped on the player is the next thing to watch; anything
+        // more (or a document) is editing, and the editor comes back for it.
+        if (player.active()) {
+            if (paths.length === 1 && !/\.fbro$/i.test(paths[0])) { ctx.playFile(paths[0]); return; }
+            player.leave();
+        }
+        openBatch(paths);
     });
 
     requestAnimationFrame(frame);

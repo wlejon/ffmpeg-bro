@@ -73,7 +73,7 @@ import {
     scheduleSeek, finalSeek, targetPlayheadTimeOf, seekCountOf,
     needs, busyWord, drawPending,
     setOutputPreview, syncOutputPicture, setSoftCues, drawOutput,
-    documentOpened, openDocument, saveDocument, newDocument,
+    documentOpened, openDocument, saveDocument, newDocument, playFile,
     stepHistory, drawHistory,
     open, openSpec, openInput,
 } from './app-playback.js';
@@ -159,7 +159,7 @@ const sharedContext = {
     flash,
     scheduleSeek, finalSeek, needs, busyWord, drawPending,
     setOutputPreview, syncOutputPicture, setSoftCues,
-    openDocument, saveDocument, newDocument, stepHistory,
+    openDocument, saveDocument, newDocument, stepHistory, playFile,
     openSpec, openBatch, settleProbes, hasAwaitingProbes,
     setControlsEnabled, updateCropUI, syncUI,
 };

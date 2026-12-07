@@ -460,6 +460,12 @@ export function openDocument() {
         return null;
     }
     if (!result) return null;
+    // The player opens another file to watch in place of this one; a document
+    // is somebody editing, so the editor comes back for it.
+    if (player.active()) {
+        if (!result.isDocument && result.path) return playFile(result.path);
+        player.leave();
+    }
     if (result.isDocument) {
         let data = null;
         whenSaved('open another document', () => {
@@ -943,6 +949,25 @@ export function initAppPlayback() {
 /// `initAppControls` — run before that, a document named on the command line
 /// threw on its first clip, and opened with no view fitted, no name in the bar
 /// and an undo history that reached back into nothing.
+/// The player, given another file to watch — dropped on it, or picked with
+/// Ctrl-O: it takes the place of the one playing, as in any player, rather than
+/// going on the end of a timeline nobody can see. Nothing is lost: the player's
+/// document is never modified (an edit is made in the editor, which leaves it).
+export function playFile(path) {
+    if (!documentReady()) return null;
+    doc.reset();
+    documentOpened({ clips: [], skipped: [] });
+    player.enter();
+    const clip = open(path, { deferAnalysis: true });
+    if (clip) {
+        player.opened(clip, basename(path));
+        doc.untouch();
+        player.startWhenReady();
+    }
+    history.reset();
+    return clip;
+}
+
 export function openOnStart() {
     const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
     const isDoc = (p) => p.toLowerCase().endsWith(`.${doc.EXTENSION}`);

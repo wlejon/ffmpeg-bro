@@ -15,6 +15,8 @@ as before.
   file is not read for a waveform or a filmstrip until the editor is opened.
 - Nothing is unsaved, so closing the window asks nothing.
 - A file with sound and no picture shows its name and the level meter.
+- Another file dropped on the window, or picked with `Ctrl`+`O`, plays in place
+  of this one. Several files, or a document, open the editor.
 - **Edit** (or `E`) opens the editor on the same clip, playback carrying on.
   Until then the editing keys do nothing; the player's keys are in
   [Keyboard](keyboard.md#the-player).
