@@ -9,6 +9,7 @@ import { settings, activeVideoCodec, outputExt } from './state.js';
 import { encoderInfo, audioInfo, audioEncoders,
          rateModes, qualityRange, takesGlobalQuality, muxerInfo } from './capabilities.js';
 import { withExtension } from './spec.js';
+import { project } from '../project.js';
 import { present } from '../hardware.js';
 import { fitStreamsTo } from './streams.js';
 
@@ -40,6 +41,35 @@ function firstOnACard(...ids) {
 function firstAudio(...ids) {
     for (const id of ids) if (audioInfo(id)) return id;
     return (audioEncoders()[0] || {}).id || '';
+}
+
+/// A GIF's size and rate: 480 px wide (or the canvas, if narrower), the
+/// canvas's shape, 15 fps.
+export function gifShape() {
+    const cw = project.width || 1920, ch = project.height || 1080;
+    const width = Math.min(480, cw);
+    return { width, height: Math.max(2, Math.round((width * ch / cw) / 2) * 2), fps: 15 };
+}
+
+/// Across the GIF line by any route (a preset, the format list, a `.gif`
+/// typed into the path): into one, a size and rate still the canvas's and the
+/// project's become a GIF's; out of one, a GIF's go back. A size somebody
+/// typed is theirs either way.
+export function fitShapeTo(previous, next) {
+    if (previous === next || (previous !== 'gif' && next !== 'gif')) return;
+    const g = gifShape();
+    const canvasSized = (settings.width || project.width) === project.width &&
+                        (settings.height || project.height) === project.height;
+    if (next === 'gif') {
+        if (canvasSized) { settings.width = g.width; settings.height = g.height; }
+        if (!settings.fps) settings.fps = g.fps;
+    } else {
+        if (settings.width === g.width && settings.height === g.height) {
+            settings.width = project.width || settings.width;
+            settings.height = project.height || settings.height;
+        }
+        if (settings.fps === g.fps) settings.fps = 0;
+    }
 }
 
 export function intents() {
@@ -92,6 +122,20 @@ export function intents() {
                  preset: (encoderInfo(gpu).presets.indexOf('p5') >= 0 ? 'p5' : ''),
                  pixelFormat: 'yuv420p', audioCodec: 'aac', audioCodecBitrate: 192 },
     });
+    // **A GIF is small and slow or it is nobody's.** Picking it as a format
+    // kept the canvas and the frame rate: five seconds of a 1440p60 recording
+    // wrote 161.7 MB, which no chat or page takes. GIF stores a frame delay in
+    // hundredths of a second, so 60 fps is not even what plays; 15 fps at
+    // 480 px wide is what a GIF of a moment usually is. The height follows the
+    // canvas, even (yuv-sized like everything else written here).
+    if (encoderInfo('gif')) {
+        const g = gifShape();
+        out.push({
+            id: 'gif', label: 'GIF',
+            hint: `${g.width} px wide, ${g.fps} fps — for a chat or a page`,
+            apply: { container: 'gif', videoCodec: 'gif', ...g },
+        });
+    }
     if (h264) out.push({
         id: 'lossless', label: 'Lossless',
         hint: 'Nothing thrown away, and very large',
@@ -122,6 +166,9 @@ export function applyIntent(id) {
     if (!it) return false;
     const previous = settings.container;
     Object.assign(settings, it.apply);
+    // Out of a GIF, the GIF's size and rate go with it: Web / YouTube after
+    // one wrote a 480 px, 15 fps MP4.
+    if (previous === 'gif' && settings.container !== 'gif') fitShapeTo(previous, settings.container);
     // What the format before it took out comes back: after a GIF the list
     // had no mix, and Web / YouTube wrote a silent MP4.
     if (previous !== settings.container) fitStreamsTo(muxerInfo(settings.container), previous);

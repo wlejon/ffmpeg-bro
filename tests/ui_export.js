@@ -4792,11 +4792,23 @@ console.log('\nkeep trying if it drops');
     // where ffmpeg's own path writes 1.1.
     {
         const gif = out.replace(/\.mp3$/, '.gif');
+        // A rate nobody chose (one set earlier in this file is kept, as a
+        // rate somebody picked is).
+        const fpsBefore = A.exporter.currentSettings().fps;
+        A.exporter.currentSettings().fps = 0;
         f('path').value = gif;
         f('path').dispatchEvent(new Event('change'));
         pump(60);
         const G = A.exporter.currentSettings();
         same(G.container, 'gif', 'a .gif path picks GIF');
+        // A GIF's size and rate, not the canvas's: five seconds of a 1440p60
+        // recording kept at the canvas wrote 161.7 MB.
+        {
+            const P = A.project;
+            const gw = Math.min(480, P.width);
+            ok(G.width === gw && G.height === Math.round((gw * P.height / P.width) / 2) * 2 && G.fps === 15,
+               `and a GIF's size and rate with it (${G.width}×${G.height} at ${G.fps}, canvas ${P.width}×${P.height})`);
+        }
         ok(!/subtitle codec/.test(q('#st-write').textContent),
            'and says nothing about subtitles, which nobody making a GIF asked about');
         const wasIn = G.rangeIn, wasOut = G.rangeOut;
@@ -4829,7 +4841,28 @@ console.log('\nkeep trying if it drops');
             ok(W.container === 'mp4' && W.streams.some((s) => s.kind === 'audio' && s.source === 'mix') &&
                W.audio,
                `Web / YouTube after a GIF has its sound back (${W.streams.map((s) => s.kind).join(', ')})`);
+            ok(W.width === A.project.width && W.height === A.project.height && !W.fps,
+               `and the canvas size and project rate back (${W.width}×${W.height} at ${W.fps || 'project'})`);
         }
+        // The range fields take clock time, and set an end at the playhead.
+        {
+            const S2 = A.exporter.currentSettings();
+            const wasIn = S2.rangeIn, wasOut = S2.rangeOut;
+            const inF = q('.range-in-input');
+            ok(!!inF, 'the range has an in field');
+            if (inF) {
+                inF.value = '0:01.5';
+                inF.dispatchEvent(new Event('change'));
+                pump(10);
+                same(A.exporter.currentSettings().rangeIn, 1.5, 'an in point typed as 0:01.5 is 1.5 s');
+                ok(/^00:00:01\.5$/.test(q('.range-in-input').value),
+                   `and reads back as clock time (${q('.range-in-input').value})`);
+            }
+            S2.rangeIn = wasIn; S2.rangeOut = wasOut;
+            A.exporter.redraw();
+            pump(10);
+        }
+        A.exporter.currentSettings().fps = fpsBefore;
         A.shell.goTo('write');
         pump(40);
     }

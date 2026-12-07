@@ -126,7 +126,9 @@ function videoRows(codec, info, cont) {
     rows.push(row('Frame rate', select(
         { 'data-f': 'fps', on: { change: (e) => { settings.fps = Number(e.target.value) || 0; hooks.changed(); } } },
         [{ id: 0, label: `Project (${projectFps().toFixed(3)})` },
-         ...[23.976, 24, 25, 29.97, 30, 50, 59.94, 60, 120].map((f) => ({ id: f, label: String(f) }))],
+         // 10, 12 and 15 for a GIF, whose preset is 15: without them the
+         // field read "Project (60.000)" over a render at 15.
+         ...[10, 12, 15, 23.976, 24, 25, 29.97, 30, 50, 59.94, 60, 120].map((f) => ({ id: f, label: String(f) }))],
         settings.fps)));
 
     return rows;

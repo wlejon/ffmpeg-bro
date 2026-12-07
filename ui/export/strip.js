@@ -15,7 +15,7 @@
 
 import { project, duration } from '../project.js';
 import { el, put, span, show } from '../dom.js';
-import { clock } from '../format.js';
+import { clock, clockTenths, parseClock } from '../format.js';
 import { settings } from './state.js';
 import { range } from './spec.js';
 
@@ -58,30 +58,49 @@ export function markPreviewAt(t) {
     show(marker, true);
 }
 
+/// The in point at `t` (timeline seconds), kept before the out point.
+function setIn(t) {
+    const total = Math.max(0.001, duration());
+    const out = settings.rangeOut > 0 ? settings.rangeOut : total;
+    settings.rangeIn = Math.max(0, Math.min(t, out - 0.1));
+}
+
+/// The out point at `t`; the end of the timeline is "no out point".
+function setOut(t) {
+    const total = Math.max(0.001, duration());
+    settings.rangeOut = t >= total ? 0 : Math.max(settings.rangeIn + 0.1, t);
+}
+
+// **Times as the rest of the window writes them.** The fields were seconds
+// (`4208.00`) beside a ruler and a playhead in hours and minutes, so five
+// seconds at 43:10 of a recording was arithmetic first: 2590. They read and
+// take clock time now (seconds still parse), and the playhead buttons set an
+// end where the editor was left, which on an hour-long strip is the only way
+// to aim at a few seconds — a pixel of it is several.
+function timeField(cls, value, title, set) {
+    return el('input', {
+        cls: `num tiny ${cls}`, type: 'text', value: clockTenths(value), title,
+        on: { change: (e) => {
+            const t = parseClock(e.target.value);
+            if (isFinite(t)) set(t);
+            hooks.changed();
+        } }
+    });
+}
+
 export function drawStrip() {
     const r = range();
     const total = Math.max(0.001, duration());
+    const at = () => (hooks.playhead ? hooks.playhead() : 0);
     put(nums, () => [
         span('in', 'dim'),
-        el('input', {
-            cls: 'num tiny range-in-input', type: 'number', min: 0, max: String(total), step: 0.1,
-            value: settings.rangeIn.toFixed(2),
-            on: { change: (e) => {
-                const out = settings.rangeOut > 0 ? settings.rangeOut : total;
-                settings.rangeIn = Math.max(0, Math.min(Number(e.target.value) || 0, out - 0.1));
-                hooks.changed();
-            } }
-        }),
+        timeField('range-in-input', settings.rangeIn, 'In point (h:mm:ss, or seconds)', setIn),
+        el('button', { cls: 'tiny range-in-here', title: 'In point at the playhead',
+                       on: { click: () => { setIn(at()); hooks.changed(); } } }, '⇤ playhead'),
         span('out', 'dim'),
-        el('input', {
-            cls: 'num tiny range-out-input', type: 'number', min: 0, max: String(total), step: 0.1,
-            value: (settings.rangeOut || total).toFixed(2),
-            on: { change: (e) => {
-                const val = Number(e.target.value) || 0;
-                settings.rangeOut = val >= total ? 0 : Math.max(settings.rangeIn + 0.1, val);
-                hooks.changed();
-            } }
-        }),
+        timeField('range-out-input', settings.rangeOut || total, 'Out point (h:mm:ss, or seconds)', setOut),
+        el('button', { cls: 'tiny range-out-here', title: 'Out point at the playhead',
+                       on: { click: () => { setOut(at()); hooks.changed(); } } }, 'playhead ⇥'),
         span('·', 'dim'),
         ` ${clock(r.length)}`
     ]);

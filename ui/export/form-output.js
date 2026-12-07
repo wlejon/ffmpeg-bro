@@ -10,6 +10,7 @@ import { settings, activeVideoCodec, activeAudioCodec, outputExt,
 import { muxers, muxerInfo, formatOptionsOf, muxerForExtension } from './capabilities.js';
 import { isCopy } from './copy.js';
 import { fitStreamsTo } from './streams.js';
+import { fitShapeTo } from './presets.js';
 import { defaultPath, withExtension, withPattern, withoutPattern,
          range } from './spec.js';
 import { optionColumn } from '../opttable.js';
@@ -629,6 +630,7 @@ function pickMuxer(name, ctx, opts = {}) {
             followsFormat(settings.audioCodec, was, c))
             settings.audioCodec = c.audioCodec;
         if (name !== 'tee') fitStreamsTo(c, previous);
+        fitShapeTo(previous, name);
     }
     // Leaving a still gives the range back: the frame it was narrowed to is
     // not what a video written next was asked for. *The* range back — the

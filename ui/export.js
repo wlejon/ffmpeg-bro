@@ -31,7 +31,7 @@ import { videoOptions } from './export/options.js';
 import { buildSpec, previewSpec, range, defaultPath, specSources,
          renderSubject } from './export/spec.js';
 import { noteRender } from './report.js';
-import { intents, activeIntent, applyIntent, clampToEncoder } from './export/presets.js';
+import { intents, activeIntent, applyIntent, clampToEncoder, fitShapeTo } from './export/presets.js';
 import { warnings } from './export/warnings.js';
 import { restore, remember, isFirstRun, noLongerFirstRun } from './export/store.js';
 import { initForm, drawForm, arriveForm } from './export/form.js';
@@ -120,6 +120,7 @@ export function initExport(refs, h) {
                 handleIn: byId('ex-handle-in'), handleOut: byId('ex-handle-out') }, {
         previewRange,
         movePreviewTo: (t) => { preview.at = t; },
+        playhead: () => (hooks.playhead ? hooks.playhead() : 0),
         changed: said(() => { invalidatePreview(); drawAll(); }),
         tweaked: said(updateSummary),
     });
@@ -183,6 +184,10 @@ function arrive() {
         settings.width = project.width; settings.height = project.height;
     }
     lastCanvas = { w: project.width, h: project.height };
+    // The format is the workspace's and the size and rate are the document's,
+    // so a GIF remembered from yesterday met today's document at the canvas
+    // size and 60 fps. A size and rate nobody chose become a GIF's here too.
+    if (settings.container === 'gif') fitShapeTo('', 'gif');
     // Pinned rather than left to the container's default, so the form shows
     // the codec it is about to use rather than a blank that reads as "none".
     if (!settings.videoCodec) settings.videoCodec = activeVideoCodec();
@@ -321,6 +326,10 @@ function updateSummary() {
         size = ` · ≈ ${bytes(preview.stats.bytes * (r.length / preview.stats.seconds))} (measured)`;
     else if (!pictured && settings.audio)
         size = ` · ≈ ${bytes(settings.audioCodecBitrate * 1000 * r.length / 8)}`;
+    // A GIF, APNG or animated WebP has no bitrate to multiply: the GIF this
+    // estimated at 4.8 MB from the 8000k left in the field wrote 161.7 MB. A
+    // preview measures one; without it, nothing is better than that.
+    else if (/^(gif|apng|webp)$/.test(settings.container)) size = '';
     else if (settings.rate === 'bitrate' || settings.rate === 'constrained')
         size = ` · ≈ ${bytes((settings.videoBitrate +
                               (settings.audio ? settings.audioCodecBitrate : 0)) * 1000 * r.length / 8)}`;

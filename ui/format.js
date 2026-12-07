@@ -8,6 +8,21 @@ export function clock(seconds) {
     return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
+/// `clock()` with tenths, for a field somebody types a time into.
+export function clockTenths(seconds) {
+    if (!isFinite(seconds) || seconds < 0) seconds = 0;
+    const tenths = Math.round(seconds * 10);
+    return `${clock(Math.floor(tenths / 10))}.${tenths % 10}`;
+}
+
+/// A time as somebody types it: `1:02:03.5`, `43:10`, `90` or `90.5` (plain
+/// seconds). NaN for anything else.
+export function parseClock(text) {
+    const s = String(text).trim();
+    if (!/^\d+(\.\d*)?$|^\d+(:\d{1,2})+(\.\d*)?$/.test(s)) return NaN;
+    return s.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
+}
+
 // HH:MM:SS:FF — the frame-count form, so a frame step is visibly one unit.
 export function timecode(seconds, fps) {
     if (!isFinite(seconds) || seconds < 0) seconds = 0;
