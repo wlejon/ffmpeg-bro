@@ -856,7 +856,12 @@ export function graphKey(e) {
     const selection = selectionOf();
     const selectedWire = selectedWireOf();
     if (e.key === '0') { fitView(); return true; }
-    if (e.key === 'Escape' && (selection.size || selectedWire)) { clearSelection(); return true; }
+    // The palette open on a pad or the canvas is closed by it too, before it
+    // is taken as leaving the stage.
+    if (e.key === 'Escape' && (selection.size || selectedWire || panel.showing())) {
+        clearSelection();
+        return true;
+    }
     // A selected wire is what Delete is about, ahead of any node — you selected
     // it by clicking it, and the node selection was cleared when you did.
     if ((e.key === 'Delete' || e.key === 'Backspace') && selectedWire) {

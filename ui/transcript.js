@@ -180,6 +180,42 @@ function asSegments(e, result) {
 /// derived answer inside the thing `ui/document.js` walks.
 const reads = new Map();
 
+/// Inputs waiting their turn to be read, after `transcribeAll`. One read at a
+/// time and the rest in line: a project cut out of a VOD is dozens of short
+/// files, and starting a read on each at once would load the speech model as
+/// many times over and finish none of them sooner.
+const waiting = [];
+
+/// Read every one of these that has not been read, one after another.
+export function transcribeAll(inputs) {
+    if (!reader()) return;
+    const queued = new Set(waiting.map((i) => i.id));
+    for (const input of inputs)
+        if (!reads.has(input.id) && !queued.has(input.id) && worthReading(input)) waiting.push(input);
+    startNext();
+    changed('transcript');
+}
+
+/// How many are still waiting their turn.
+export function waitingCount() { return waiting.length; }
+
+/// Stop the read under way and every one waiting for it, keeping what was read.
+export function stopAll() {
+    waiting.length = 0;
+    for (const e of reads.values()) if (e.state === 'reading') stopTranscribing(e.inputId);
+    changed('transcript');
+}
+
+function startNext() {
+    for (const e of reads.values()) if (e.state === 'reading') return;
+    while (waiting.length) {
+        const input = waiting.shift();
+        if (reads.has(input.id)) continue;
+        // One refused on the spot (no soundtrack after all) is not a turn.
+        if (transcribe(input).state === 'reading') return;
+    }
+}
+
 /// Where the weights are. One string, and it is deliberately not a constant
 /// buried in the call: a user with large-v3 on one disk and tiny on another is
 /// choosing between quality and time, which is a real choice, and the Sources
@@ -316,6 +352,7 @@ export function dropTranscript(inputId) {
 /// place, for `ui/marks.js` `retain()`'s reason.
 export function retain(inputIds) {
     const keep = new Set(inputIds);
+    for (let i = waiting.length - 1; i >= 0; i--) if (!keep.has(waiting[i].id)) waiting.splice(i, 1);
     for (const e of [...reads.values()])
         if (!keep.has(e.inputId)) dropTranscript(e.inputId);
 }
@@ -359,6 +396,7 @@ export function tickTranscripts() {
             e.error = p.error || (p.state === 'stopped' ? 'stopped' : 'will not read');
         moved = true;
     }
+    if (moved && waiting.length) startNext();
     if (moved) changed('transcript');
     return moved;
 }

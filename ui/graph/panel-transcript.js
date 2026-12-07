@@ -73,11 +73,100 @@ export function summaryTranscriptRows(redraw) {
     const soundInputs = documentInputs.filter((i) => transcriptModel.worthReading(i));
     if (!soundInputs.length) return [];
     const out = [head('Find / Transcript')];
+    if (soundInputs.length > SUMMARY_EACH) {
+        out.push(...manyInputsRows(soundInputs, redraw));
+        return out;
+    }
     for (const input of soundInputs) {
         out.push(div('gp-desc mono', input.name));
         out.push(...transcriptControlsForInput(input, redraw));
     }
     return out;
+}
+
+/// Over this many inputs with sound, the summary says them as one: a project
+/// cut out of a VOD is dozens of files, and a name, a line and a Transcribe
+/// button for each was a column nobody scrolls. One input's own controls are
+/// still on its card.
+export const SUMMARY_EACH = 4;
+
+function manyInputsRows(inputs, redraw) {
+    const out = [];
+    let read = 0, reading = 0, failed = 0;
+    for (const input of inputs) {
+        const e = transcriptModel.readOf(input.id);
+        if (!e) continue;
+        if (e.state === 'reading') reading++;
+        else if (e.state === 'failed') failed++;
+        else read++;
+    }
+    const waiting = transcriptModel.waitingCount();
+    const bits = [`${inputs.length} inputs with sound`, `${read} read`];
+    if (reading) bits.push('reading 1');
+    if (waiting) bits.push(`${waiting} waiting`);
+    if (failed) bits.push(`${failed} would not read`);
+    out.push(el('div', { cls: 'gp-desc dim', 'data-f': 'grtranscount', text: bits.join(' · ') }));
+
+    const model = transcriptModel.readerName();
+    if (!model && !read) {
+        out.push(div('gp-desc dim', transcriptModel.gettingNote() ||
+                     'there is no speech model here yet — Get model fetches the one supercut uses'));
+        out.push(div('gp-actions', [getModelButton(redraw), modelPickButton(redraw)]));
+        return out;
+    }
+    const unread = inputs.filter((i) => !transcriptModel.readOf(i.id)).length;
+    out.push(div('gp-actions', [
+        model && unread && !waiting ? el('button', {
+            cls: 'tiny primary', 'data-f': 'grtranscribeall',
+            text: unread === inputs.length ? 'Transcribe all' : `Transcribe the other ${unread}`,
+            title: `Read what is said in each input's soundtrack, one after another (${model}).`,
+            on: { click: () => { transcriptModel.transcribeAll(inputs); redraw(); } },
+        }) : null,
+        reading || waiting ? el('button', {
+            cls: 'tiny', 'data-f': 'grtranscribestopall', text: 'Stop',
+            title: 'Stop reading; what was read is kept',
+            on: { click: () => { transcriptModel.stopAll(); redraw(); } },
+        }) : null,
+    ].filter(Boolean)));
+    if (read || reading) out.push(...searchAllRows(inputs));
+    return out;
+}
+
+/// A phrase search over every input read so far, each hit named by its input.
+function searchAllRows(inputs) {
+    const names = new Map(inputs.map((i) => [i.id, i.name]));
+    const list = div('gp-filter-list');
+    const renderHits = () => put(list, () => {
+        const q = phraseQuery.trim();
+        if (!q) return [];
+        const hits = transcriptModel.search(q).filter((h) => names.has(h.inputId));
+        if (!hits.length) return [div('gp-desc dim', 'no matching spoken segments')];
+        // Said where it is on the timeline, which is where a press goes: the
+        // time inside one of seventy-five cut files says nothing. A hit in an
+        // input the edit does not use says so and is not a press.
+        return hits.slice(0, 20).map((hit) => {
+            const rows = transcriptModel.hitRows(hit, project.clips);
+            const at = rows.length ? Math.max(0, rows[0].t) : -1;
+            return el('button', {
+                cls: 'gp-filter', 'data-hit-start': String(hit.start),
+                'data-hit-at': at >= 0 ? String(at) : undefined,
+                disabled: at < 0 ? true : undefined,
+                title: names.get(hit.inputId) + (at >= 0 ? ' — jump the playhead to it'
+                                                         : ' — not in the edit'),
+                on: { click: () => { if (at >= 0) setPlayhead(at); } },
+            }, [
+                span(at >= 0 ? clock(at) : 'unused', 'gp-badge mono'),
+                span(hit.text, 'dim'),
+            ]);
+        });
+    });
+    const field = el('input', {
+        cls: 'wide', 'data-f': 'grfindphrase', type: 'text', value: phraseQuery,
+        placeholder: 'search spoken words in all of them…',
+        on: { input: () => { phraseQuery = field.value; renderHits(); } },
+    });
+    renderHits();
+    return [row('Find words', field), list];
 }
 
 function transcriptControlsForInput(input, redraw) {

@@ -142,6 +142,10 @@ export function selectWire(wire) {
 
 export function clearSelection() { sel = null; }
 
+/// Is the panel about something (a node, a pad's palette, a point, a wire)
+/// rather than the whole graph? What Escape closes before it leaves the stage.
+export function showing() { return !!sel; }
+
 /// Draw against the graph as it is now. Called after every derivation, so a
 /// selection that no longer exists — a clip trimmed out of the range, a node
 /// removed — falls back to nothing rather than to a stale card.

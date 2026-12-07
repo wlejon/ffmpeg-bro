@@ -3953,4 +3953,43 @@ if (media) {
     }
 }
 
+// ── Find / Transcript over many inputs ─────────────────────────────────────
+// A document cut out of a VOD is dozens of files, and the summary gave each its
+// name, a line and a Transcribe button: a column of 75 nobody scrolled. Over a
+// few, the summary says them as one line with one press for all of them.
+if (media) {
+    const A = globalThis.__ffmpegBro;
+    const fs = require('fs');
+    const dir = `${require('path').resolve('out')}/many-to-transcribe`;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const added = [];
+    for (let i = 0; i < 6; i++) {
+        const path = `${dir}/cut-${i}.mp4`;
+        fs.copyFileSync(media, path);
+        added.push(A.inputs.addInput({ path }));
+    }
+    waitFor('the copies to be probed', () => A.inputs.inputs.every((i) => i.probe || i.error), 60000);
+    A.shell.goTo('compose');
+    A.shell.goTo('graph');
+    pump(60);
+    const panel = document.getElementById('gr-panel');
+    // The palette the section above opened. Escape closes it, as it closes a
+    // selection, rather than doing nothing until the next Escape leaves.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    pump(20);
+    same(A.shell.currentStage(), 'graph', 'Escape on an open palette stays on Graph');
+    ok(!/Common Filters/.test(panel.textContent), 'and closes the palette');
+    const count = panel.querySelector('[data-f="grtranscount"]');
+    const sound = A.inputs.inputs.filter((i) => A.inputs.hasSound(i)).length;
+    ok(sound > 4 && !!count && new RegExp(`^${sound} inputs with sound`).test(count.textContent),
+       `many inputs are one line (${count ? count.textContent : "none"})`);
+    ok(panel.querySelectorAll('[data-f="grtranscribe"]').length === 0 &&
+       panel.querySelectorAll('[data-f="grmodelget"]').length <= 1 &&
+       panel.querySelectorAll('[data-f="grtranscribeall"]').length <= 1,
+       'with no Transcribe button per input');
+    for (const input of added) A.inputs.removeInput(input);
+    pump(60);
+}
+
 console.log(`\nPASS ui_graph — ${checks} checks`);
