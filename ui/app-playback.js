@@ -991,7 +991,7 @@ export function playFile(path) {
 /// and an undo history that reached back into nothing.
 export function openOnStart() {
     const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
-    const isDoc = (p) => p.toLowerCase().endsWith(`.${doc.EXTENSION}`);
+    const isDoc = (p) => doc.isDocumentPath(p);
     const docStart = starts.find(isDoc);
     if (docStart) {
         try { documentOpened(doc.load(docStart)); }

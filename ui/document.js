@@ -832,10 +832,14 @@ export function openDialog() {
     const picked = showOpenFileDialog(openFilter());
     if (!picked || !picked.length) return null;
     const path = picked[0];
-    if (path.toLowerCase().endsWith(`.${EXTENSION}`) || looksLikeDocument(path)) {
-        return { isDocument: true, path };
-    }
-    return { isDocument: false, path };
+    return { isDocument: isDocumentPath(path), path };
+}
+
+/// Whether a path is a document of ours: by its extension, or failing that by how
+/// it starts. Open and both applications' launch arguments ask this, so a file
+/// one of them can open is one the others can.
+export function isDocumentPath(path) {
+    return String(path).toLowerCase().endsWith(`.${EXTENSION}`) || looksLikeDocument(path);
 }
 
 /// Whether a file with some other name is one of ours anyway, by how it starts.

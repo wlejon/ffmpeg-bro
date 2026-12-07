@@ -703,7 +703,7 @@ drawDoc();
 // else is a recording, and the whole of it goes in the mix, in order.
 for (const start of Array.from(bro.ffmpeg.openAllOnStart || [], String)) {
     try {
-        if (start.toLowerCase().endsWith(`.${documentModel.EXTENSION}`)) {
+        if (documentModel.isDocumentPath(start)) {
             documentModel.load(start);
             adopt();
         } else {
