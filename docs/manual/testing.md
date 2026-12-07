@@ -7,10 +7,10 @@ cmake --build build --config Release && ctest --test-dir build -C Release
 ```
 
 Every push and pull request builds on Windows, Linux and macOS and runs this same line on
-Linux, under Xvfb so the headless binary uses the GL path that ships. So a suite that only
+Linux, under Xvfb so the headless binary uses the Vulkan path that ships. So a suite that only
 passes on the machine that wrote it will be caught, and a suite whose fixture, device or model
 weights are absent has to *skip* and say so rather than fail: a runner has no camera, no
-graphics card and no Whisper checkpoint, and every section here is written to survive that.
+graphics card and no Parakeet checkpoint, and every section here is written to survive that.
 Keep that property when adding tests.
 
 `ctest` generates its own media — two files with known content, a moving bar over a
@@ -56,6 +56,7 @@ footage the fixtures do not resemble:
 ./build/Release/ffmpeg-bro-hwtest <file> [<av1.mp4>]  # the GPU: what is here, is it the same picture, what does each path cost — and, with an AV1 file, that a codec whose default decoder is software-only still opens on a device
 ./build/Release/ffmpeg-bro-datatest <telemetry.mp4> [<real-gopro.MP4>]  # a data track: which parser, what GPMF says, and a payload it may not trust
 ./build/Release/ffmpeg-bro-markstest <marks.m4a> [<silent.mp4>] [<sound.m4a>]  # a soundtrack: is a transient found, is it at the right second, is the tone the frequency it was written at
+./build/Release/ffmpeg-bro-wordstest <file>          # spoken-word alignment & Parakeet contract tests
 ./build/Release/ffmpeg-bro-proxytest <file> [<portrait>]  # the file a scrub is answered out of: is every frame really a keyframe, is it the size and shape asked for, is it the same length
 ./build/Release/ffmpeg-bro-headless ui/ tests/ui_player.js -- <file> [<file2>] [<rotated>] [<sound-only>]
 ./build/Release/ffmpeg-bro-headless ui/ tests/ui_sources.js -- <file>
@@ -940,7 +941,7 @@ one `-bsf:v` the way `av_bsf_list_parse_str` takes it.
 
 ## UI Actuation Test Suite
 
-The UI actuation suite validates interactive user journeys through the application's DOM and canvas components using the Bro QuickJS runtime. Rather than calling internal functions directly, actuation tests dispatch real pointer, mouse, and keyboard input events to verify the interface in its true operating state.
+The UI actuation suite validates interactive user journeys through the application's DOM and canvas components using the Bro Bronze JS runtime. Rather than calling internal functions directly, actuation tests dispatch real pointer, mouse, and keyboard input events to verify the interface in its true operating state.
 
 Nine dedicated suites exercise complete workflows:
 1. suite_nav_topbar.js: Stage switching across the spine navigation bar, document actions (new, save, open), undo/redo.

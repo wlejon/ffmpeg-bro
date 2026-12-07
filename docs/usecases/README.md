@@ -25,11 +25,11 @@ and are recorded like the rest; their write-ups are not written yet.
 The honest answer, and it is the thing the numbers are for.
 
 The navigation is **ffmpeg's architecture**: inputs → streams → a filter graph →
-encoders → a muxer → an output, drawn as `Capture → Sources → Find → Compose →
-Graph → Encode → Write`. That is a real and defensible choice — it is why this app can
-express stream copy, per-stream mapping, two-pass, bitstream filters and 182
+encoders → a muxer → an output, drawn as the six-stage spine (`Capture → Sources → Compose →
+Graph → Encode → Write`, with Find opened on `/` over Compose). That is a real and defensible choice — it is why this app can
+express stream copy, per-stream mapping, two-pass, bitstream filters and 180+
 containers when an NLE-shaped one cannot — and it is stated as a principle in
-CLAUDE.md: *put new capability where ffmpeg puts it.*
+AGENTS.md: *put new capability where ffmpeg puts it.*
 
 The cost of that choice is measurable, and here it is:
 

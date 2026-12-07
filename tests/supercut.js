@@ -61,7 +61,7 @@ function ok(cond, what) {
 
 /// A `change`-and-`input` that a text field actually hears — the suites
 /// synthesise these because they never press a mouse. See the note on `change`
-/// in CLAUDE.md.
+/// in AGENTS.md.
 function type(node, value) {
     node.value = value;
     node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1408,7 +1408,7 @@ console.log('\nthe line');
     // ── the same, as a hand does it ────────────────────────────────────────
     // Pressed where the box is and typed into whatever the engine focused —
     // the path that is dead when a field is made and focused inside the press
-    // that made it (see the note on `handleProgrammaticFocus` in CLAUDE.md).
+    // that made it (see the note on `handleProgrammaticFocus` in AGENTS.md).
     {
         document.getElementById('l-clear').click();
         pump(30);

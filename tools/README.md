@@ -8,16 +8,10 @@ every render one of those performs is a render a person could have performed by
 hand on the Write stage.
 
 **These are the batch verbs, and the mechanics under them are
-[`corpus/`](../corpus/).** Resolving a Twitch page is one HTTP request that
-happens *before* ffmpeg's model starts, so the ffmpeg-only pass took it out of
-the workbench (commit `3d09af1`) and it has not gone back. But the supercut
-application's job *starts* with getting a recording, so page resolution, the
-store's layout and the pull itself are now a module set with no interface in
-them, imported by this directory and by that window both. What forced the split
-was one concrete thing: `pullMedia` used to drive the workbench's Write stage,
-so a window without one could not pull a recording at all. Transcribing followed
-for the same reason and is `corpus/words.js` now — a window that can search six
-hours of somebody talking has to be able to make the transcript it searches.
+[`corpus/`](../corpus/).** Resolving a Twitch page, storing downloaded/adopted
+recordings, and transcribing speech live in a UI-free module set shared by
+`tools/` and the `supercut` window (`corpus/words.js` drives transcription,
+`corpus/pull.js` drives download/stream-copy).
 
 | | |
 |---|---|
@@ -26,13 +20,13 @@ hours of somebody talking has to be able to make the transcript it searches.
 | [`transcribe.js`](transcribe.js) | one file's words, with times, as cues |
 | [`montage.js`](montage.js) | a rhythmic montage of a phrase, on a beat grid |
 | `corpus.js` `clips.js` `flipbook.js` `weave.js` `speech.js` `transcript.js` `drive.js` | the parts they share |
-| [`../corpus/`](../corpus/) `vod.js` `store.js` `pull.js` `srt.js` `words.js` `model.js` `index.js` `files.js` | the parts they share with the supercut application |
+| [`../corpus/`](../corpus/) `vod.js` `store.js` `pull.js` `srt.js` `words.js` `index.js` `files.js` | the parts they share with the supercut application |
 
 ## supercut.js
 
 ```
 ffmpeg-bro-headless ui/ tools/supercut.js -- model
-ffmpeg-bro-headless ui/ tools/supercut.js -- adopt D:/footage/interviews
+ffmpeg-bro-headless ui/ tools/supercut.js -- adopt /path/to/interviews
 ffmpeg-bro-headless ui/ tools/supercut.js -- list turk --last 5
 ffmpeg-bro-headless ui/ tools/supercut.js -- pull turk --last 4 --skip 1
 ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk
@@ -143,7 +137,7 @@ Parakeet is much slower for long broadcasts; with a CUDA GPU it logs
 `[stt] Parakeet loaded on CUDA` when active:
 
 ```
-build-cuda/Release/ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk
+build/Release/ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk
 ```
 
 Measured: **11.3× realtime** on a 4090, so an hour of broadcast is about five

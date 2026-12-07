@@ -39,7 +39,7 @@ function ok(cond, what) {
 
 /// A `change`-and-`input` that a text field actually hears. The suites
 /// synthesise these because they never press a mouse — see the note on `change`
-/// in CLAUDE.md.
+/// in AGENTS.md.
 function type(node, value) {
     node.value = value;
     node.dispatchEvent(new Event('input', { bubbles: true }));

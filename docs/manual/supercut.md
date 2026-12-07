@@ -179,7 +179,7 @@ command line's, below — this is the same store.
 ### Footage you already have
 
 Beside the channel box are **Folder…** and **Files…**. A folder becomes a
-channel of its own, named after the folder — point it at `D:/footage/interviews`
+channel of its own, named after the folder — point it at `/path/to/interviews`
 and you get a channel called `interviews` holding every video directly inside it.
 **Files…** takes files you pick one by one, into a channel called `local`.
 
@@ -564,7 +564,7 @@ ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk --last 5
 folder is large:
 
 ```
-ffmpeg-bro-headless ui/ tools/supercut.js -- adopt D:/footage/interviews
+ffmpeg-bro-headless ui/ tools/supercut.js -- adopt /path/to/interviews
 ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe interviews
 ```
 

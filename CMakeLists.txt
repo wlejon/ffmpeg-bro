@@ -51,7 +51,7 @@ endif()
 # not use, does not name anywhere, and cannot install. The one thing actually
 # missing, vcpkg, appears nowhere in the message. This cost a session here on a
 # machine where `VCPKG_ROOT` was simply never set, and both the README and
-# CLAUDE.md document `cmake -B build` as if it were unconditional.
+# AGENTS.md document `cmake -B build` as if it were unconditional.
 #
 # So refuse, with the sentence bro's own absence gets twenty lines down. The
 # guard is deliberately the widest thing that is still true: any of a toolchain,
@@ -345,8 +345,8 @@ if(NOT FFMPEG_BRO_PREBUILT_BRO)
 endif()
 
 if(MSVC)
-    # Same reason bro.exe needs it: QuickJS's interpreter frame is large and
-    # deep JS recursion overflows the default 1 MB stack.
+    # Same reason bro.exe needs it: Bronze's interpreter/JIT frames can grow deep
+    # under JS recursion and overflow the default 1 MB Windows stack.
     target_link_options(ffmpeg-bro PRIVATE /STACK:8388608 /ENTRY:mainCRTStartup)
     target_link_options(supercut PRIVATE /STACK:8388608 /ENTRY:mainCRTStartup)
     target_link_options(ffmpeg-bro-headless PRIVATE /STACK:8388608)
@@ -362,7 +362,7 @@ endif()
 # directly in ${CMAKE_BINARY_DIR} (build/), whereas multi-config generators
 # (Visual Studio) put them in build/<Config>/. Putting the three host
 # executables in build/<Config>/ everywhere matches locateApp()
-# (build/Release/../../<app>), the paths in CLAUDE.md, and keeps
+# (build/Release/../../<app>), the paths in AGENTS.md, and keeps
 # util::engineDir() (build/Release) separate from build/corpus, build/cuts, and
 # build/fixtures (which bro's AppPermissions would otherwise block as lying
 # inside util::engineDir()).

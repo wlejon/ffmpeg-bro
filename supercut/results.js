@@ -479,7 +479,7 @@ function drawControls() {
                 placeholder: 'a Twitch channel',
                 // **Committed on the press and on Enter, never on `input`.**
                 // Every commit is an HTTP request to Twitch, which is the one
-                // case CLAUDE.md's note about `change` excludes from the rule
+                // case AGENTS.md's note about `change` excludes from the rule
                 // that a field which can commit per keystroke should.
                 on: { keydown: (e) => { if (e.key === 'Enter') go(); } },
             });

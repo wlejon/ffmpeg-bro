@@ -12,10 +12,18 @@ Building the project produces three executables:
 
 ## Source Layout
 
-- **`src/native/`** — In-process `libavformat`, `libavcodec`, `libavfilter`, `libswscale`, and `libswresample` backend, hardware probing (`ffmpeg_hardware.cpp`), timeline/filtergraph export pipelines (`export_*.cpp`), capture sessions (`ffmpeg_capture*.cpp`), speech transcription & acoustic mark extraction (`transcribe.cpp`, `spoken_words.cpp`, `sound_marks.cpp`), and the `bro.ffmpeg` Bronze JS bindings (`bindings_*.cpp`).
-- **`ui/`** — Main workbench UI: timeline, viewer, node graph (`ui/graph/`), capture, encoding & export (`ui/export/`), command bar (`command.js`), measurement plots, and `.fbro` document serialization (`document.js`).
+- **`src/native/`** — In-process `libavformat`, `libavcodec`, `libavfilter`, `libswscale`, and `libswresample` backend, hardware probing (`ffmpeg_hardware.cpp`), timeline/filtergraph export pipelines (`export_*.cpp`, `ffmpeg_export*.cpp`), capture sessions (`capture_graph.cpp`, `ffmpeg_capture*.cpp`), GPMF telemetry/data-track parsing (`data_gpmf.cpp`, `ffmpeg_data.cpp`), speech transcription & acoustic mark extraction (`transcribe.cpp`, `spoken_words.cpp`, `sound_marks.cpp`, `sound_meter.cpp`), and the `bro.ffmpeg` Bronze JS bindings (`bindings_*.cpp` via `bronze::embed` `Table`).
+- **`ui/`** — Main six-stage workbench UI (`Capture → Sources → Compose → Graph → Encode → Write`, plus Find on `/`): timeline with Data and Marks lanes, viewer, node graph (`ui/graph/`), capture, encoding & export (`ui/export/`), command bar (`command.js`), measurement plots, and `.fbro` document serialization (`document.js`).
+- **`corpus/`** — UI-free corpus storage, download/stream-copy, SRT/word indexing, and transcription orchestration shared by `supercut/` and `tools/`.
 - **`supercut/`** — Single-window speech supercut UI sharing the underlying clips, edits, corpus, render engine, and `.fbro` document format.
 - **`tools/`** — Headless CLI scripts driving `ffmpeg-bro-headless` (including batch corpus pulling and transcription).
+
+## Architectural Seams
+
+- **The render spec (`export_timeline.h` / `ui/export/`)** — One JSON spec describes every export, render-monitor (`O`) preview, still frame, and measurement pass. Both the track-stack compositor (`export_compositor.cpp`) and the `libavfilter` graph runner (`export_graph.cpp`) consume the same spec so preview, export, and the printed `ffmpeg` command stay in agreement.
+- **The document & workspace (`ui/document.js`, `store.adopt()`)** — `.fbro` documents serialize the edit and workspace view; `localStorage` persists export settings and graph overlays per app profile (`BRO_APP_HOME`). Both pass through `store.adopt()` for version-tolerant sanitization.
+- **Data tracks, acoustic marks, and spoken words** — Non-AV data streams (`gpmd` / GPMF telemetry) are parsed in `data_gpmf.cpp` and carried through on stream copy; audio onsets/transients and loudness metering share `sound_marks.cpp` and `sound_meter.cpp`; Parakeet transcription and word-level timing (`spoken_words.h` / `transcribe.cpp`) power both `supercut` and the workbench Find (`/`) panel via `bro.sense` (in the main app realm only; worker realms do not mount `bro.sense` or `bro.ffmpeg`).
+- **Bronze JS host surface (`src/native/bindings_*.cpp`)** — Exposes `bro.ffmpeg` onto the Bronze engine realm using `bronze::embed` `Table` bindings, with Vulkan/Skia rendering and hardware-accelerated video/audio playback in-process.
 
 ## Core Pipeline & Capabilities
 

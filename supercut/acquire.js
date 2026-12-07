@@ -671,7 +671,7 @@ export function get(id) {
 // **Remembered here rather than in `corpus/`.** Nothing in there may reach a
 // window's storage, and the same question is answered by a `--model` argument on
 // the command line. So this is a workspace preference like the split height and
-// the score, and it is read back the way CLAUDE.md says every one of those is:
+// the score, and it is read back the way AGENTS.md says every one of those is:
 // version-tolerant, and **dropped when what it names has stopped holding a
 // checkpoint**, because a directory somebody has deleted must not stand in front
 // of the three real places for ever.

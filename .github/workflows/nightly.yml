@@ -270,7 +270,7 @@ jobs:
       #
       #   * libav is linked in. A binary that loads and reports `linked: false`
       #     is a GUI over nothing.
-      #   * `bro.sense` is the real binding and not the stub. CLAUDE.md's rule:
+      #   * `bro.sense` is the real binding and not the stub. AGENTS.md's rule:
       #     the real one does NOT set `available`, only the stub does, so `=== false`
       #     is the test and `typeof analyze` is not (the stub has that too).
       #     This is what catches a build whose soundml binding broke.

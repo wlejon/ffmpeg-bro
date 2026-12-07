@@ -28,7 +28,7 @@
 // **One home for what a cue file says**, which is `parseSrt` in `ui/phrase.js`,
 // beside the search that reads its output: the Find panel and these tools must
 // not be able to disagree about what a transcript contains any more than they
-// may disagree about what matches a phrase. CLAUDE.md states the same rule about
+// may disagree about what matches a phrase. AGENTS.md states the same rule about
 // the matching itself.
 //
 // Reached as `../ui/phrase.js` and deliberately **not** as `/app/phrase.js`,
@@ -42,7 +42,7 @@
 // runner the two specifiers name one file through two paths and the engine holds
 // two instances of it. Nothing in `phrase.js` has state — `parseSrt`, `find` and
 // `bare` are pure functions of their arguments — so the two agree by
-// construction, which is why `tools/transcript.js` was left as CLAUDE.md
+// construction, which is why `tools/transcript.js` was left as AGENTS.md
 // describes it rather than rewritten to match this.
 
 import { parseSrt } from '../ui/phrase.js';

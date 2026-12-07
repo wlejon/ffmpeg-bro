@@ -47,10 +47,10 @@ cmake --build build --config Release
 ./build/Release/ffmpeg-bro [media-file]
 ```
 
-On Linux and macOS with a prebuilt sibling `../bro/build` and system FFmpeg (`pkg-config`; FFmpeg 7.1 or newer, which configure checks), link shared `libbro` directly:
+On Linux and macOS with a prebuilt sibling `../bro/build-release` and system FFmpeg (`pkg-config`; FFmpeg 7.1 or newer, which configure checks), link shared `libbro` directly:
 
 ```bash
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build-release
 cmake --build build
 ```
 

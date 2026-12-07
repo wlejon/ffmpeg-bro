@@ -17,7 +17,7 @@
 // each and already on disk in a form the application reads; duplicating ninety
 // thousand words into a second file would make a stale copy the first time a
 // recording was transcribed again. The panel reads the `.srt` directly, which is
-// CLAUDE.md's rule about this corpus stated as a file layout.
+// AGENTS.md's rule about this corpus stated as a file layout.
 //
 // ── Why writing it is a call and no longer a verb ─────────────────────────
 //
