@@ -810,6 +810,10 @@ function drawNote() {
         // window with nothing on it but its name. From the tab that is open,
         // because the Line tab's way in is → Mix, not a + it does not have.
         : `empty · ${EMPTY[openTab] || EMPTY.words}`;
+    // Empty, the strip is its one line of instructions and the lists above get
+    // the room: it was 340 px of nothing under a Talking list of 31 that
+    // scrolled. The height chosen at the split comes back with the first clip.
+    document.body.classList.toggle('mix-empty', !n);
 }
 
 const EMPTY = {
