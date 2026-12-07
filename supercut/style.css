@@ -455,6 +455,7 @@ body.mix-empty #strip, body.mix-empty #mix-scroll, body.mix-empty #split { displ
 
 /* Slip: the contents move, the card does not. Dragging the picture is the
    gesture, and the picture moving under the frame is the feedback. */
+/* left / width: mix.js places the canvas over the painted part of the card. */
 .card canvas {
     position: absolute; left: 0; top: 16px; right: 0; bottom: 24px;
     width: 100%; cursor: all-scroll; z-index: 1;

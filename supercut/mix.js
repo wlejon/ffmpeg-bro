@@ -355,6 +355,7 @@ export function setLeft(v) {
     const cap = drag ? Infinity : maxLeft();
     left = Math.max(0, Math.min(Number(v) || 0, cap));
     nodes.cards.style.marginLeft = `${(-left * pxPerSec).toFixed(2)}px`;
+    repaintNearStrip();
     if (!drag) drawScroll();
 }
 
@@ -560,11 +561,61 @@ export function drop(clip) {
 
 // ── drawing ────────────────────────────────────────────────────────────────
 
+/// The widest a card's canvas is backed at (`paint`): a backstop, since the
+/// window `paintWindow` picks is three strips wide.
+const MAX_CARD_PX = 8192;
+
+/// The part of `clip` its canvas covers, in seconds into the clip: the strip's
+/// window and a strip's width either side, so a scroll of less than a screen
+/// draws nothing. Null when the card is nowhere near the strip.
+function paintWindow(clip) {
+    const span = viewSpan();
+    const a = Math.max(0, left - span - clip.start);
+    const b = Math.min(clip.length, left + 2 * span - clip.start);
+    return b > a ? [a, b] : null;
+}
+
+/// Paint `clip`'s card when what it shows has changed or the strip has moved
+/// out of what is painted. `force` for a new reading of the same span.
+function paintCard(clip, canvas, force) {
+    if (!canvas) return;
+    const span = viewSpan();
+    const visA = Math.max(0, left - clip.start);
+    const visB = Math.min(clip.length, left + span - clip.start);
+    // The in-point moves under a slip without the width changing, so the
+    // painted span is what is compared rather than the width alone.
+    const key = `${pxPerSec}:${clip.length.toFixed(4)}:${clip.inPoint.toFixed(3)}:${clip.speed}`;
+    const pa = Number(canvas.dataset.a), pb = Number(canvas.dataset.b);
+    const covered = visB <= visA || (pa <= visA + 1e-6 && pb >= visB - 1e-6);
+    if (!force && canvas.dataset.key === key && covered) return;
+    const win = paintWindow(clip);
+    canvas.dataset.key = key;
+    if (!win) {
+        canvas.style.display = 'none';
+        canvas.dataset.a = canvas.dataset.b = '0';
+        if (canvas.width > 1) canvas.width = 1;   // its backing goes too
+        return;
+    }
+    canvas.style.display = '';
+    [canvas.dataset.a, canvas.dataset.b] = [String(win[0]), String(win[1])];
+    paint(clip, canvas, win[0], win[1]);
+}
+
+/// The strip moved: the cards whose painted part no longer covers it.
+function repaintNearStrip() {
+    for (const c of sequence()) {
+        const card = cards.get(c.id);
+        if (card) paintCard(c, card.querySelector('canvas'), false);
+    }
+}
+
 /// Widths and readouts only, for a hand that is still moving.
 ///
-/// **A card is repainted only when its width changed**, which under a drag is
-/// one of them. The cards are butted and laid out by the flex row, so a trim
-/// moves every card after it without any of them being redrawn — and painting a
+/// **A card is repainted only when what it shows changed** (its length, in-point
+/// or speed, which under a drag is one of them) **or the strip has left the part
+/// of it that is painted** (`paintCard`, a strip's width of slack either side).
+/// The cards are butted and laid out by the flex row, so a trim moves every card
+/// after it without any of them being redrawn — and painting a
 /// canvas is a `drawImage` per thumbnail, which forty times a frame is the cost
 /// this function exists to avoid.
 function resize() {
@@ -582,19 +633,12 @@ function resize() {
         }
         const len = card.querySelector('.len');
         if (len) len.textContent = `${c.length.toFixed(2)}s`;
-        const canvas = card.querySelector('canvas');
-        // The in-point moves under a slip without the width changing, so the
-        // painted span is what is compared rather than the width alone.
-        const key = `${Math.round(w)}:${c.inPoint.toFixed(3)}:${c.speed}`;
-        if (canvas && canvas.dataset.key !== key) {
-            canvas.dataset.key = key;
-            paint(c, canvas);
-        }
     }
     // The mix got longer or shorter, which is what the thumb is a measurement of
     // — and a trim can leave the window beyond the end of what is left, so the
     // clamp is re-applied here too. Both are held back while a hand is on a card;
-    // see `setLeft`.
+    // see `setLeft`. It paints the canvases too (`paintCard`), once the window
+    // they are painted around is settled.
     setLeft(left);
     if (hooks.resized) hooks.resized();
 }
@@ -693,19 +737,30 @@ export function markCuts() {
 /// scroll and no clip boundaries in it. That is why the mapping is written here
 /// rather than borrowed from `ui/timeline.js`, which answers a different
 /// question (where is this clip in a view of the whole edit) with the same data.
-function paint(clip, canvas) {
+///
+/// **The canvas covers the part of the card near the strip, not the card**
+/// (`paintWindow`): `a`..`b` seconds into the clip, placed at its own offset
+/// inside the card. A card is the clip's length at the zoom, so a 194 s stretch
+/// at full zoom is 232,320 px: backed whole that is past the largest image a GPU
+/// makes, and capped and stretched it smears every thumbnail across a screen.
+function paint(clip, canvas, a, b) {
     if (!canvas) return;
-    const w = Math.max(1, Math.round(clip.length * pxPerSec));
+    canvas.style.left = `${(a * pxPerSec).toFixed(2)}px`;
+    canvas.style.width = `${((b - a) * pxPerSec).toFixed(2)}px`;
+    const cssW = Math.max(1, Math.round((b - a) * pxPerSec));
+    const w = Math.min(cssW, MAX_CARD_PX);
+    const sx = w / cssW;
     const h = canvas.clientHeight || 90;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
     const span = sourceSpan(clip);
-    const at = (x) => clip.inPoint + (x / w) * span;
+    const L = Math.max(1e-9, clip.length);
+    const at = (x) => clip.inPoint + ((a + (x / w) * (b - a)) / L) * span;
     // Tell the reader what is on screen, so a clip on a link is read for the
     // span this card is showing rather than for all six hours of the file.
-    showing(clip, clip.inPoint, clip.inPoint + span, w);
+    showing(clip, at(0), at(w), w);
 
     // **The picture gets a band and the sound gets the rest**, rather than the
     // sound being drawn faintly over the bottom of the picture. This is a tool
@@ -722,9 +777,13 @@ function paint(clip, canvas) {
             // edge — the same sheet `ui/timeline.js` reads, since it is the one
             // the worker wrote.
             const { width: tw, height: th } = clip.film;
-            const slot = Math.max(8, film * (tw / Math.max(1, th)));
-            for (let x = 0; x < w; x += slot) {
-                const f = frameAt(clip.film, at(x + slot / 2));
+            // On the card's own grid (slots counted from its left edge), so a
+            // repaint for a new window lands every thumbnail where it was.
+            const slotCss = Math.max(8, film * (tw / Math.max(1, th)));
+            const slot = slotCss * sx;
+            const from = (Math.floor((a * pxPerSec) / slotCss) * slotCss - a * pxPerSec) * sx;
+            for (let x = from; x < w; x += slot) {
+                const f = frameAt(clip.film, at(Math.max(0, Math.min(w, x + slot / 2))));
                 if (!f) continue;
                 const dw = Math.min(slot, w - x);
                 try {
@@ -777,12 +836,9 @@ export function repaint() {
     for (const c of sequence()) {
         const card = cards.get(c.id);
         if (!card) continue;
-        const canvas = card.querySelector('canvas');
-        if (!canvas) continue;
-        // The span has not changed — the *reading of it* has — so `resize`'s
-        // key would say there was nothing to do. Cleared rather than compared.
-        delete canvas.dataset.key;
-        paint(c, canvas);
+        // The span has not changed — the *reading of it* has — so the painted
+        // key would say there was nothing to do. Forced rather than compared.
+        paintCard(c, card.querySelector('canvas'), true);
     }
 }
 
