@@ -144,8 +144,14 @@ export function problems(g, stranded = []) {
                 // the file would then be opened and thrown away, which is also
                 // the state a source sits in between being placed and being
                 // wired.
+                //
+                // Only an input somebody placed in the graph. One a clip on the
+                // timeline brought is the renderer's to open, and it goes unread
+                // when the render has no use for the clip: sound with no picture
+                // in a GIF, which has no sound. That said "will not run" over
+                // the Graph stage about a GIF that rendered.
                 if (n.kind !== 'input') say(n, `nothing reads ${nameOf(n)}’s ${pad}`);
-                else if (!leaving.length && p === 0)
+                else if (!leaving.length && p === 0 && n.derived === false)
                     say(n, `nothing reads ${nameOf(n)} — wire one of its pads, ` +
                            'or it is opened for nothing');
             }

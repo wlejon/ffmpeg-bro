@@ -345,6 +345,22 @@ console.log('\na pad nothing reads');
        `a split whose second output goes nowhere is refused: ${said}`);
 }
 
+console.log('\nan input nothing reads');
+{
+    // Placed by hand, unread: opened for nothing, and said so.
+    const g = makeGraph();
+    g.add({ kind: 'input', index: 0, path: 'a.mp4', derived: false, outs: [{ stream: 'v' }] });
+    ok(/opened for nothing/.test(problems(g).map((p) => p.reason).join(' | ')),
+       'an input placed by hand and read by nothing is refused');
+    // Brought by a clip, unread: a sound-only clip in a render with no sound
+    // (a GIF). The renderer opens it; the Graph stage said "will not run" over
+    // a GIF that rendered.
+    const d = makeGraph({ derived: true });
+    d.add({ kind: 'input', index: 0, path: 'sound.m4a', outs: [] });
+    ok(!/opened for nothing/.test(problems(d).map((p) => p.reason).join(' | ')),
+       'an input a clip brought and nothing reads is not');
+}
+
 console.log('\na picture wire in an audio pad');
 {
     const g = makeGraph();
