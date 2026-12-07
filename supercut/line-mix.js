@@ -5,6 +5,7 @@ import { project, projectFps, duration, makeGenerator, addClip, slipClip, setSpe
     from '../ui/project.js';
 import * as generators from '../ui/generator.js';
 import * as library from '../ui/library.js';
+import { comingNote } from './acquire.js';
 
 const QUIET_ENOUGH = 0.3;
 const MIN_WORD = 0.05;
@@ -190,7 +191,11 @@ export function resetMixState() {
 
 export function commit() {
     if (job) return false;
-    if (!library.available() || !library.current()) { said = 'no corpus'; return false; }
+    if (!library.available() || !library.current()) {
+        const coming = comingNote();
+        said = coming ? `nothing to mix from yet: ${coming}` : 'no corpus';
+        return false;
+    }
     const pieces = plan().pieces;
     const hooks = state.hooks();
     const inputs = new Map();

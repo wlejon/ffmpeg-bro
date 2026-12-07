@@ -4,6 +4,7 @@
 import { el, div, put, setText } from '../ui/dom.js';
 import { bare } from '../ui/phrase.js';
 import * as library from '../ui/library.js';
+import { comingNote } from './acquire.js';
 import * as line from './line.js';
 import * as waves from './waves.js';
 
@@ -108,7 +109,7 @@ function body(w, p) {
     const rows_ = [];
     if (!p || !p.hit) {
         const why = p && p.why ? `"${w.phrase}" — ${p.why}`
-                  : library.available() ? `nothing says "${w.phrase}"` : 'no corpus';
+                  : library.available() ? `nothing says "${w.phrase}"` : comingNote() || 'no corpus';
         rows_.push(div('l-line bad', [el('span', { text: why })]));
         const near = p && !p.why ? nearest(w.phrase) : [];
         if (near.length) rows_.push(div('l-line l-near', near.map((s) => el('button', {

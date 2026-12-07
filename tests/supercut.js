@@ -1114,6 +1114,15 @@ console.log('\nfootage already here');
     const coming = A.acquire.comingNote();
     ok(/waiting|transcribing/.test(coming) && /searchable when it is done/.test(coming),
        `a queued read says it is coming (${JSON.stringify(coming)})`);
+    // And so does the Line tab's note, which shares the node.
+    if (!A.results.available()) {
+        A.ruler.drawNote();
+        const said = document.getElementById('f-note').textContent;
+        ok(said.includes('searchable when it is done') && !said.includes('no corpus'),
+           `the Line tab says it too (${JSON.stringify(said)})`);
+    } else {
+        console.log('  SKIP  the Line tab note — this profile already has a corpus');
+    }
     A.acquire.stop(id);
     ok(A.acquire.comingNote() === '', 'and stops saying so when it is stopped');
 

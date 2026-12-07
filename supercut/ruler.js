@@ -9,6 +9,7 @@
 import { el, div, put, setText } from '../ui/dom.js';
 import { bare } from '../ui/phrase.js';
 import * as library from '../ui/library.js';
+import { comingNote } from './acquire.js';
 import * as line from './line.js';
 import * as waves from './waves.js';
 import { showMenu } from '../ui/menu.js';
@@ -82,7 +83,8 @@ export function drawNote() {
     node.classList.remove('bad');
     const plan = line.plan();
     const bits = [];
-    if (!library.available()) bits.push('no corpus');
+    // The first read under way is a corpus on its way, not none.
+    if (!library.available()) bits.push(comingNote() || 'no corpus');
     const n = line.count();
     if (n) bits.push(`${n} word${n === 1 ? '' : 's'} · ${plan.seconds.toFixed(2)} s`);
     if (line.onBeatOf()) bits.push(`${(line.stepSeconds() * 1000).toFixed(0)} ms a step`);
