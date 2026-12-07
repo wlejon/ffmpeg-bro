@@ -148,10 +148,18 @@ export function opened(clip, name, path) {
     hideResume();
     const from = path ? resumeAt(path) : 0;
     if (clip && from > 0 && from < (Number(clip.length) || 0) - RESUME_MARGIN) {
-        setPlayhead(from);
+        // The keyframe at or before it, one picture decoded: an exact seek
+        // deep in a long file decodes the GOP up to it first (180 ms on a
+        // 1440p60 recording, all of it before the first picture), and where a
+        // file was left is not a frame anybody is counting. The player's clip
+        // is the whole file from 0, so its time is the timeline's.
+        const v = clip.video;
+        let at = from;
+        if (v && typeof v.fastSeek === 'function') { v.fastSeek(from); at = v.currentTime; }
+        setPlayhead(at);
         const over = document.getElementById('player-resume');
         if (over) {
-            over.textContent = `Resumed at ${clockOf(from)} · Start over`;
+            over.textContent = `Resumed at ${clockOf(transport.t)} · Start over`;
             over.classList.add('shown');
             resumeTimer = setTimeout(hideResume, 8000);
         }
@@ -213,6 +221,7 @@ export function leave() {
     document.title = titleBefore || document.title;
     for (const c of unread) if (project.clips.includes(c)) analyzeClip(c);
     unread = [];
+    if (hooks.editor) hooks.editor();
     requestAnimationFrame(() => {
         viewer.layout();
         timeline.fitView();

@@ -42,12 +42,34 @@
 
 #include <embed/embed.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
+#include <future>
+#include <mutex>
 #include <string>
 
 namespace ffmpegbro {
 
 namespace {
+
+// **The file a launch names is probed before the page asks.** Opened with one
+// file, this is somebody's media player, and the probe is 30-40 ms of reading
+// the container's index (a long .mov's is large) that the page would otherwise
+// start only once its script runs, after the window and the GPU. So it starts
+// on a thread as the launch is read, and the first `probe()` of that same
+// plain input takes its answer instead of opening the file again. Once: a
+// later probe of the file asks again, as it should, since files change.
+std::mutex g_launchMutex;
+MediaInput g_launchInput;
+std::future<ProbeResult> g_launchProbe;
+
+bool takeLaunchProbe(const MediaInput& in, ProbeResult* out) {
+    std::lock_guard<std::mutex> g(g_launchMutex);
+    if (!g_launchProbe.valid() || !(in == g_launchInput)) return false;
+    *out = g_launchProbe.get();
+    return true;
+}
 
 bronze::Value streamToJs(const StreamSummary& s) {
     namespace ev = bronze::embed;
@@ -178,7 +200,8 @@ bronze::Value js_probe(bronze::Value, std::span<const bronze::Value> args) {
     if (!inputArg(args, &in)) return ev::throwTypeError("probe(path) requires a valid path or input");
     if (in.path.empty()) return ev::throwTypeError("probe() needs a path or a URL");
 
-    const ProbeResult r = probeMedia(in);
+    ProbeResult r;
+    if (!takeLaunchProbe(in, &r)) r = probeMedia(in);
     if (!r.ok) {
         return ev::throwTypeError("cannot open '" + r.path + "': " + r.error);
     }
@@ -271,6 +294,19 @@ bronze::Value js_probePoll(bronze::Value, std::span<const bronze::Value> args) {
 }
 
 } // namespace
+
+void startLaunchProbe(const std::vector<std::string>& paths) {
+    if (paths.size() != 1) return;
+    std::string lower = paths[0];
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (lower.size() >= 5 && lower.compare(lower.size() - 5, 5, ".fbro") == 0) return;
+    MediaInput in;
+    in.path = paths[0];
+    std::lock_guard<std::mutex> g(g_launchMutex);
+    g_launchInput = in;
+    g_launchProbe = std::async(std::launch::async, [in] { return probeMedia(in); });
+}
 
 void installProbe(Table& ns) {
     ns.function("probe", js_probe, 1);

@@ -27,7 +27,10 @@ namespace {
 std::vector<std::string> g_initialMedia;
 }
 
-void setInitialMedia(std::vector<std::string> paths) { g_initialMedia = std::move(paths); }
+void setInitialMedia(std::vector<std::string> paths) {
+    g_initialMedia = std::move(paths);
+    startLaunchProbe(g_initialMedia);
+}
 
 void installFfmpegBindings(bro::engine::Engine& /*engine*/) {
     namespace ev = bronze::embed;

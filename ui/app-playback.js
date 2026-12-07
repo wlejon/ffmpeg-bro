@@ -687,7 +687,9 @@ export function openInput(input, opts = {}) {
     viewer.attachClip(clip);
     // The player reads the waveform and filmstrip when the editor is opened.
     if (!opts.deferAnalysis) analyzeClip(clip);
-    select(clip, 'auto');
+    // The player has no selection to show, nor an inspector to show it in: it
+    // selects the clip when the editor is opened (ui/player.js `leave`).
+    if (!opts.player) select(clip, 'auto');
 
     ctx.dropzone.classList.add('hidden');
     ctx.setControlsEnabled(true);
@@ -937,6 +939,32 @@ export function initAppPlayback() {
     drawHistory();
 }
 
+/// How the player opens a file: none of the editor's work (a selection, the
+/// timeline fitted, the inspector, the file read for its waveform and
+/// filmstrip) — all of it hidden, and all of it time before the first picture.
+/// `player.leave()` does it when the editor is opened.
+const PLAYER_OPEN = { deferAnalysis: true, quiet: true, player: true };
+
+/// The player, given another file to watch — dropped on it, or picked with
+/// Ctrl-O: it takes the place of the one playing, as in any player, rather than
+/// going on the end of a timeline nobody can see. Nothing is lost: the player's
+/// document is never modified (an edit is made in the editor, which leaves it).
+export function playFile(path) {
+    if (!documentReady()) return null;
+    player.remember();
+    doc.reset();
+    documentOpened({ clips: [], skipped: [] });
+    player.enter();
+    const clip = open(path, PLAYER_OPEN);
+    if (clip) {
+        player.opened(clip, basename(path), path);
+        doc.untouch();
+        player.startWhenReady();
+    }
+    history.reset();
+    return clip;
+}
+
 /// The files named on the command line, handed over by the host binding. A
 /// document too: the same argument opens one, because "open this" is one act
 /// and which kind of file it is, is something the extension already says.
@@ -949,26 +977,6 @@ export function initAppPlayback() {
 /// `initAppControls` — run before that, a document named on the command line
 /// threw on its first clip, and opened with no view fitted, no name in the bar
 /// and an undo history that reached back into nothing.
-/// The player, given another file to watch — dropped on it, or picked with
-/// Ctrl-O: it takes the place of the one playing, as in any player, rather than
-/// going on the end of a timeline nobody can see. Nothing is lost: the player's
-/// document is never modified (an edit is made in the editor, which leaves it).
-export function playFile(path) {
-    if (!documentReady()) return null;
-    player.remember();
-    doc.reset();
-    documentOpened({ clips: [], skipped: [] });
-    player.enter();
-    const clip = open(path, { deferAnalysis: true });
-    if (clip) {
-        player.opened(clip, basename(path), path);
-        doc.untouch();
-        player.startWhenReady();
-    }
-    history.reset();
-    return clip;
-}
-
 export function openOnStart() {
     const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
     const isDoc = (p) => p.toLowerCase().endsWith(`.${doc.EXTENSION}`);
@@ -983,7 +991,7 @@ export function openOnStart() {
     // ui/player.js. A document, or several files, is somebody editing.
     if (media.length === 1 && !docStart) {
         player.enter();
-        const clip = open(media[0], { deferAnalysis: true });
+        const clip = open(media[0], PLAYER_OPEN);
         if (clip) {
             player.opened(clip, basename(media[0]), media[0]);
             doc.untouch();

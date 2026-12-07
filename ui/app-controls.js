@@ -856,7 +856,16 @@ export function initAppControls() {
     });
 
     btnFull.addEventListener('click', toggleFullscreen);
-    player.initPlayer({ fullscreen: toggleFullscreen, isFullscreen: () => fullscreen });
+    player.initPlayer({
+        fullscreen: toggleFullscreen,
+        isFullscreen: () => fullscreen,
+        // What the player put off when it opened the file (ui/app-playback.js
+        // PLAYER_OPEN): the clip selected and the editor's panels drawn.
+        editor: () => {
+            if (project.clips.length && !project.selection.length) selectMany([project.clips[0]]);
+            ctx.needs('timeline', 'readouts', 'spine');
+        },
+    });
 
     draggable(scrub, (f, press, release) => {
         // The far end of the bar is the last frame, as End and a play that runs
