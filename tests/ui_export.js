@@ -3568,6 +3568,39 @@ console.log('\na filter inserted on the graph');
         ok(!!A.exporter.buildSpec().filterGraph,
            'and taking it off puts the render back on the graph path');
     }
+
+    // **A drawtext from the palette is text on the picture straight away.** As
+    // libav makes it, it has no `text` and will not open — the whole render
+    // failed with "Invalid argument" — and its defaults are 16 px black type in
+    // the corner, invisible on a black card. It starts with words, white,
+    // centred, a tenth of the picture high.
+    {
+        q('#spine [data-stage="graph"]').click();
+        pump(120);
+        const plus = revealPoint(`clip:${clipId}/after-scale`);
+        ok(!!plus, 'the point is there to put a drawtext on');
+        if (plus) {
+            plus.click();
+            pump(60);
+            f('filtersearch').value = 'drawtext';
+            f('filtersearch').dispatchEvent(new Event('input'));
+            pump(40);
+            const pick = q('#gr-panel [data-filter="drawtext"]');
+            ok(!!pick, 'the palette finds drawtext');
+            if (pick) {
+                pick.click();
+                pump(120);
+                const rec = A.graph.overlay.inserts().find((r) => r.filter === 'drawtext');
+                ok(!!rec && rec.params.text === 'Title' && rec.params.fontcolor === 'white',
+                   `it starts with words, in white (${rec ? JSON.stringify(rec.params) : 'none'})`);
+                const g = A.exporter.buildSpec().filterGraph || '';
+                ok(/drawtext=[^,;]*text=Title/.test(g) && g.indexOf('(w-text_w)/2') > 0,
+                   'and the render carries it, centred');
+                if (rec) A.graph.overlay.removeInsert(rec.id);
+                pump(60);
+            }
+        }
+    }
 }
 
 // ── a lock, and everything that has to say so ──────────────────────────────

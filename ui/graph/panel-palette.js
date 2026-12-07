@@ -169,6 +169,28 @@ export function driftRows(node, options, ctx) {
     ];
 }
 
+/// What a filter starts with when libav's own defaults are not a picture.
+///
+/// Only for filters that, left as libav makes them, either refuse to open —
+/// which takes the whole render down with "Invalid argument" until somebody finds
+/// the one option it was missing — or open and draw nothing anybody can see.
+/// `drawtext` is both: it needs `text`, and its defaults are 16 px black type in
+/// the top-left corner, invisible on the black `color` card it is most often put
+/// on. Everything here is an ordinary option, shown and editable like any other.
+const STARTERS = {
+    drawtext: {
+        text: 'Title',
+        fontcolor: 'white',
+        fontsize: 'h/10',
+        x: '(w-text_w)/2',
+        y: '(h-text_h)/2',
+    },
+};
+
+function starterParams(filter) {
+    return Object.assign({}, STARTERS[filter] || {});
+}
+
 function sourceDefaults(filter, ctx) {
     const hooks = ctx.hooks();
     if (!isSource(filter) || !hooks.canvas) return {};
@@ -282,7 +304,8 @@ function padRow(pad, f, ctx) {
     return el('button', {
         cls: 'gp-filter', 'data-filter': f.name,
         on: { click: () => {
-            const rec = overlay.addNode(f.name, { params: sourceDefaults(f.name, ctx) });
+            const rec = overlay.addNode(f.name, {
+                params: Object.assign(starterParams(f.name), sourceDefaults(f.name, ctx)) });
             ctx.selectPlaced(rec, pad);
         } },
     }, [span(f.name, 'gp-fname mono'), span(shape, 'gp-badge'),
@@ -335,7 +358,7 @@ function filterRows(point, all, ctx) {
         out.push(el('button', {
             cls: 'gp-filter', 'data-filter': f.name,
             on: { click: () => {
-                const rec = overlay.insert(point.id, f.name);
+                const rec = overlay.insert(point.id, f.name, { params: starterParams(f.name) });
                 ctx.selectInserted(rec);
             } },
         }, [span(f.name, 'gp-fname mono'), span(f.description || '', 'dim')]));
