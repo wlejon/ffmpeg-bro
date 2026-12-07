@@ -7,7 +7,7 @@
 // down its trailer.
 
 import { el, div, put, fromTemplate } from '../dom.js';
-import { bytes, elapsed, basename } from '../format.js';
+import { bytes, elapsed, basename, dirname, fileUrl } from '../format.js';
 import { verdict, openReport } from '../report.js';
 import { kindOf, openable } from './destination.js';
 import { settings } from './state.js';
@@ -199,8 +199,19 @@ function done(p) {
     const back = el('button', { cls: 'tiny', 'data-f': 'back', text: 'Back to settings',
                                 on: { click: hooks.back } });
     const open = openable(kind, p.path);
+    // The OS's own player and file browser, through `window.open` on a file
+    // URL (bro hands a URL with a scheme to the OS; headless never does). What
+    // a person does next with a finished render is watch it or send it, and the
+    // way to either was to go and find the folder the path names.
+    const outside = (path) => () => window.open(fileUrl(path));
     const buttons = open
-        ? [el('button', { cls: 'tiny', 'data-f': 'import', text: 'Add it to the timeline',
+        ? [el('button', { cls: 'tiny primary', 'data-f': 'openit', text: 'Open it',
+                          title: 'Play it in the program your system opens it with',
+                          on: { click: outside(open) } }),
+           el('button', { cls: 'tiny', 'data-f': 'openfolder', text: 'Show the folder',
+                          title: dirname(open),
+                          on: { click: outside(dirname(open)) } }),
+           el('button', { cls: 'tiny', 'data-f': 'import', text: 'Add it to the timeline',
                           on: { click: () => hooks.addToTimeline(open) } }), back]
         : [back];
 

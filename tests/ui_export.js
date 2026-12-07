@@ -2986,6 +2986,24 @@ ok(Math.abs(p.format.duration - clip.length) < 0.25,
    `as long as the timeline (${p.format.duration.toFixed(2)}s vs ${clip.length.toFixed(2)}s)`);
 ok(p.video.codec === 'h264', `encoded with the chosen codec (${p.video.codec})`);
 
+// ── it can be watched, or found ────────────────────────────────────────────
+// The finished panel hands the file and its folder to the OS as file URLs.
+// Caught here rather than opened: headless never shells out anyway.
+{
+    const urls = [];
+    const was = window.open;
+    window.open = (u) => { urls.push(u); return null; };
+    const openIt = f('openit'), folder = f('openfolder');
+    ok(!!openIt && !!folder, 'the finished panel offers to open it and to show its folder');
+    if (openIt) openIt.click();
+    if (folder) folder.click();
+    window.open = was;
+    const enc = (s) => s.split('/').map(encodeURIComponent).join('/');
+    const dir = outPath.slice(0, outPath.lastIndexOf('/'));
+    ok(urls[0] === 'file://' + enc(outPath) && urls[1] === 'file://' + enc(dir),
+       `as file URLs of the render and its folder (${urls.join(' , ')})`);
+}
+
 // ── it can be brought back in ──────────────────────────────────────────────
 
 console.log('\nback onto the timeline');

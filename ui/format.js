@@ -59,6 +59,21 @@ export function basename(p) {
     return i >= 0 ? p.slice(i + 1) : p;
 }
 
+/// The folder a path is in ('' for a bare name). The root stays the root.
+export function dirname(p) {
+    const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+    return i > 0 ? p.slice(0, i) : i === 0 ? p.slice(0, 1) : '';
+}
+
+/// A local path as a `file:` URL, each segment percent-encoded so a space or a
+/// `#` in a name stays part of it; a Windows drive path gets the third slash.
+export function fileUrl(p) {
+    const parts = String(p).replace(/\\/g, '/').split('/').map((s, i) =>
+        (i === 0 && /^[A-Za-z]:$/.test(s)) ? s : encodeURIComponent(s));
+    const path = parts.join('/');
+    return 'file://' + (path.startsWith('/') ? '' : '/') + path;
+}
+
 /// The scheme a URL names, in lower case, or '' for a plain path.
 ///
 /// **The run before the colon has to be longer than one character**, because a
