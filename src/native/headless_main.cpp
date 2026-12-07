@@ -11,6 +11,7 @@
 #include "ffmpeg_backend.h"
 #include "ffmpeg_bindings.h"
 #include "ffmpeg_report.h"
+#include "launch_sources.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -33,5 +34,7 @@ int main(int argc, char* argv[]) {
             ffmpegbro::setInitialMedia({ std::filesystem::absolute(open).string() });
     };
     hooks.installHostBindings = ffmpegbro::installFfmpegBindings;
-    return bro::engine::runHeadless(argc, argv, hooks);
+    const int rc = bro::engine::runHeadless(argc, argv, hooks);
+    ffmpegbro::dropLaunchSources();
+    return rc;
 }

@@ -181,6 +181,7 @@ endif()
 add_library(ffmpeg-bro-core STATIC
     src/native/ffmpeg_backend.cpp
     src/native/ffmpeg_backend_decoders.cpp
+    src/native/launch_sources.cpp
     src/native/ffmpeg_bindings.cpp
     src/native/bindings_value.cpp
     # Subsystem bindings

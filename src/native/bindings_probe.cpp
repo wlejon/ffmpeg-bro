@@ -38,6 +38,7 @@
 #include "bindings_value.h"
 #include "ffmpeg_backend.h"
 #include "ffmpeg_input.h"
+#include "launch_sources.h"
 #include "probe_async.h"
 
 #include <embed/embed.h>
@@ -305,7 +306,15 @@ void startLaunchProbe(const std::vector<std::string>& paths) {
     in.path = paths[0];
     std::lock_guard<std::mutex> g(g_launchMutex);
     g_launchInput = in;
-    g_launchProbe = std::async(std::launch::async, [in] { return probeMedia(in); });
+    g_launchProbe = std::async(std::launch::async, [in] {
+        ProbeResult r = probeMedia(in);
+        // Something to play, and for longer than a still picture lasts: the
+        // page's <video> will open it, so its sources open now (launch_sources.cpp).
+        bool playable = false;
+        for (const auto& s : r.streams) playable |= s.kind == "video" || s.kind == "audio";
+        if (r.ok && playable && r.durationSec > 0.5) preopenLaunchSources(in);
+        return r;
+    });
 }
 
 void installProbe(Table& ns) {

@@ -442,5 +442,8 @@ private:
 
 std::unique_ptr<MediaSource> openBackendSource(const std::string& path);
 
+/// A playback source of `in` as it stands: no view, no session, no render.
+std::unique_ptr<MediaSource> openPlainSource(const MediaInput& in);
+
 } // namespace backend_detail
 } // namespace ffmpegbro

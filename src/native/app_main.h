@@ -39,6 +39,7 @@
 #include "ffmpeg_backend.h"
 #include "ffmpeg_bindings.h"
 #include "ffmpeg_report.h"
+#include "launch_sources.h"
 
 #include <string>
 
@@ -103,14 +104,18 @@ inline int runApp(const char* dir, const char* title, const char* settingsFile,
     for (int i = 1; i < argc; ++i) media.push_back(bro::engine::absolutePath(argv[i]));
     setInitialMedia(std::move(media));
 
+    int rc = 0;
     try {
         bro::engine::Engine engine(config);
         engine.run();
     } catch (const std::exception& e) {
         LOG_ERROR("Fatal: %s", e.what());
-        return 1;
+        rc = 1;
     }
-    return 0;
+    // Before static destruction: a launch source the page never took is an
+    // open file.
+    dropLaunchSources();
+    return rc;
 }
 
 } // namespace ffmpegbro

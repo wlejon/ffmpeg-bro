@@ -2,6 +2,7 @@
 #include "backend_internal.h"
 
 #include "ffmpeg_capture.h"
+#include "launch_sources.h"
 #include "playback_filter.h"
 
 // For `rotationOf` and `avErr`. This file is the MIT-facing half and used to
@@ -856,6 +857,12 @@ std::unique_ptr<MediaSource> openBackendSource(const std::string& path) {
     }
     MediaInput in;
     if (!resolveToken(path, &in)) in.path = path;
+    // The launch's file, opened while the window came up (launch_sources.cpp).
+    if (auto pre = takeLaunchSource(in)) return pre;
+    return openPlainSource(in);
+}
+
+std::unique_ptr<MediaSource> openPlainSource(const MediaInput& in) {
     auto src = std::make_unique<FFmpegSource>();
     if (!src->open(in)) return nullptr;
     return src;
