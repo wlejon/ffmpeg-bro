@@ -2136,6 +2136,7 @@ button.cap-go:disabled .cap-go-dot { background: var(--dim); }
 .ex-flags { display: flex; flex-wrap: wrap; gap: 3px; }
 .ex-flags button { font-size: 10px; padding: 0 5px; min-width: 0; }
 .ex-add { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
+.ex-add:has(> .ex-copy-pick) { align-items: center; }
 .ex-pair, .ex-chapter { display: flex; align-items: center; gap: 5px; padding: 1px 0; }
 .ex-pair .wide, .ex-chapter .wide { flex: 1; min-width: 0; }
 .ex-chapter .num { width: 64px; }

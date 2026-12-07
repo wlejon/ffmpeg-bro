@@ -597,6 +597,7 @@ function rewrapRow() {
                                         i.probe.streams.some((s) => s.kind === 'video' ||
                                                                     s.kind === 'audio'));
     if (!usable.length) return [];
+    if (usable.length > COPY_EACH_UP_TO) return [head('Copy it instead'), copyPicker(usable)];
     const buttons = [];
     for (const input of usable) {
         const index = inputs.indexOf(input);
@@ -627,6 +628,42 @@ function rewrapRow() {
         head('Copy it instead'),
         div('ex-add', buttons),
     ];
+}
+
+/// Past this many inputs the copy shortcuts are one picker, not a pair of
+/// buttons per input: an edit cut out of a VOD has dozens of cuts, and a
+/// button each (two where a clip is trimmed) was a wall of 146 at the foot of
+/// the stage for something one of them might want.
+const COPY_EACH_UP_TO = 4;
+let copyChosen = null;  // the input id the picker shows, across rebuilds
+
+function copyPicker(usable) {
+    const input = usable.find((i) => i.id === copyChosen) || usable[0];
+    copyChosen = input.id;
+    const index = inputs.indexOf(input);
+    const sp = timelineSpan(index).span;
+    const picker = select({
+        cls: 'ex-copy-pick', 'data-f': 'copy-input',
+        title: 'Which input the buttons beside this copy',
+        on: { change: (e) => { copyChosen = e.target.value; drawStreams(); } },
+    }, usable.map((i) => ({ id: i.id, label: i.name })), input.id);
+    return div('ex-add', [
+        span(`${usable.length} inputs ·`, 'dim'),
+        picker,
+        sp && !sp.whole ? el('button', {
+            cls: 'tiny', text: 'Cut it',
+            'data-cut': input.id,
+            title: `Only ${sp.from.toFixed(2)} s → ${sp.to.toFixed(2)} s of ${input.name}, the part on the ` +
+                   'timeline, copied without re-encoding — from the keyframe at or before the start',
+            on: { click: () => rewrap(index, sp) },
+        }) : null,
+        el('button', {
+            cls: 'tiny', text: 'Rewrap it',
+            'data-rewrap': input.id,
+            title: `Every stream of the whole of ${input.name}, copied into the format below — nothing re-encoded`,
+            on: { click: () => rewrap(index, null) },
+        }),
+    ]);
 }
 
 function rewrap(index, span) {

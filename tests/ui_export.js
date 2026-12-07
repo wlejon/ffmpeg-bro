@@ -2508,6 +2508,32 @@ console.log('\na stream copied rather than encoded');
         pump(60);
     }
 
+    // **Many inputs are one picker.** An edit cut out of a VOD has dozens of
+    // inputs, and a Cut and a Rewrap button for each was a wall of buttons at
+    // the foot of the stage.
+    {
+        const extra = [];
+        for (let k = 0; k < 4; k++) extra.push(A.inputs.addInput({ path: media }));
+        waitFor('the extra inputs to open', () => extra.every((i) => !!i.probe || !!i.error));
+        A.exporter.redraw();
+        pump(30);
+        const pick = q('#ex-streams [data-f=copy-input]');
+        ok(!!pick, 'past four inputs the copy shortcuts are one picker');
+        same(qq('#ex-streams [data-rewrap]').length, 1, 'with one Rewrap button, not one per input');
+        same(pick && pick.options.length, A.inputs.inputs.length, 'the picker names every input');
+        if (pick) {
+            pick.value = extra[2].id;
+            pick.dispatchEvent(new Event('change', { bubbles: true }));
+            pump(20);
+            same(q('#ex-streams [data-rewrap]').dataset.rewrap, extra[2].id,
+                 'and Rewrap copies the input picked');
+        }
+        for (const i of extra) A.inputs.removeInput(i);
+        A.exporter.redraw();
+        pump(30);
+        ok(!q('#ex-streams [data-f=copy-input]'), 'one input is a plain button again');
+    }
+
     // The shortcut. Whatever it sets has to be visible in the list afterwards —
     // it writes ordinary rows and there is no hidden mode.
     ok(!!q('#ex-streams [data-rewrap]'), 'the stage offers to rewrap an input outright');
