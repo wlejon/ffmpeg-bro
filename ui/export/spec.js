@@ -16,6 +16,7 @@ import { videoOptions, audioOptions, forceKeyFrames } from './options.js';
 import { streamSpecs } from './streams.js';
 import { outputTarget, schemeOf, isTee } from './destination.js';
 import { renderGraph } from '../filtergraph.js';
+import { documentPath } from '../document.js';
 import { deviceForRender } from '../hardware.js';
 import { current as overlayState, isEmpty, nodes as overlayNodes } from '../graph/overlay.js';
 
@@ -70,10 +71,15 @@ export function withoutPattern(path) {
     return out;
 }
 
-/// Beside the first clip, named after it. Somewhere is better than nowhere:
-/// the file picker is one click away, and this is right often enough that the
-/// click is usually unnecessary.
+/// Beside the document, named after it; with no document, beside the first
+/// clip, named after that. Somewhere is better than nowhere: the file picker
+/// is one click away, and this is right often enough that the click is
+/// usually unnecessary. The document first because an edit made of many
+/// files is not about its first one — a supercut of a VOD would have been
+/// written beside `vids-output-1024.583-1050.440.mkv` under that name.
 export function defaultPath() {
+    const named = documentPath();
+    if (named) return `${named.replace(/\.[^./\\]*$/, '')}-export.${outputExt()}`;
     const first = project.clips[0];
     if (!first) return '';
     return `${first.path.replace(/\.[^./\\]*$/, '')}-export.${outputExt()}`;

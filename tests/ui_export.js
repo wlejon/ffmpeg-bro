@@ -2080,6 +2080,41 @@ console.log('\na keyframe where the edit cuts');
     ok(now.some((t) => Math.abs(t - (A.project.clips[1].start - after.start)) < 0.01),
        `and it follows the clip when the clip moves (${after.forceKeyFrames})`);
 
+    // A few cuts are named; many are counted and spanned, every time in the
+    // tooltip. An edit cut out of a VOD has dozens, and listing them made a
+    // paragraph of numbers in the Advanced column.
+    ok(/^\d+ cuts? \(/.test(f('kfcuts').textContent), `a few cuts are named (${f('kfcuts').textContent})`);
+    const clipsBefore = A.project.clips.length;
+    let splits = 0;
+    while (A.exporter.buildSpec().forceKeyFrames.split(',').length <= 6 && splits < 12) {
+        const last = A.project.clips.reduce((a, c) => (c.length > a.length ? c : a));
+        A.select(last);
+        A.setPlayhead(last.start + last.length * 0.5, true);
+        pump(60);
+        A.splitAtPlayhead();
+        pump(60);
+        splits++;
+    }
+    A.exporter.redraw();
+    pump(60);
+    const many = A.exporter.buildSpec().forceKeyFrames.split(',');
+    ok(many.length > 6, `the edit has many cuts (${many.length})`);
+    ok(new RegExp(`^${many.length} cuts, [0-9.]+ s to [0-9.]+ s$`).test(f('kfcuts').textContent),
+       `many are counted and spanned (${f('kfcuts').textContent})`);
+    ok(f('kfcuts').title.split(',').length === many.length, 'with every one in the tooltip');
+    // History folds edits made close together into one step, so undo until
+    // they are gone rather than once a split.
+    // On the edit's stage: undo on Encode undoes settings.
+    A.shell.goTo('compose');
+    pump(30);
+    for (let i = 0; i < splits * 2 && A.project.clips.length > clipsBefore; i++) {
+        A.stepHistory(true);
+        pump(60);
+    }
+    same(A.project.clips.length, clipsBefore, 'and the splits are undone again');
+    A.shell.goTo('encode');
+    pump(60);
+
     // Typed times and an expression, which are the same option said two other
     // ways — both ffmpeg's own spellings, so what is stored is what would be
     // typed on a command line.

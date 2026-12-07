@@ -389,6 +389,20 @@ console.log('\ntracks a document did not write');
 el('doc-title').textContent = 'Untitled';
 A.documentOpened(doc.load(path));
 same(el('doc-title').textContent, leaf(path), 'an opened document is named in the bar straight away');
+// And a render it has not been told where to write goes beside it, under its
+// name — not beside its first clip, which for an edit of many files is any one.
+{
+    const S = A.exporter.currentSettings();
+    const kept = S.path;
+    S.path = '';
+    A.shell.goTo('encode');
+    pump(60);
+    ok(S.path.indexOf(path.replace(/\.fbro$/, '-export.')) === 0,
+       `an unnamed render is named after the document (${S.path})`);
+    A.shell.goTo('compose');
+    pump(30);
+    S.path = kept;
+}
 doc.load(path);
 A.documentOpened({ clips: [], skipped: [] });
 pump(120);

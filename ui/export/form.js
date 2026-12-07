@@ -386,6 +386,9 @@ const KEYFRAME_MODES = [
     { v: 'expr', l: 'Expression', title: 'Expression' },
 ];
 
+/// How many cut points the Cut points note names before it counts them instead.
+const CUTS_NAMED = 6;
+
 function keyframeRows() {
     const rows = [row('Force at', segmented('kfmode', KEYFRAME_MODES, settings.keyframeMode,
                                             (v) => { settings.keyframeMode = v; drawForm();
@@ -393,9 +396,16 @@ function keyframeRows() {
 
     if (settings.keyframeMode === 'cuts') {
         const at = cutPoints(range());
-        rows.push(row('', span(at.length
-            ? `${at.length} cut${at.length === 1 ? '' : 's'} (${at.map((t) => t.toFixed(2)).join(', ')} s)`
-            : '0 cuts in range', 'dim')));
+        // A few are named; many are counted and spanned, with every one in the
+        // tooltip. An edit cut out of a VOD has dozens, and listing them all
+        // made a paragraph of numbers that pushed the rest of the column away.
+        const all = at.map((t) => t.toFixed(2)).join(', ');
+        const note = span(!at.length ? '0 cuts in range'
+            : at.length <= CUTS_NAMED ? `${at.length} cut${at.length === 1 ? '' : 's'} (${all} s)`
+            : `${at.length} cuts, ${at[0].toFixed(2)} s to ${at[at.length - 1].toFixed(2)} s`, 'dim');
+        note.setAttribute('data-f', 'kfcuts');
+        if (at.length > CUTS_NAMED) note.title = `${all} s`;
+        rows.push(row('', note));
     }
     if (settings.keyframeMode === 'times') {
         const f = el('input', {
