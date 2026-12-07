@@ -15,7 +15,7 @@ import * as overlay from './overlay.js';
 import * as panel from './panel.js';
 import * as preview from './preview.js';
 import { measureGraph } from './subgraph.js';
-import { fold } from './fold.js';
+import { fold, COMPOSITE } from './fold.js';
 import { chaseWhen } from './when.js';
 import { chaseCurves } from './curve.js';
 
@@ -873,9 +873,14 @@ function foldStatus() {
     if (!f || !f.foldable) return [];
     const held = f.held.length;
     const out = [];
-    if (f.folds.size) {
-        out.push(span(`${f.folds.size} clip${f.folds.size === 1 ? '' : 's'} collapsed`,
-                      'gr-fold'));
+    // Clips and the composite counted apart: the composite is not a clip.
+    const runs = [...f.folds.values()];
+    const clips = runs.filter((r) => r.key !== COMPOSITE).length;
+    const composite = runs.some((r) => r.key === COMPOSITE);
+    if (clips || composite) {
+        out.push(span([clips ? `${clips} clip${clips === 1 ? '' : 's'}` : '',
+                       composite ? 'the composite' : ''].filter(Boolean).join(' and ') +
+                      ' collapsed', 'gr-fold'));
         out.push(span('·', 'dim'));
     }
     // Named by the reason rather than counted, because the reason is the point:

@@ -39,6 +39,7 @@ import { portY } from './layout.js';
 import { streamWord } from './model.js';
 import { WAVE_ASPECT } from './subgraph.js';
 import { optionOf } from './filters.js';
+import { chainText, COMPOSITE } from './fold.js';
 import { whenBar } from './when.js';
 import { curveBar } from './curve.js';
 import * as overlay from './overlay.js';
@@ -236,7 +237,8 @@ function foldCard(n, ctx) {
     const { graph: g, key, width, fold, problem } = ctx;
     const cls = ['gn', 'gn-fold'];
     if (problem) cls.push('gn-bad');
-    const name = fold.input ? basename(fold.input.path) : (n.title || 'a clip');
+    const name = fold.input ? basename(fold.input.path)
+        : fold.key === COMPOSITE ? 'composite' : (n.title || 'a clip');
     const pad = fold.input && fold.input.index !== undefined
         ? (fold.input.outs || [{ stream: 'v' }])
               .map((o) => `[${fold.input.index}:${o.stream}]`).join(' ')
@@ -255,7 +257,7 @@ function foldCard(n, ctx) {
         el('div', { cls: 'gn-fold-body' }, [
             // The chain itself, which is the whole claim the card makes: four
             // words where four cards were.
-            span(fold.filters.join(' → ') || '—', 'gn-fold-chain mono'),
+            span(chainText(fold.filters) || '—', 'gn-fold-chain mono'),
             // The file itself is the card's title, so the count no longer
             // adds "and its -i" to say the input is folded in too.
             span(`${count} filter${count === 1 ? '' : 's'}` +
@@ -279,7 +281,7 @@ function foldCard(n, ctx) {
         'data-fold': fold.key,
         'data-filter': 'fold',
         style: { width: `${width}px` },
-        title: `${fold.key} — ${fold.filters.join(' → ')}`,
+        title: `${fold.key} — ${chainText(fold.filters)}`,
         on: { click: (e) => hooks.onSelect && hooks.onSelect(key, e.ctrlKey || e.shiftKey) },
     }, [
         inner,

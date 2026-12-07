@@ -634,6 +634,25 @@ console.log('\na run of cuts is a sequence');
     const worked = derive(edit([cut(1, 0), cut(2, 2)]),
                           null, { overlay: { locks: [{ anchor: 'composite/overlay:2', pos: ['5', '5'] }] } });
     same(count(worked, 'concat'), 0, 'with an overlay worked on, the overlays stay');
+
+    // What still stacks folds on the stage: the canvas and its overlays are one
+    // card, once there are enough of them that the stack is not the picture
+    // somebody came to look at.
+    const { fold, chainText } = globalThis.__ffmpegBro.graph;
+    same(chainText(['color', 'overlay', 'overlay', 'overlay', 'scale']),
+         'color → overlay × 3 → scale', 'a filter repeated in a row is said once, with how many');
+    const stacked = (k) => derive(edit(Array.from({ length: k }, (_, i) => cut(i + 1, 0))));
+    const deep = fold(stacked(6).graph, { points: stacked(6).points });
+    const composite = [...deep.folds.values()].find((r) => r.key === 'composite');
+    ok(composite, 'six clips laid over each other fold into one composite card');
+    same(composite && chainText(composite.filters), 'color → overlay × 6', 'which says what it stands for');
+    ok(deep.graph.nodes.every((x) => !/^composite\/overlay:/.test(x.anchor || '')),
+       'and none of its overlays is drawn on its own');
+    const pip = fold(stacked(2).graph, { points: stacked(2).points });
+    ok(![...pip.folds.values()].some((r) => r.key === 'composite'),
+       'two clips laid over each other stay as they are');
+    const shut = fold(stacked(6).graph, { points: stacked(6).points, open: new Set(['composite']) });
+    ok(![...shut.folds.values()].some((r) => r.key === 'composite'), 'and an opened composite stays open');
 }
 
 function oneClip(over) {

@@ -73,6 +73,39 @@ export function clipOf(node) {
     return m ? m[1] : '';
 }
 
+/// Which run a derived node folds into: its clip's, or `composite` for the
+/// stack of overlays the clips are laid over each other by — the black canvas
+/// and every `composite/overlay:N` reading the one before. An edit of clips that
+/// are not one after another (picture in picture, crossfades, many tracks) is
+/// still that stack, and at dozens of clips it is a diagonal of cards nobody
+/// reads; folded, it is one card saying how many.
+function runKeyOf(node) {
+    const clip = clipOf(node);
+    if (clip) return clip;
+    if (!node || !node.derived || !node.anchor) return '';
+    return /^(composite\/overlay:|base(\/|$))/.test(node.anchor) ? COMPOSITE : '';
+}
+
+/// The composite's run, and how many overlays it takes before it folds: a
+/// couple of clips laid over each other is the picture a person came to the
+/// stage to look at, and folded it would be a card standing for two.
+export const COMPOSITE = 'composite';
+export const COMPOSITE_FOLD_AT = 4;
+
+/// The filters of a run as its card says them: a filter repeated in a row is
+/// said once with how many, so a composite reads `color → overlay × 75` and not
+/// seventy-five words.
+export function chainText(filters) {
+    const out = [];
+    for (let i = 0; i < filters.length;) {
+        let j = i;
+        while (j < filters.length && filters[j] === filters[i]) j++;
+        out.push(j - i > 1 ? `${filters[i]} × ${j - i}` : filters[i]);
+        i = j;
+    }
+    return out.join(' → ');
+}
+
 /// The runs this graph could fold, as `key → { key, nodes, filters, input }`.
 ///
 /// `filters` is what the card says and is in the order the derivation made them,
@@ -81,7 +114,7 @@ export function clipOf(node) {
 export function runsOf(g) {
     const runs = new Map();
     for (const n of g.nodes) {
-        const key = clipOf(n);
+        const key = runKeyOf(n);
         if (!key) continue;
         const run = runs.get(key) ||
             (runs.set(key, { key, nodes: [], filters: [], input: null }).get(key));
@@ -158,6 +191,8 @@ export function fold(g, opts = {}) {
         if (why) { out.held.push({ key: run.key, why }); continue; }
         // A run of one filter is not worth a card that says so.
         if (run.nodes.length < 2) continue;
+        if (run.key === COMPOSITE &&
+            run.filters.filter((f) => f === 'overlay').length < COMPOSITE_FOLD_AT) continue;
         folding.set(run.key, run);
     }
     if (!folding.size) return out;

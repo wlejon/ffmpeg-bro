@@ -52,6 +52,7 @@ import { padsOf } from './graph/filters.js';
 import { socketAt } from './graph/canvas.js';
 import { initGraphView, drawGraph, graphSummary, graphPlacement,
          outrankedControls, measureTo, currentGraph, setFold } from './graph/view.js';
+import { fold as foldGraph, chainText } from './graph/fold.js';
 import * as graphPreview from './graph/preview.js';
 import { previewGraph, measureGraph } from './graph/subgraph.js';
 import * as graphOverlay from './graph/overlay.js';
@@ -882,7 +883,7 @@ globalThis.__ffmpegBro = {
     graph: { makeGraph, restore, derive, audioSteps, tempoFactors,
              print, layout, portY, problems, padsOf, socketAt,
              overlay: graphOverlay, draw: drawGraph, summary: graphSummary,
-             placement: graphPlacement, setFold,
+             placement: graphPlacement, setFold, fold: foldGraph, chainText,
              outranked: outrankedControls, preview: graphPreview, previewGraph,
              measureGraph, measureTo, current: currentGraph,
              // What the viewer was last asked to play, per clip. The chain's
