@@ -625,6 +625,8 @@ function resize() {
         const w = Math.max(1, c.length * pxPerSec);
         card.style.width = `${w}px`;
         card.classList.toggle('narrow', w < 92);
+        card.classList.toggle('cramped', w < 64);
+        card.classList.toggle('sliver', w < 28);
         const rate = card.querySelector('.rate');
         if (rate) {
             const s = speedOf(c);

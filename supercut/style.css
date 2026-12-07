@@ -486,6 +486,12 @@ body.mix-empty #strip, body.mix-empty #mix-scroll, body.mix-empty #split { displ
 .card .rate.off { color: var(--accent); border-color: var(--accent-dim); }
 .card .kill { padding: 1px 5px; font-size: 10px; }
 .card.narrow .foot .when, .card.narrow .foot .len { display: none; }
+/* Narrower still, a speed of 1.00× is the default and says nothing, so it gives
+   its room to the remove button; a changed speed stays, because that is news.
+   A sliver has no footer at all: its menu (right click) has both. */
+.card.cramped .rate:not(.off) { display: none; }
+.card.cramped .foot { padding: 0 2px; gap: 2px; }
+.card.sliver .foot { display: none; }
 
 #playhead {
     position: absolute; top: 0; bottom: 12px; width: 2px;
