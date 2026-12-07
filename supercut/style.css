@@ -132,7 +132,16 @@ label.check { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .row .at { font-size: 11px; color: var(--blue); flex: 0 0 auto; }
 .row .label { font-size: 12px; flex: 0 0 auto; max-width: 140px;
               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row.run .label { max-width: 220px; }
+/* A stretch of talking has more to say than a hit: its length, its pace and
+   every reason it ranked where it did. On one line beside the opening words
+   the reasons were cut off ("1 in ca…"), so a run is two lines — the reasons
+   in full, and under them what it opens with. */
+.row.run {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    column-gap: 7px; row-gap: 1px; align-items: baseline;
+}
+.row.run .label { max-width: none; }
+.row.run .detail { grid-column: 3 / 6; grid-row: 2; }
 .row .detail { font-size: 11px; flex: 1 1 auto;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .where { font-size: 10px; flex: 0 0 auto; opacity: .7; white-space: nowrap; }
