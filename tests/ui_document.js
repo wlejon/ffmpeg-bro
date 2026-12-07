@@ -122,6 +122,8 @@ second.xform.crop.l = 0.1;
 second.xform.opacity = 0.5;
 second.volume = 0.25;
 second.muted = true;
+second.fadeIn = 0.3;
+second.fadeOut = 0.5;
 // A speed, which is the one field where `length` alone no longer says what
 // footage the clip covers: the source span is `length * speed`, so a reader that
 // dropped this and kept the length would open a clip of half the shot. Set after
@@ -146,10 +148,18 @@ A.setTrackLocked(1, true);
 // A third clip, made by splitting the first, because a split is the one edit
 // that hands out a clip id nothing else has seen — and it is the id an anchor
 // would be pinned to.
+// Fades on it first: a split keeps each at its own end, and neither at the cut.
+first.fadeIn = 0.2;
+first.fadeOut = 0.25;
 A.setPlayhead(first.start + first.length / 2);
 A.splitAtPlayhead();
 pump(120);
 ok(A.project.clips.length === 3, `a split made a third clip (${A.project.clips.length})`);
+{
+    const right = A.project.clips.find((c) => c.input === first.input && c.id !== first.id && c.start > first.start);
+    ok(near(first.fadeIn, 0.2) && first.fadeOut === 0, `the left part keeps the fade in only (${first.fadeIn}, ${first.fadeOut})`);
+    ok(!!right && right.fadeIn === 0 && near(right.fadeOut, 0.25), `the right part the fade out only`);
+}
 
 // Something on the graph that names both kinds of id.
 const inputs = A.inputs.inputs;
@@ -267,6 +277,7 @@ ok(near(two.xform.zoom, 1.75), `and its zoom (${two.xform.zoom})`);
 ok(near(two.xform.crop.l, 0.1), 'and its crop');
 ok(near(two.xform.opacity, 0.5), 'and its opacity');
 ok(near(two.volume, 0.25) && two.muted === true, 'and its level');
+ok(near(two.fadeIn, 0.3) && near(two.fadeOut, 0.5), `and its fades (${two.fadeIn}, ${two.fadeOut})`);
 ok(near(two.start, 2.5) && near(two.inPoint, 0.4), 'and where it sits and starts');
 same(two.track, 1, 'and which track it is on');
 // **And how fast it runs**, which is half of what footage it covers: `length`

@@ -187,6 +187,30 @@ export function drawVideoLane(track, canvas) {
             }
         }
 
+        // The fades, as the ramps they are: the corner above the line is what
+        // has not come up yet, shaded, from the clip's edge to where the fade
+        // is done. Drawn whole even where the clip is scrolled half off, so a
+        // ramp keeps its slope.
+        const fades = [];
+        if (clip.fadeIn > 0) fades.push([x0, timeToX(clip.start + clip.fadeIn), true]);
+        if (clip.fadeOut > 0) fades.push([timeToX(clip.start + clip.length - clip.fadeOut), x1, false]);
+        for (const [a, b, up] of fades) {
+            if (b - a < 2) continue;
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.moveTo(a, 0);
+            ctx.lineTo(b, 0);
+            ctx.lineTo(up ? a : b, h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(up ? a : b, h);
+            ctx.lineTo(up ? b : a, 0);
+            ctx.stroke();
+        }
+
         ctx.strokeStyle = selected ? '#ff8c42'
                         : sound ? '#35604a' : gen ? '#5c4a80' : '#3d6183';
         ctx.lineWidth = selected ? 2 : 1;

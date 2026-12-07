@@ -179,6 +179,24 @@ console.log('\npartly inside the range');
          'only the second that lands inside the range is asked for');
 }
 
+console.log('\nfades');
+{
+    const g = filtergraph(spec({
+        clips: [clip({ start: 0, length: 4, fadeIn: 1, fadeOut: 2 })],
+    }));
+    ok(g.chains[1].indexOf(',fade=t=in:st=0:d=1:alpha=1,fade=t=out:st=2:d=2:alpha=1') > 0,
+       'the picture fades on its alpha, on the render clock: ' + g.chains[1]);
+    const a = g.chains.find((s) => s.indexOf('afade') >= 0) || '';
+    ok(a.indexOf('afade=t=in:st=0:d=1,afade=t=out:st=2:d=2') > 0,
+       'and the sound with it: ' + a);
+
+    const later = filtergraph(spec({
+        clips: [clip({ start: 1, length: 3, fadeIn: 1 })],
+    }));
+    ok(later.chains[1].indexOf('fade=t=in:st=1:d=1:alpha=1') > 0,
+       'a clip that starts later fades in from where it starts: ' + later.chains[1]);
+}
+
 console.log('\nclips outside the range');
 {
     const g = filtergraph(spec({

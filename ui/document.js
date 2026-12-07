@@ -197,6 +197,8 @@ function clipBlob(c) {
         xform: copy(c.xform),
         volume: c.volume,
         muted: !!c.muted,
+        fadeIn: c.fadeIn || 0,
+        fadeOut: c.fadeOut || 0,
     };
     if (isGenerator(c)) {
         out.generator = { filter: c.generator.filter,
@@ -368,6 +370,8 @@ function writeClip(clip, saved) {
     clip.xform = readTransform(saved.xform);
     clip.volume = clamp(num(saved.volume, 1), 0, 4);
     clip.muted = !!saved.muted;
+    clip.fadeIn = clamp(num(saved.fadeIn, 0), 0, clip.length);
+    clip.fadeOut = clamp(num(saved.fadeOut, 0), 0, clip.length);
 }
 
 function dropClip(clip) {

@@ -30,7 +30,7 @@ import * as shell from './shell.js';
 import * as capture from './capture.js';
 import { tickSources } from './sources.js';
 import { transport, initTransport, setPlayhead, play, pause, togglePlay, step,
-         applyAudioAll, parkClip, tick as tickTransport } from './transport.js';
+         applyAudioAll, applyFades, parkClip, tick as tickTransport } from './transport.js';
 import * as report from './report.js';
 import * as player from './player.js';
 
@@ -499,6 +499,8 @@ function frame(now) {
         timeline.draw();
     }
     if (transport.playing) syncUI();
+    // A fade moves under a still playhead too (a scrub), so every frame.
+    applyFades();
     // How many clips are still being read. It changes without the playhead
     // moving and without the model changing — a document of seventy-five arrives
     // over the best part of a minute while nothing is playing — so nothing else

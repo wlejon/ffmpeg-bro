@@ -216,7 +216,33 @@ export function videoSteps(clip, w, src, key, off, onDevice) {
     if (clip.opacity < 1)
         steps.push({ filter: 'colorchannelmixer', anchor: `${key}/opacity`,
                      params: { aa: n(clip.opacity) } });
+    // The fades on the alpha, after the `setpts`, so their times are the
+    // render's: what is under the clip shows through, and over the black of an
+    // empty canvas that is a fade to black.
+    for (const f of fadeSpans(clip, w, off))
+        steps.push({ filter: 'fade', anchor: `${key}/fade${f.type === 'in' ? 'in' : 'out'}`,
+                     params: { t: f.type, st: n(f.st, 6), d: n(f.d, 6), alpha: '1' } });
     return steps;
+}
+
+/// A clip's fades as `fade` / `afade` windows on the render's clock: where its
+/// start falls on that clock follows from the window (`offset` is where the
+/// part in range begins, `srcIn` how far into the clip that is). A ramp cut by
+/// the range's start begins where the range does.
+export function fadeSpans(clip, w, off) {
+    const out = [];
+    const begins = off + w.offset - (w.srcIn - (clip.inPoint || 0)) / w.speed;
+    const ends = begins + clip.length;
+    const inD = Number(clip.fadeIn) || 0, outD = Number(clip.fadeOut) || 0;
+    if (inD > 0 && begins + inD > 0) {
+        const st = Math.max(0, begins);
+        out.push({ type: 'in', st, d: begins + inD - st });
+    }
+    if (outD > 0 && ends > 0) {
+        const st = Math.max(0, ends - outD);
+        out.push({ type: 'out', st, d: ends - st });
+    }
+    return out;
 }
 
 /// The audio run for one clip. `adelay` rather than `asetpts` for the offset:
@@ -284,6 +310,11 @@ export function audioSteps(clip, w, key, off, rate) {
         steps.push({ filter: 'adelay', anchor: `${key}/adelay`, posNames: ['delays'],
                      pos: [px(w.offset * 1000)], params: { all: '1' },
                      moves: w.offset });
+    // After the `adelay`, so the clip's sound is where the edit puts it and the
+    // fades' times are the render's, as the picture's are.
+    for (const f of fadeSpans(clip, w, off))
+        steps.push({ filter: 'afade', anchor: `${key}/afade${f.type === 'in' ? 'in' : 'out'}`,
+                     params: { t: f.type, st: n(f.st, 6), d: n(f.d, 6) } });
     return steps;
 }
 

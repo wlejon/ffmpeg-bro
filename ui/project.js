@@ -139,11 +139,24 @@ export function makeClip(input) {
         xform: defaultTransform(),
         volume: 1,
         muted: false,
+        fadeIn: 0,          // seconds up from nothing at the start; see `fadeAt`
+        fadeOut: 0,         // and back down to nothing at the end
         peaks: null,
         film: null,
         video: null,        // the <video> element, owned by the viewer
         frame: null,        // its crop window, owned by the viewer
     };
+}
+
+/// A clip's fade at timeline time `t`: 0 at its edges, 1 once its ramps are
+/// done, and what its opacity and its volume are multiplied by. The preview
+/// applies it each frame, the renderer at each frame and each few milliseconds
+/// of sound (`ExportClip::fadeAt`, the same rule).
+export function fadeAt(clip, t) {
+    let f = 1;
+    if (clip.fadeIn > 0) f = Math.min(f, (t - clip.start) / clip.fadeIn);
+    if (clip.fadeOut > 0) f = Math.min(f, (clip.start + clip.length - t) / clip.fadeOut);
+    return f < 0 ? 0 : f;
 }
 
 /// How long a generator is when nobody has said.
@@ -172,6 +185,8 @@ export function makeGenerator(settled) {
         xform: defaultTransform(),
         volume: 1,
         muted: false,
+        fadeIn: 0,          // seconds up from nothing at the start; see `fadeAt`
+        fadeOut: 0,         // and back down to nothing at the end
         peaks: null,
         film: null,
         video: null,

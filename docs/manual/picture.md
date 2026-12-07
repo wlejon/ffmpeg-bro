@@ -13,6 +13,10 @@ V2 composites over V1. Per clip, from the **Properties** panel:
 - **Track** — which lane, and so where in the stack.
 - **Opacity** — what you see through it to the track below.
 - **Audio** — the clip's own level and mute, multiplied by the transport's.
+- **Fade** — seconds in and out: picture and sound come up from nothing at the
+  clip's start and go back to nothing at its end, together. Over an empty canvas
+  that is a fade to black; over a lower track, a dissolve to it. The timeline draws
+  each as a ramp across the clip's corner, and a split keeps each at its own end.
 - **Fit / Fill / Stretch / 1:1** — how the picture meets the canvas.
 - **Scale** — the slider, or the wheel over the picture.
 - **Position** — drag the picture.

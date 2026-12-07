@@ -20,6 +20,7 @@
 
 #include "ffmpeg_input.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -80,6 +81,20 @@ struct ExportClip {
     double opacity = 1.0;
     double volume = 1.0;
     bool muted = false;
+
+    /// Seconds over which the clip comes up from nothing at its start and goes
+    /// back to nothing at its end, picture (its opacity) and sound (its gain)
+    /// together. 0 is a cut. `ui/project.js`'s `fadeAt` is the same rule.
+    double fadeIn = 0.0, fadeOut = 0.0;
+
+    /// The fade's factor at timeline time `t`: 0 at the clip's edges, 1 once
+    /// both ramps are done.
+    double fadeAt(double t) const {
+        double f = 1.0;
+        if (fadeIn > 0.0) f = std::min(f, (t - start) / fadeIn);
+        if (fadeOut > 0.0) f = std::min(f, (start + length - t) / fadeOut);
+        return f < 0.0 ? 0.0 : f;
+    }
 
     // Paint order, low to high. Clips are composited in this order, so a
     // higher one covers a lower one — the track stack, flattened.

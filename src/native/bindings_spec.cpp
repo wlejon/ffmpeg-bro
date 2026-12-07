@@ -150,6 +150,8 @@ ExportClip clipFromJs(bronze::Value o) {
     c.h = numProp(op.get(), "h", 0);
     c.opacity = numProp(op.get(), "opacity", 1.0);
     c.volume = numProp(op.get(), "volume", 1.0);
+    c.fadeIn = std::max(0.0, numProp(op.get(), "fadeIn", 0.0));
+    c.fadeOut = std::max(0.0, numProp(op.get(), "fadeOut", 0.0));
     c.muted = boolProp(op.get(), "muted", false);
     c.z = static_cast<int>(numProp(op.get(), "z", 0));
 

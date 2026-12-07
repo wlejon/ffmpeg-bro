@@ -433,6 +433,8 @@ export function buildSpec(over = {}) {
             opacity: c.xform.opacity,
             volume: c.volume,
             muted: c.muted,
+            fadeIn: c.fadeIn || 0,
+            fadeOut: c.fadeOut || 0,
             // project.clips is kept sorted by track, so its own order is paint
             // order: bottom track first, exactly as the viewer stacks them.
             z: i,

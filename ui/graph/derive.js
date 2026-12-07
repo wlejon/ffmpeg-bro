@@ -814,6 +814,7 @@ function sequenceOf(shown, W, H, ov) {
     if (worked.indexOf('composite/overlay:') >= 0 || worked.indexOf('"base') >= 0) return null;
     for (const { clip } of shown) {
         if (clip.opacity !== undefined && clip.opacity < 1) return null;
+        if (clip.fadeIn > 0 || clip.fadeOut > 0) return null;   // its alpha moves
         const r = rectOf(clip);
         if (r.x < -0.5 || r.y < -0.5 || r.x + r.w > W + 0.5 || r.y + r.h > H + 0.5) return null;
     }

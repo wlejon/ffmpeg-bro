@@ -214,7 +214,7 @@ const Rgba& TimelineSource::canvasAt(double t) {
         // changes, all three do.
         const double srcTime = srcTimeOf(cs->spec, t);
         if (const Rgba* pic = cs->video->rgbaAt(srcTime))
-            comp_->draw(*pic, cs->spec, cs->scaler);
+            comp_->draw(*pic, cs->spec, cs->scaler, cs->spec.fadeAt(t));
     }
     return comp_->canvas();
 }
@@ -273,8 +273,23 @@ void TimelineSource::mixInto(float* dst, double from, int frames, int rate, int 
             cs->audio->seekTo(srcTimeOf(c, start));
             cs->audioPrimed = true;
         }
-        cs->audio->mixInto(dst + size_t(offset) * channels, count,
-                           static_cast<float>(c.volume));
+        if (c.fadeIn <= 0.0 && c.fadeOut <= 0.0) {
+            cs->audio->mixInto(dst + size_t(offset) * channels, count,
+                               static_cast<float>(c.volume));
+            continue;
+        }
+        // A fade is a gain that moves, so the block is mixed in runs of a few
+        // milliseconds, each at the fade's value in its middle: 64 frames is
+        // 1.3 ms at 48 kHz, steps too small to hear. The reader is pulled
+        // forward run by run exactly as it is a block at a time.
+        constexpr int kRun = 64;
+        for (int done = 0; done < count;) {
+            const int n = std::min(kRun, count - done);
+            const double mid = start + (done + n * 0.5) / rate;
+            cs->audio->mixInto(dst + size_t(offset + done) * channels, n,
+                               static_cast<float>(c.volume * c.fadeAt(mid)));
+            done += n;
+        }
     }
 
     // Several clips summed can leave the range; clamping is what a mixer does,

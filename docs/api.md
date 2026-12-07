@@ -1549,7 +1549,8 @@ this is where the other half of that pairing comes from.
 
 A clip in a render spec is an input, a slice of it, and a rectangle in the output
 canvas — `{ input, start, length, speed, inPoint, x, y, w, h, crop, opacity,
-volume, muted, z }`. `input` indexes `inputs`; a clip carrying a `path` and no
+volume, muted, fadeIn, fadeOut, z }`. `fadeIn` and `fadeOut` are seconds at the clip's
+own ends, multiplying its opacity and its gain together. `input` indexes `inputs`; a clip carrying a `path` and no
 index is that path opened plainly, which is what every spec written before inputs
 existed means and still does. Rectangles rather than fit/zoom/pan modes on purpose:
 the layout is worked out once, in `ui/viewer.js`, and both the screen and the

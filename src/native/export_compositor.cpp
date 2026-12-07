@@ -22,8 +22,9 @@ void Compositor::clear() {
     for (size_t i = 0; i < n; ++i) p[i] = black;
 }
 
-void Compositor::draw(const Rgba& src, const ExportClip& c, SwsContext*& sws) {
-    if (src.empty() || c.opacity <= 0.001) return;
+void Compositor::draw(const Rgba& src, const ExportClip& c, SwsContext*& sws, double fade) {
+    const double opacity = c.opacity * fade;
+    if (src.empty() || opacity <= 0.001) return;
 
     const double keepW = 1.0 - c.cropL - c.cropR;
     const double keepH = 1.0 - c.cropT - c.cropB;
@@ -68,7 +69,7 @@ void Compositor::draw(const Rgba& src, const ExportClip& c, SwsContext*& sws) {
     int dstStride[4] = {scratch_.stride, 0, 0, 0};
     if (sws_scale(sws, srcData, srcStride, 0, srcH, dstData, dstStride) <= 0) return;
 
-    blend(scratch_, dstX, dstY, c.opacity);
+    blend(scratch_, dstX, dstY, opacity);
 }
 
 void Compositor::blend(const Rgba& img, int ox, int oy, double opacity) {

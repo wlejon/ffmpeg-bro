@@ -916,6 +916,45 @@ int main(int argc, char* argv[]) {
            "half opacity came out at %.0f%% of full brightness (%.1f vs %.1f)",
            ratio * 100.0, half, solid);
 
+    // ── a fade is an opacity that moves ────────────────────────────────────
+    //
+    // A fade in across the whole span is half way up at its middle, so the
+    // same ratio as half opacity; and its sound grows, so the last part of the
+    // track is louder than the first.
+
+    std::printf("\na fade in is half way up half way through\n");
+    const std::string outF = "out/export-fade-in.mp4";
+    ExportSettings sf = baseSettings(outF);
+    ExportClip ramp = leftHalf(first, srcDuration);
+    ramp.fadeIn = ramp.length;
+    st = render(sf, {ramp});
+    checkf(st.state == ExportStatus::State::Done, "render with a fade finished (%s)",
+           st.error.empty() ? "no error" : st.error.c_str());
+
+    VideoPipeline pipeF;
+    check(pipeF.open(outF), "the result opens");
+    pipeF.settleAt(static_cast<TimeNs>(ramp.length * 0.5 * 1e9));
+    check(pipeF.hasFrame(), "a frame decodes");
+    const double mid = meanLuma(pipeF.currentRgba(), kW, kH, 8, 8, kW / 2 - 8, kH - 8);
+    const double fadeRatio = solid > 1.0 ? mid / solid : -1.0;
+    checkf(fadeRatio > 0.35 && fadeRatio < 0.65,
+           "half way through the fade it is %.0f%% of full brightness (%.1f vs %.1f)",
+           fadeRatio * 100.0, mid, solid);
+
+    if (srcAudible) {
+        AudioPeaks fp;
+        check(analyzeAudioPeaks(outF, 64, fp), "the faded audio decodes");
+        const size_t q = fp.rms.size() / 4;
+        double early = 0, late = 0;
+        for (size_t i = 0; i < q; ++i) {
+            early += fp.rms[i];
+            late += fp.rms[fp.rms.size() - q + i];
+        }
+        checkf(q > 0 && late > early * 2.0,
+               "the sound grows through the fade (first quarter %.4f, last %.4f)",
+               early, late);
+    }
+
     // ── the sound of both clips ────────────────────────────────────────────
     //
     // Two clips playing at once have to be summed, not picked between. This is

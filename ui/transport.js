@@ -45,7 +45,7 @@
 //     what was asked for.
 
 import { project, duration, clipsAt, nextClipAfter, sourceTime, timelineTime,
-         speedOf, selectFollow, isGenerator } from './project.js';
+         speedOf, selectFollow, isGenerator, fadeAt } from './project.js';
 import * as viewer from './viewer.js';
 import * as output from './output.js';
 import * as residency from './residency.js';
@@ -329,7 +329,7 @@ export function applyAudio(clip) {
     // Two volumes multiply: the clip's own level, which is part of the edit,
     // and the transport's, which is just how loud you are listening.
     clip.video.muted = transport.muted || clip.muted;
-    clip.video.volume = transport.volume * clip.volume;
+    clip.video.volume = transport.volume * clip.volume * fadeAt(clip, transport.t);
     // Two rates multiply, exactly as the two volumes above do, and for the same
     // reason: the clip's own speed is part of the edit and the transport's is how
     // fast you are watching. bro's `<video>` honours `playbackRate` for real — it
@@ -339,6 +339,24 @@ export function applyAudio(clip) {
     // Looping is a property of the timeline, not of any one clip: a clip that
     // looped itself would never hand over to the next one.
     clip.video.loop = false;
+}
+
+/// The fades, at the playhead: each active clip's picture at its opacity times
+/// its fade, its sound at its level times the same. Every frame, because a fade
+/// moves while nothing else does; written only when the value changed, so a
+/// clip with no fade costs a comparison.
+export function applyFades() {
+    for (const c of viewer.activeClips()) {
+        const f = fadeAt(c, transport.t);
+        if (c.frame) {
+            const o = String(c.xform.opacity * f);
+            if (c.frame.style.opacity !== o) c.frame.style.opacity = o;
+        }
+        if (c.video) {
+            const v = transport.volume * c.volume * f;
+            if (Math.abs(c.video.volume - v) > 1e-4) c.video.volume = v;
+        }
+    }
 }
 
 export function applyAudioAll() {

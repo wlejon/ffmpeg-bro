@@ -31,7 +31,8 @@ public:
     /// caller's cached scaler for this clip — one per clip, because the sizes
     /// it is built for are the clip's own and rebuilding it per frame would
     /// throw away the filter tables every time.
-    void draw(const Rgba& src, const ExportClip& c, SwsContext*& sws);
+    /// `fade` multiplies the clip's opacity: `ExportClip::fadeAt` at the instant drawn.
+    void draw(const Rgba& src, const ExportClip& c, SwsContext*& sws, double fade = 1.0);
 
     const Rgba& canvas() const { return canvas_; }
 

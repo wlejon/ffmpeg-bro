@@ -179,7 +179,10 @@ export function splitClip(clip, t, makeElement) {
         xform: JSON.parse(JSON.stringify(clip.xform)),
         video: null,
         frame: null,
+        // The fades stay at the clip's two ends: the cut is neither.
+        fadeIn: 0,
     });
+    clip.fadeOut = 0;
     clip.length = local;
     core.project.clips.push(right);
     core.sort();

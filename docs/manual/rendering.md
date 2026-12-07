@@ -81,7 +81,7 @@ ignored:**
 |---|---|
 | more than one clip | a copy is one input's packets, so nothing stacked, cut or laid beside it will be in the file |
 | a filter on the graph | never decoded, so there is no picture for a filter to work on |
-| a crop, or an opacity | the packets go into the file as they are |
+| a crop, an opacity or a fade | the packets go into the file as they are |
 | an output of a different size | a copy is not resized |
 | a container that will not hold the codec | refused, with both named |
 | a codec chosen on a copied row | there is no encoder to configure |

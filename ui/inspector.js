@@ -260,6 +260,11 @@ export function showTransform(clip) {
                 hooks.audioChanged();
             }),
         ]), mark('volume')),
+        controlRow('Fade', div('btns', [
+            span('in', 'dim'), fadeField('fadeIn', again),
+            span('out', 'dim'), fadeField('fadeOut', again),
+            span('s', 'dim'),
+        ])),
 
         head(gridOn ? 'Transform (grid: cell-relative)' : 'Transform'),
         controlRow('Fit', div('seg', ['contain', 'cover', 'stretch', 'actual'].map((id, i) =>
@@ -338,6 +343,26 @@ const pc = (v) => (v * 100).toFixed(1);
 // somebody looking at a value that did not take.
 
 const SPEED_PRESETS = [0.25, 0.5, 1, 2];
+
+/// Seconds of fade at one end of the selected clips: the picture comes up
+/// from (or goes down to) what is under it, black on an empty canvas, and the
+/// sound from (or to) silence, together. Held to the clip's length.
+function fadeField(key, again) {
+    const value = common((k) => k[key] || 0);
+    const mixed = value === undefined;
+    return el('input', {
+        cls: 'num tiny' + (mixed ? ' mixed' : ''), type: 'number',
+        value: mixed ? '' : +value.toFixed(2), placeholder: '—',
+        min: 0, step: 0.25, [`data-${key === 'fadeIn' ? 'fade-in' : 'fade-out'}`]: '',
+        title: key === 'fadeIn' ? 'Fade in, seconds' : 'Fade out, seconds',
+        on: { change: (e) => {
+            const v = Math.max(0, Number(e.target.value) || 0);
+            edit((k) => { k[key] = Math.min(v, k.length); });
+            hooks.audioChanged();
+            again();
+        } },
+    });
+}
 
 function speedRows(again) {
     const value = common((k) => speedOf(k));
