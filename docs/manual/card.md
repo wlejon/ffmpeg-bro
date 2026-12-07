@@ -29,7 +29,7 @@ on capable hardware a silent fallback to software would make the render
 
 ## What it measured
 
-The advice built into this application — the `Choose for me` button below,
+The advice built into this application — the `Pick the fastest encoder here` button below,
 and the guidance next to the Decode-on and encoder pickers — was tuned on one
 machine: an AMD Ryzen 9 7950X3D with two NVIDIA RTX 4090s. Your hardware may
 give different numbers, but the general pattern below holds across most
@@ -64,7 +64,7 @@ decoding on the card as well.
 
 ## Choosing it for you, on a press
 
-The Encode stage carries **`Choose for me`**, which applies that arrangement
+The Encode stage carries **`Pick the fastest encoder here`**, which applies that arrangement
 — software decode, hardware encode, above standard definition — to your
 machine and your render, and says what it did and why:
 

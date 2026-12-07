@@ -79,7 +79,8 @@ export function drawForm() {
         ...videoRows(codec, info, cont),
         head('Audio'),
         ...audioRows(cont),
-        head(`${settings.showAdvanced ? '▾' : '▸'} Advanced`, {
+        head(`${settings.showAdvanced ? '▾' : '▸'} Advanced` +
+             (!settings.showAdvanced && advancedSummary() ? `  ·  ${advancedSummary()}` : ''), {
             'data-f': 'advanced',
             cls: 'section-head ex-toggle',
             on: { click: () => { settings.showAdvanced = !settings.showAdvanced; remember(); drawForm(); hooks.changed(); } },
@@ -117,18 +118,8 @@ function videoRows(codec, info, cont) {
             title: 'How hard the encoder works. A slower preset takes longer and makes a ' +
                    'smaller file at the same quality; a faster one, the reverse.',
         }, info.presets, settings.preset)));
-    if (info.tunes && info.tunes.length)
-        rows.push(row('Tune', select({ 'data-f': 'tune', on: { change: set('tune') } },
-                                     [{ id: '', label: 'none' }, ...info.tunes], settings.tune)));
-    if (info.profiles && info.profiles.length)
-        rows.push(row('Profile', select({ 'data-f': 'profile', on: { change: set('profile') } },
-                                        [{ id: '', label: 'auto' }, ...info.profiles], settings.profile)));
-    if (info.pixelFormats && info.pixelFormats.length) {
-        const preferred = info.pixelFormats.indexOf('yuv420p') >= 0 ? 'yuv420p' : info.pixelFormats[0];
-        rows.push(row('Pixels', select({ 'data-f': 'pixfmt', on: { change: set('pixelFormat') } },
-                                       [{ id: '', label: `auto (${preferred})` }, ...info.pixelFormats],
-                                       settings.pixelFormat)));
-    }
+    // Tune, profile and pixel format are under Advanced: the four questions
+    // everyone answers (codec, quality, speed, size) were lost among them.
 
     rows.push(...sizeRows());
 
@@ -145,7 +136,7 @@ function chooseRows(codec) {
     const choice = chooseFor({ height: settings.height || project.height,
                                videoCodec: codec, inputs });
     return [row('', el('button', {
-        cls: 'tiny', 'data-f': 'hwchoose', text: 'Choose for me',
+        cls: 'tiny', 'data-f': 'hwchoose', text: 'Pick the fastest encoder here',
         title: choice.why,
         on: { click: () => {
             const answer = chooseFor({ height: settings.height || project.height,
@@ -341,6 +332,33 @@ const SCALERS = ['bicubic', 'bilinear', 'lanczos', 'spline', 'area', 'gauss', 'n
 const COLOURS = [{ id: 'auto', label: 'auto (by height)' }, { id: 'bt709', label: 'BT.709 (HD)' },
                  { id: 'bt601', label: 'BT.601 (SD)' }, { id: 'bt2020', label: 'BT.2020 (wide)' }];
 
+/// Tune, profile and pixel format: what an encoder offers beyond the four
+/// questions on the form. First under Advanced.
+function encoderRows(codec) {
+    const info = encoderInfo(codec) || { tunes: [], profiles: [], pixelFormats: [] };
+    const rows = [];
+    if (info.tunes && info.tunes.length)
+        rows.push(row('Tune', select({ 'data-f': 'tune', on: { change: set('tune') } },
+                                     [{ id: '', label: 'none' }, ...info.tunes], settings.tune)));
+    if (info.profiles && info.profiles.length)
+        rows.push(row('Profile', select({ 'data-f': 'profile', on: { change: set('profile') } },
+                                        [{ id: '', label: 'auto' }, ...info.profiles], settings.profile)));
+    if (info.pixelFormats && info.pixelFormats.length) {
+        const preferred = info.pixelFormats.indexOf('yuv420p') >= 0 ? 'yuv420p' : info.pixelFormats[0];
+        rows.push(row('Pixels', select({ 'data-f': 'pixfmt', on: { change: set('pixelFormat') } },
+                                       [{ id: '', label: `auto (${preferred})` }, ...info.pixelFormats],
+                                       settings.pixelFormat)));
+    }
+    return rows;
+}
+
+/// What Advanced holds that is not the default, for its heading while closed:
+/// a preset that set a profile and a pixel format says so without opening it.
+function advancedSummary() {
+    return [settings.tune && `tune ${settings.tune}`, settings.profile, settings.pixelFormat]
+        .filter(Boolean).join(' · ');
+}
+
 function advancedRows(codec) {
     const title = el('input', {
         cls: 'wide', 'data-f': 'title', type: 'text', value: settings.title,
@@ -350,6 +368,7 @@ function advancedRows(codec) {
 
     return [
         head('Advanced'),
+        ...encoderRows(codec),
         row('Keyframes', num('gop', { min: 0, max: 60, step: 0.5, value: settings.gopSeconds,
                                          on: { change: number('gopSeconds', 0) } },
                              'seconds · 0 = encoder decides')),

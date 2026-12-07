@@ -85,7 +85,7 @@ export function initExport(refs, h) {
         // a control that changes what is *in* the file rather than what the
         // picture looks like only re-says what will be written.
         restated: said(updateSummary),
-        // An input taken off its device by `Choose for me`. The decode half of
+        // An input taken off its device by `Pick the fastest encoder here`. The decode half of
         // that rule belongs to Sources and reaches this stage only through the
         // press, so the reload is handed straight through rather than repeated:
         // an input reopened is a different input under whatever is cut from it,

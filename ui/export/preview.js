@@ -241,11 +241,16 @@ function stage(busy, have) {
     node.ref = node.cand = null;
     const idle = fromTemplate('tpl-pv-idle');
     const message = idle.querySelector('.message');
+    // The one thing to do here, where the picture will be, rather than a small
+    // button under a big empty box.
+    idle.insertBefore(el('button', { cls: 'primary pv-render pv-render-big', text: 'Render preview',
+                                     on: { click: startPreview } }), message);
     // Said, rather than an empty black box: what this pane is for is not
     // something anybody can guess from a rectangle and a button under it.
     message.textContent = preview.error ||
-        'Render preview encodes a few seconds at these settings and shows them beside ' +
-        'a lossless copy, so you can see what the settings cost before the whole render.';
+        `Encodes ${settings.previewLength} seconds at these settings and shows them beside a ` +
+        'lossless copy of the same seconds, so you can see what the settings cost before ' +
+        'the whole render.';
     if (preview.error) message.className = 'message ex-failed';
     return idle;
 }
@@ -273,7 +278,7 @@ function wipeDrag(area, down) {
 function controls(busy, have) {
     const r = previewRange();
     const rows = [div('ex-pv-row', [
-        el('button', {
+        !have && !busy ? null : el('button', {
             cls: 'tiny primary pv-render', disabled: busy,
             text: busy ? 'Rendering…' : (have ? 'Render again' : 'Render preview'),
             on: { click: startPreview },

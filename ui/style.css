@@ -2661,6 +2661,7 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
     flex-shrink: 0;
 }
 .ex-intent-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ex-intent-state { font-size: 12px; font-style: italic; margin-left: 4px; }
 /* Its own flex row. As a plain span it is a flex *item*, and a flex item does
    not lay its inline children out — the six presets came out stacked, each the
    width of the bar. */
@@ -2676,7 +2677,7 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
 }
 .ex-panes.hidden { display: none; }
 .ex-col { overflow-y: auto; min-height: 0; }
-.ex-left { width: 380px; flex-shrink: 0; padding: 4px 12px 16px; }
+.ex-left { width: 420px; flex-shrink: 0; padding: 4px 12px 16px; }
 .ex-right {
     width: 400px;
     flex-shrink: 0;
@@ -2751,6 +2752,13 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
 #ex-dest input.wide { width: 100%; box-sizing: border-box; }
 #ex-settings select, #ex-advanced select, #src-options select { max-width: 100%; }
 #ex-settings input[type=range] { width: 140px; }
+/* A menu that is a row's whole answer is the column's width, so Codec, Speed
+   and Frame rate line up rather than each being as wide as its longest name. */
+#ex-settings .row .val > select:only-child, #ex-advanced .row .val > select:only-child { width: 100%; }
+/* Rate's modes keep their words off their edges, wrapping in a narrow column
+   rather than squeezing. */
+#ex-settings .seg { flex-wrap: wrap; }
+#ex-settings .seg > button { min-width: max-content; padding-left: 6px; padding-right: 6px; }
 .ex-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The `-f tee` argument the destination list comes to. Wrapped anywhere and
@@ -2871,7 +2879,9 @@ button.ex-back { display: block; width: 100%; margin-top: 6px; }
     overflow: hidden;
     margin-bottom: 8px;
 }
-.ex-pv-stage.empty { display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+.ex-pv-stage.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+.ex-pv-stage.empty .message { max-width: 460px; }
+.pv-render-big { font-size: 14px; padding: 7px 20px; }
 /* Both videos are placed in pixels by fitPreviewVideos(), not stretched to
    the box: the encoded one has to land on exactly the same pixels as the
    reference or the wipe compares a picture against a shifted copy of itself. */

@@ -3064,7 +3064,7 @@ console.log('\nthe A/B preview');
     P.quality = 30;
     A.exporter.previewState().at = 0;
 
-    const goPv = q('#ex-pv-controls .pv-render');
+    const goPv = q('#ex-preview .pv-render');
     ok(!!goPv, 'the preview offers to render');
     goPv.click();
     pump(60);
