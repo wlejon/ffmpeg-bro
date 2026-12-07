@@ -26,7 +26,7 @@ import { project, isGenerator, hasPicture, speedOf, setSpeed,
          SPEED_MIN, SPEED_MAX } from './project.js';
 import { argsOf, summaryOf } from './generator.js';
 import { el, div, span, put, head } from './dom.js';
-import { kindOf, inputs, streamKinds } from './inputs.js';
+import { kindOf, inputs, streamKinds, hasSound } from './inputs.js';
 import * as graph from './graph/overlay.js';
 import { canBurn, subtitleOrdinal, burnParams, burnAnchor } from './export/subtitles.js';
 import { putInCorner } from './viewer.js';
@@ -217,6 +217,8 @@ export function showTransform(clip) {
     const mark = (name) => (locked.has(name) ? name : null);
     // A generator is a picture with no file behind it, so no probe to ask.
     const pictured = list.some((k) => hasPicture(k) || isGenerator(k));
+    // And the same for sound: a generator or a silent file has no level to set.
+    const sounded = list.some((k) => !isGenerator(k) && k.input && hasSound(k.input));
 
     put(panel.transform, () => [
         head('Canvas'),
@@ -250,7 +252,7 @@ export function showTransform(clip) {
             common((k) => k.xform.opacity),
             (f) => { for (const k of subjects()) k.xform.opacity = f; }), mark('opacity'))] : []),
         ...speedRows(again),
-        controlRow('Audio', div('btns', [
+        ...(!sounded ? [] : [controlRow('Audio', div('btns', [
             toggleButton('Mute', common((k) => k.muted) === true, () => {
                 const on = !(common((k) => k.muted) === true);
                 for (const k of subjects()) k.muted = on;
@@ -263,7 +265,7 @@ export function showTransform(clip) {
                 for (const k of subjects()) { k.volume = f; if (f > 0) k.muted = false; }
                 hooks.audioChanged();
             }).childNodes),
-        ]), mark('volume')),
+        ]), mark('volume'))]),
         controlRow('Fade (s)', div('btns', [
             span('in', 'dim'), fadeField('fadeIn', again),
             span('out', 'dim'), fadeField('fadeOut', again),

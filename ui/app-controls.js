@@ -1270,8 +1270,17 @@ export function initAppControls() {
                 popover.appendChild(item);
             }
 
-            const parent = btnAddGen.parentNode || document.body;
-            parent.appendChild(popover);
+            // Opened from the button, so it opens *at* the button: above it, its
+            // left edge under the button's, held inside the window. Placed
+            // against its parent it came up at the window's far left, half a
+            // screen from the press that opened it.
+            document.body.appendChild(popover);
+            const r = btnAddGen.getBoundingClientRect();
+            const w = popover.offsetWidth || 300;
+            popover.style.position = 'fixed';
+            popover.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - w - 4))}px`;
+            popover.style.bottom = `${Math.max(4, window.innerHeight - r.top + 4)}px`;
+            popover.style.top = 'auto';
 
             const onOutsideClick = (ev) => {
                 if (popover && !popover.contains(ev.target) && ev.target !== btnAddGen) {
