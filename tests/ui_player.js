@@ -655,6 +655,42 @@ screenshot('out/08-cropped.png');
 }
 A.setCropMode(false);
 
+// A corner press puts what shows of the picture — after its crop — a margin in
+// from that corner's two edges, and a picture as big as the frame becomes an
+// inset first. Dragging there by hand left a picture-in-picture flush on (or
+// hanging off) the edge.
+{
+    A.select(shown);
+    pump(20);
+    const press = (id) => {
+        const b = document.querySelector(`[data-corner="${id}"]`);
+        ok(!!b, `a ${id} corner button`);
+        if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        pump(20);
+    };
+    const stage = A.viewer.stageSize();
+    const m = A.viewer.CORNER_MARGIN * Math.min(stage.w, stage.h);
+    const fr = () => ({
+        l: parseFloat(shown.frame.style.left), t: parseFloat(shown.frame.style.top),
+        w: parseFloat(shown.frame.style.width), h: parseFloat(shown.frame.style.height),
+    });
+    const z0 = shown.xform.zoom;
+    press('br');
+    let f = fr();
+    ok(shown.xform.zoom < z0 * 0.5, `a full-size picture is made an inset (zoom ${shown.xform.zoom.toFixed(2)})`);
+    ok(Math.abs(stage.w - (f.l + f.w) - m) < 1 && Math.abs(stage.h - (f.t + f.h) - m) < 1,
+       `the kept part sits ${m.toFixed(1)}px in from the bottom right (${(stage.w - f.l - f.w).toFixed(1)}, ${(stage.h - f.t - f.h).toFixed(1)})`);
+    const z1 = shown.xform.zoom;
+    press('tl');
+    f = fr();
+    ok(shown.xform.zoom === z1, 'an inset is not shrunk again');
+    ok(Math.abs(f.l - m) < 1 && Math.abs(f.t - m) < 1,
+       `and the top left corner mirrors it (${f.l.toFixed(1)}, ${f.t.toFixed(1)})`);
+    shown.xform.panX = shown.xform.panY = 0;
+    shown.xform.zoom = z0;
+    A.viewer.refresh(shown);
+}
+
 // Resizing the output canvas re-fits every clip inside it.
 const wasStage = A.viewer.stageSize();
 A.project.width = 1080; A.project.height = 1920;

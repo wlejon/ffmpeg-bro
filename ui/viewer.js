@@ -286,6 +286,40 @@ export function placement(clip, sw, sh) {
     };
 }
 
+/// How far from the frame's edges a picture put in a corner sits, as a part of
+/// the frame's shorter side: an inset flush on the edge looks like a mistake,
+/// and one a twentieth in is where picture-in-picture conventionally goes.
+export const CORNER_MARGIN = 0.04;
+
+/// Over this part of the frame either way (a portrait clip fills a landscape
+/// frame top to bottom), a corner press makes the picture
+/// an inset first: a corner of a picture the frame's size is nowhere.
+const CORNER_SHRINK_OVER = 0.6;
+const CORNER_ZOOM = 1 / 3;
+
+/// Put a clip's picture in a corner of its frame (its grid cell, with a grid),
+/// `corner` one of 'tl' | 'tr' | 'bl' | 'br'. Writes `xform.panX/panY` (and
+/// `zoom`, for a picture still the frame's size) so that what shows of it —
+/// after its crop — sits `CORNER_MARGIN` in from the two edges.
+export function putInCorner(clip, corner, sw, sh) {
+    let p = placement(clip, sw, sh);
+    const bw = p.cell ? p.cell.w : sw, bh = p.cell ? p.cell.h : sh;
+    if (p.w > bw * CORNER_SHRINK_OVER || p.h > bh * CORNER_SHRINK_OVER) {
+        clip.xform.zoom = Math.max(0.05, clip.xform.zoom * CORNER_ZOOM);
+        p = placement(clip, sw, sh);
+    }
+    const c = clip.xform.crop;
+    const m = CORNER_MARGIN * Math.min(bw, bh);
+    // placement: x = (bw − w)/2 + panX·bw (relative to the cell), and what
+    // shows runs from x + w·crop.l to x + w·(1 − crop.r).
+    const left = corner[1] === 'l';
+    const top = corner[0] === 't';
+    const x = left ? m - p.w * c.l : bw - m - p.w * (1 - c.r);
+    const y = top ? m - p.h * c.t : bh - m - p.h * (1 - c.b);
+    clip.xform.panX = (x - (bw - p.w) / 2) / bw;
+    clip.xform.panY = (y - (bh - p.h) / 2) / bh;
+}
+
 function place(clip, sw, sh) {
     if (!clip.frame) return;
     // Nothing to place. `setVisible` keeps its window hidden whatever the

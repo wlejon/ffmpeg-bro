@@ -29,6 +29,11 @@ import { el, div, span, put, head } from './dom.js';
 import { kindOf, inputs, streamKinds } from './inputs.js';
 import * as graph from './graph/overlay.js';
 import { canBurn, subtitleOrdinal, burnParams, burnAnchor } from './export/subtitles.js';
+import { putInCorner } from './viewer.js';
+
+/// The corner buttons: id, what the button says, the corner's name.
+const CORNERS = [['tl', '↖', 'top left'], ['tr', '↗', 'top right'],
+                 ['bl', '↙', 'bottom left'], ['br', '↘', 'bottom right']];
 
 let panel = {};
 let hooks = {};
@@ -274,6 +279,17 @@ export function showTransform(clip) {
                 title: 'Drag the picture to move it in the frame (with Crop on, drag inside the crop box)',
             }),
             span('drag the picture', 'dim'),
+        ]), mark('position')),
+        controlRow('Corner', div('btns', [div('seg', CORNERS.map(([id, label, name]) =>
+            el('button', {
+                cls: 'tiny', text: label, 'data-corner': id,
+                title: `Put the picture in the ${name} corner, a little in from the edges` +
+                       ' (a picture the size of the frame becomes an inset a third the size)',
+                on: { click: () => {
+                    edit((k) => putInCorner(k, id, project.width, project.height));
+                    again();
+                } },
+            }))),
             el('button', { cls: 'tiny', text: 'Reset', 'data-reset': 'pan',
                            on: { click: () => {
                                edit((k) => { k.xform.panX = k.xform.panY = 0; k.xform.zoom = 1; });
