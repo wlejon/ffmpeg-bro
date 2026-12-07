@@ -4008,4 +4008,17 @@ if (media) {
     pump(60);
 }
 
+// ── a colour option's swatch shows what was typed ───────────────────────────
+//
+// libav takes `white`, `0xff8800` and `red@0.5`; the swatch only read `#rrggbb`
+// and stayed black for the rest, so `drawtext`'s fontcolor=white showed black.
+{
+    const { swatchHex } = globalThis.__ffmpegBro.graph;
+    same(swatchHex('white'), '#ffffff', 'a named colour fills the swatch');
+    same(swatchHex('DarkSlateBlue@0.4'), '#483d8b', 'a name with an alpha, the alpha set aside');
+    same(swatchHex('0xFF8800'), '#ff8800', 'libav’s 0x form');
+    same(swatchHex('#336699cc'), '#336699', 'a hex with alpha');
+    same(swatchHex('notacolour'), '#000000', 'and what is not a colour stays black');
+}
+
 console.log(`\nPASS ui_graph — ${checks} checks`);

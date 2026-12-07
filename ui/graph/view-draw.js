@@ -321,13 +321,21 @@ function drawInsertPoints(d, boxes) {
 /// rather than on the canvas with the wires, because it is a thing to be clicked
 /// and the canvas is one element — hit-testing a bezier by hand to find out which
 /// wire was meant is work with a DOM node's name on it.
+///
+/// **Never smaller on screen than it is drawn at.** It lives in the zoomed
+/// container, so at the fit floor (60%) it was an eleven-pixel target and a press
+/// a little off centre fell through to the wire. Below 100% it is scaled back up
+/// about its own centre, which stays on the wire.
 function insertButton(point, x, y) {
+    const { zoom } = ctx.view();
+    const grow = zoom > 0 && zoom < 1 ? 1 / zoom : 1;
     return el('button', {
         cls: 'gp-plus' + (panel.selectedPoint() === point.id ? ' on' : ''),
         'data-point': point.id,
         title: `Insert a filter ${point.title}`,
         text: '+',
-        style: { left: `${Math.round(x)}px`, top: `${Math.round(y)}px` },
+        style: { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`,
+                 ...(grow > 1 ? { transform: `scale(${grow.toFixed(3)})` } : {}) },
         on: { mousedown: (e) => e.stopPropagation(),
               click: (e) => { e.stopPropagation(); panel.openPoint(point); markSelection(); } },
     });
@@ -639,6 +647,11 @@ export function hover(e) {
     if (!placed || !refs.viewport || !refs.viewport.clientWidth) return;
     const rect = refs.viewport.getBoundingClientRect();
     const was = hoverPoint;
+    // On the `+` itself the point stays offered. It sits in the card layer, so
+    // the test below read it as a card and took it away under the pointer: only
+    // a press that landed in the wire's own few pixels ever reached it.
+    const plus = e.target && e.target.closest ? e.target.closest('.gp-plus') : null;
+    if (plus) return;
     const wire = ctx.inNode(e.target)
         ? null
         : canvas.wireAt(placed, e.clientX - rect.left, e.clientY - rect.top, ctx.view());

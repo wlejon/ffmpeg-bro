@@ -65,6 +65,7 @@ import * as command from './command.js';
 import * as report from './report.js';
 import * as player from './player.js';
 import * as hardware from './hardware.js';
+import { swatchHex } from './opttable.js';
 import { previewSpec, specSources } from './export/spec.js';
 import { subtitleOrdinal, burnParams, burnAnchor, canBurn,
          cuesFor, cueWindow, cueTextFor, cueSaying } from './export/subtitles.js';
@@ -887,7 +888,7 @@ globalThis.__ffmpegBro = {
              overlay: graphOverlay, draw: drawGraph, summary: graphSummary,
              placement: graphPlacement, setFold, fold: foldGraph, chainText,
              outranked: outrankedControls, preview: graphPreview, previewGraph,
-             measureGraph, measureTo, current: currentGraph,
+             measureGraph, measureTo, current: currentGraph, swatchHex,
              // What the viewer was last asked to play, per clip. The chain's
              // order and its clock are the two things that have to agree with
              // the render exactly, and a screenshot shows neither.

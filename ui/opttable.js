@@ -48,6 +48,25 @@ export function isSaneRange(o) {
     return true;
 }
 
+/// The `#rrggbb` a colour swatch shows for a libav colour as it is typed:
+/// `#rrggbb`, `0xrrggbb`, or a name (`white`, `DarkSlateBlue`), each with an
+/// optional `@alpha` the swatch has no way to show. libav's names are the X11
+/// list CSS took its own from, so a name is resolved by the engine's style
+/// rather than by a table kept here. Anything else shows black, as before.
+export function swatchHex(value) {
+    const v = String(value || '').trim().split('@')[0];
+    const hex = /^(?:#|0x)([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(v);
+    if (hex) return `#${hex[1].toLowerCase()}`;
+    if (!/^[a-z]+$/i.test(v) || typeof document === 'undefined') return '#000000';
+    const probe = document.createElement('span');
+    probe.style.color = v;
+    document.body.appendChild(probe);
+    const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(probe).color || '');
+    probe.remove();
+    if (!rgb) return '#000000';
+    return '#' + rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+}
+
 /// Synthesize a typed control from AVOption metadata. Shared between opttable and graph panel.
 export function buildOptionRow(o, cur, apply) {
     const node = fromTemplate('tpl-option');
@@ -114,9 +133,10 @@ export function buildOptionRow(o, cur, apply) {
             on: { change: (e) => apply(e.target.value.trim()) }
         });
         const swatch = el('input', {
-            type: 'color', cls: 'opt-color-swatch', value: cur.startsWith('#') ? cur : '#000000',
+            type: 'color', cls: 'opt-color-swatch', value: swatchHex(cur),
             on: { input: (e) => { textInput.value = e.target.value; apply(e.target.value); } }
         });
+        textInput.addEventListener('change', () => { swatch.value = swatchHex(textInput.value); });
         control = div('opt-pair', [swatch, textInput]);
     } else if (o.type === 'rational') {
         const parts = cur ? cur.split('/') : ['', ''];
