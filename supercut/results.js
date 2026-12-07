@@ -362,15 +362,36 @@ export function add(n) {
 /// Put every hit at the end of the mix, in the order listed — the whole of a
 /// search, which is what a supercut of a word *is*. Seventy-three `+` presses
 /// for seventy-three `okay`s was the step this replaces. Hits whose recording
-/// is not on disk are left out, as their own `+` is refused. Answers how many.
+/// is not on disk are left out, as their own `+` is refused.
+///
+/// **Hits whose spans overlap are one clip.** Two `okay`s seven seconds apart
+/// in one sentence each take a span of the recording that reaches past the
+/// other's start, and as two clips the second word was heard twice, the
+/// sentence replayed from its middle. A hit that starts inside the clip before
+/// it (same recording, next in the list) stretches that clip to its end.
+/// Answers `{ hits, clips }`.
 export function addAll() {
-    let n = 0;
-    for (const item of results) {
-        if (item.kind === 'vod' || !item.vod.media) continue;
-        hooks.add(library.asClip(item));
-        n++;
+    const taken = results.filter((item) => item.kind !== 'vod' && item.vod.media)
+                         .map((item) => library.asClip(item));
+    const clips = joinOverlapping(taken);
+    for (const clip of clips) hooks.add(clip);
+    return { hits: taken.length, clips: clips.length };
+}
+
+/// The clips in order, each that starts inside the one before it (same file)
+/// folded into that one, which is stretched to the later end. New objects;
+/// the ones given are not changed.
+export function joinOverlapping(clips) {
+    const out = [];
+    for (const clip of clips) {
+        const last = out[out.length - 1];
+        if (last && last.path === clip.path && clip.from >= last.from && clip.from < last.to) {
+            last.to = Math.max(last.to, clip.to);
+            continue;
+        }
+        out.push({ ...clip });
     }
-    return n;
+    return out;
 }
 
 /// Is this the row being auditioned?
@@ -737,8 +758,9 @@ function noteWithAddAll(text, addable) {
                 cls: 'text', id: 'f-add-all', text: `Add all ${addable}`,
                 title: 'Put every hit at the end of the mix, in this order',
                 on: { click: () => {
-                    const n = addAll();
-                    if (hooks.flash) hooks.flash(`added ${n} to the mix`);
+                    const { hits, clips } = addAll();
+                    if (hooks.flash) hooks.flash(clips === hits ? `added ${hits} to the mix`
+                        : `added ${hits} as ${clips} clips — hits that overlap are joined`);
                 } },
             }));
         return parts;

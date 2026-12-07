@@ -382,6 +382,20 @@ console.log('\nthe mix');
     ok(cardEls().length === 2, 'and there are two cards to grab');
 }
 
+// ── Add all: hits whose spans overlap are one clip ─────────────────────────
+
+console.log('\nadd all');
+{
+    const v = (from, to, path = 'a.mkv') => ({ path, from, to });
+    const joined = A.results.joinOverlapping([
+        v(10, 19.4), v(18.2, 21), v(40, 43), v(42, 45, 'b.mkv'), v(30, 33),
+    ]);
+    const got = joined.map((c) => `${c.path}:${c.from}-${c.to}`).join(' ');
+    ok(got === 'a.mkv:10-21 a.mkv:40-43 b.mkv:42-45 a.mkv:30-33',
+       `a hit starting inside the clip before it stretches that clip; another file, or an earlier ` +
+       `time, stays its own (${got})`);
+}
+
 // ── one place for everything that is running ───────────────────────────────
 //
 // Whatever is in flight on this file — the cuts, the proxies, or both, which
