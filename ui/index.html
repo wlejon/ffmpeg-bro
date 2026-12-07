@@ -194,6 +194,9 @@
              wide the readouts on either side happen to grow. -->
         <div id="buttonrow">
             <div class="zone start">
+                <!-- The player's (ui/player.js): the file's name, and the way into
+                     the editor. Hidden everywhere else. -->
+                <span id="player-name" class="player-only"></span>
                 <button id="btn-loop" class="icon" data-icon="loop" title="Loop"></button>
                 <div class="field">
                     <!-- "Preview", not "Speed": a clip's own Speed (in its
@@ -238,6 +241,7 @@
                         <div id="vol-head"></div>
                     </div>
                 </div>
+                <button id="btn-edit" class="text player-only" title="Open the editor: the timeline, the stages, the clip's settings (E)">Edit</button>
                 <button id="btn-full" class="icon" data-icon="full" title="Fullscreen (F)"></button>
             </div>
         </div>

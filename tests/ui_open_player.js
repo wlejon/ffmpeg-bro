@@ -1,0 +1,85 @@
+// One media file named at launch — the double-click on a video when this is the
+// default player — comes up as a player (ui/player.js): the picture and the
+// transport, playing, the editor's chrome and editing keys out of the way, and
+// no unsaved document to be asked about on close. Edit brings the editor back.
+//
+// The headless binary takes the launch file from FFMPEG_BRO_OPEN.
+
+const A = globalThis.__ffmpegBro;
+
+function pump(ms) {
+    const steps = Math.max(1, Math.ceil(ms / 20));
+    for (let i = 0; i < steps; i++) { wallSleep(20); advanceTime(20); flush(); }
+}
+
+let checks = 0;
+function ok(cond, what) {
+    checks++;
+    console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${what}`);
+    assert(cond, what);
+}
+function same(actual, expected, what) {
+    if (actual !== expected) {
+        console.log(`    expected: ${expected}`);
+        console.log(`    actual:   ${actual}`);
+    }
+    ok(actual === expected, what);
+}
+function press(key) {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    pump(40);
+}
+const shown = (id) => {
+    const n = document.getElementById(id);
+    return !!n && getComputedStyle(n).display !== 'none';
+};
+
+const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
+ok(starts.length === 1 && !/\.fbro$/.test(starts[0]),
+   'one media file reached the UI: ' + JSON.stringify(starts));
+
+for (let i = 0; i < 100 && !A.transport.playing; i++) pump(50);
+
+ok(A.player.active() && document.body.classList.contains('player'), 'it comes up as the player');
+same(A.project.clips.length, 1, 'with the file as the one clip');
+ok(A.transport.playing, 'already playing');
+ok(!A.doc.isModified(), 'and nothing is unsaved: opening a file to watch is not an edit');
+ok(/ — ffmpeg-bro$/.test(document.title) && document.title.startsWith(starts[0].split('/').pop()),
+   `the window is named for the file (${document.title})`);
+ok(shown('controls') && shown('scrubrow') && shown('btn-edit'), 'the transport, the scrub bar and Edit are there');
+ok(!shown('topbar') && !shown('spine') && !shown('inspector') && !shown('timeline'),
+   'the editor around them is not');
+same(A.analysis.readCount(), 0, 'nothing reads the file for a waveform or a filmstrip while it plays');
+
+// The editor's keys edit, and none of them may reach a clip nobody can see.
+press(' ');
+ok(!A.transport.playing, 'Space pauses');
+const before = A.transport.t;
+press('Delete');
+press('Backspace');
+press('s');
+press('q');
+press('1');
+press('x');
+same(A.project.clips.length, 1, 'Delete, Backspace, S, Q and X leave the clip alone');
+same(A.shell.currentStage(), 'compose', 'and 1 does not change stage');
+ok(A.player.active(), 'still the player');
+press('ArrowRight');
+ok(Math.abs(A.transport.t - (before + 5)) < 0.05 ||
+   Math.abs(A.transport.t - (A.project.clips[0].length - 1e-4)) < 0.05,
+   `→ jumps five seconds (${before.toFixed(2)} → ${A.transport.t.toFixed(2)})`);
+ok(/^\d+:\d\d$/.test(document.getElementById('tc-current').textContent),
+   `the clock reads as a player's (${document.getElementById('tc-current').textContent})`);
+
+// Edit: the editor, all of it, and the reading the player put off.
+press('e');
+pump(200);
+ok(!A.player.active() && !document.body.classList.contains('player'), 'E opens the editor');
+ok(shown('topbar') && shown('spine') && shown('timeline'), 'with its stages and timeline back');
+ok(!A.doc.isModified(), 'still unmodified: nothing was edited');
+for (let i = 0; i < 100 && A.analysis.readCount() === 0; i++) pump(50);
+ok(A.analysis.readCount() > 0, 'and the clip is read for its waveform and filmstrip now');
+press('s');
+same(A.project.clips.length, 2, 'the editor\'s keys edit again (S splits)');
+
+console.log(`\nPASS ui_open_player — ${checks} checks`);

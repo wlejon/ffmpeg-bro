@@ -2,6 +2,23 @@
 
 # How playback works
 
+## Opened with one file: the player
+
+`ffmpeg-bro movie.mkv` — or a double-click on a video, with ffmpeg-bro as the
+program that opens them — comes up as a player: the picture, the scrub bar and
+the transport, already playing. A document, or several files, opens the editor
+as before.
+
+- Click the picture to play or pause; double-click for fullscreen, where the
+  controls show over the picture while the mouse moves.
+- The file plays itself: there is no render of the edit behind it, and the
+  file is not read for a waveform or a filmstrip until the editor is opened.
+- Nothing is unsaved, so closing the window asks nothing.
+- A file with sound and no picture shows its name and the level meter.
+- **Edit** (or `E`) opens the editor on the same clip, playback carrying on.
+  Until then the editing keys do nothing; the player's keys are in
+  [Keyboard](keyboard.md#the-player).
+
 There is no proxy transcode, no intermediate file, and no second encode. What
 you see is the decoder's output at full quality, including 10-bit HDR, 4:2:2
 broadcast, 4:4:4 ProRes and RGB screen captures.

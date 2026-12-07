@@ -63,6 +63,7 @@ import { initSources, drawSources } from './sources.js';
 import { transport, setPlayhead, play, pause, step, applyAudioAll } from './transport.js';
 import * as command from './command.js';
 import * as report from './report.js';
+import * as player from './player.js';
 import * as hardware from './hardware.js';
 import { previewSpec, specSources } from './export/spec.js';
 import { subtitleOrdinal, burnParams, burnAnchor, canBurn,
@@ -763,7 +764,7 @@ function flash(message) {
 // Tests drive the app through this rather than reaching for a DOM id that
 // only exists while one particular clip is selected.
 globalThis.__ffmpegBro = {
-    project, transport, resolveOverlaps, find,
+    project, transport, resolveOverlaps, find, player,
     open, openBatch, openInput, removeSelection, keepOnlySelection,
     // A generator laid out on the timeline, and its arguments retyped. On the
     // surface because everything a test wants to check about one is downstream of

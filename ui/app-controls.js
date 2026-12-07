@@ -32,6 +32,7 @@ import { tickSources } from './sources.js';
 import { transport, initTransport, setPlayhead, play, pause, togglePlay, step,
          applyAudioAll, parkClip, tick as tickTransport } from './transport.js';
 import * as report from './report.js';
+import * as player from './player.js';
 
 let ctx = null;
 export function bindAppControlsContext(c) { ctx = c; }
@@ -566,8 +567,10 @@ export function syncUI() {
     // the duration and the stats line were relaying themselves sixty times a
     // second to go on saying exactly what they said before.
     setIcon(ctx.btnPlay, transport.playing ? 'pause' : 'play');
-    setText(ctx.tcCurrent, timecode(t, projectFps()));
-    setText(ctx.tcDuration, timecode(d, projectFps()));
+    // The player counts as players do (2:13 of 1:10:08); a frame count is
+    // for the editor, where a frame step has to show as one unit.
+    setText(ctx.tcCurrent, player.active() ? playerClock(t, d) : timecode(t, projectFps()));
+    setText(ctx.tcDuration, player.active() ? playerClock(d, d) : timecode(d, projectFps()));
 
     const f = d > 0 ? Math.max(0, Math.min(1, t / d)) : 0;
     const pct = (f * 100).toFixed(3) + '%';
@@ -589,6 +592,28 @@ export function syncUI() {
           (busy ? `  ${busy}…` : '')
         : '');
 }
+
+/// m:ss, or h:mm:ss when the whole runs an hour or more.
+function playerClock(t, whole) {
+    const s = Math.max(0, Math.floor(Number(t) || 0));
+    const two = (n) => String(n).padStart(2, '0');
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return whole >= 3600 ? `${h}:${two(m)}:${two(sec)}` : `${Math.floor(s / 60)}:${two(sec)}`;
+}
+
+/// What the player's keys do (ui/player.js `key`).
+const playerActs = {
+    seekBy: (d) => setPlayhead(Math.max(0, Math.min(transport.t + d, Math.max(0, duration() - 1e-4)))),
+    seekTo: (t) => setPlayhead(Math.max(0, Math.min(t, Math.max(0, duration() - 1e-4)))),
+    step: (n) => step(n),
+    volumeBy: (d) => {
+        transport.volume = Math.max(0, Math.min(1, transport.volume + d));
+        if (transport.muted && d > 0) transport.muted = false;
+        applyAudioAll();
+        syncVolume();
+    },
+    mute: () => ctx.btnMute.click(),
+};
 
 export function syncVolume() {
     const v = transport.muted ? 0 : transport.volume;
@@ -831,6 +856,7 @@ export function initAppControls() {
     });
 
     btnFull.addEventListener('click', toggleFullscreen);
+    player.initPlayer({ fullscreen: toggleFullscreen, isFullscreen: () => fullscreen });
 
     draggable(scrub, (f, press, release) => {
         // The far end of the bar is the last frame, as End and a play that runs
@@ -999,6 +1025,13 @@ export function initAppControls() {
             activeTag === 'SELECT' || activeTag === 'INPUT' || activeTag === 'TEXTAREA' ||
             (active && active.isContentEditable)) return;
 
+        // The player has its own keys, and the editor's (which edit) are not
+        // among them; the document's Ctrl / Cmd keys still reach below.
+        if (player.active() && !e.ctrlKey && !e.metaKey) {
+            player.key(e, playerActs);
+            e.preventDefault();
+            return;
+        }
         // Along the chain, wherever you are.
         if (e.key === '[' || e.key === ']') {
             shell.step(e.key === ']' ? 1 : -1);

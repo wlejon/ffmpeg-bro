@@ -709,6 +709,11 @@ export const isModified = () => modified;
 /// has not been.
 export function touch() { modified = true; }
 
+/// Nothing in the edit is anybody's work yet: a file opened at launch to
+/// watch (ui/player.js). Opening it again is the same state, so closing asks
+/// nothing.
+export function untouch() { modified = false; }
+
 /// Read one off disk. Throws, with the file named in the message, because a
 /// caller that asked for a path has somewhere on screen to put a reason — and a
 /// file that is not a document has to say so rather than open as an empty edit

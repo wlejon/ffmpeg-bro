@@ -1000,6 +1000,50 @@ body.fs #stage { box-shadow: none; }
 body.fs #dropzone { display: none; }
 body.fs #cropbox { display: none; }
 
+/* ── the player: one file opened to watch (ui/player.js) ──────────────────
+   The picture, the scrub bar and the transport; the editor is one press away
+   (Edit). In fullscreen the controls float over the picture while the pointer
+   moves and go when it stops. */
+
+.player-only { display: none; }
+body.player .player-only { display: inline-block; }
+body.player #topbar,
+body.player #spine,
+body.player #reportbar,
+body.player #inspector,
+body.player #levels,
+body.player #timeline,
+body.player #find,
+body.player #view-tools,
+body.player #buttonrow .field,
+body.player #stats,
+body.player #dropzone,
+body.player #cropbox,
+body.player #out-note { display: none; }
+body.player #viewer { background: #000; cursor: default; }
+body.player #stage { box-shadow: none; }
+body.player .clipframe .ring { display: none; }
+body.player #controls { background: #101114; border-top-color: #1c1e24; }
+#player-name {
+    max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--dim, #9aa0aa); margin-right: 8px;
+}
+body.player.fs #controls {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(12, 13, 16, 0.82); border-top: none;
+    opacity: 0; transition: opacity 0.25s ease;
+}
+body.player.fs.player-awake #controls { opacity: 1; }
+#player-card { display: none; }
+body.player.player-sound #player-card {
+    display: block; position: absolute; left: 10%; right: 10%; top: 50%;
+    transform: translateY(-50%); text-align: center; font-size: 22px;
+    color: #d7dbe2; overflow-wrap: anywhere;
+}
+body.player.player-sound #stage { display: none; }
+body.player.player-sound #levels { display: flex; }
+body.player.fs:not(.player-awake) #viewer { cursor: none; }
+
 /* ── the Output workspace ─────────────────────────────────────────────────
 
    A screen rather than a modal. What makes an encoder setting hard to choose

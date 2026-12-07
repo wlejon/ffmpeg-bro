@@ -786,6 +786,11 @@ add_test(NAME ui-open-start COMMAND ffmpeg-bro-headless
          "${CMAKE_CURRENT_SOURCE_DIR}/ui/" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_open_start.js")
 set_tests_properties(ui-open-start PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300
                      ENVIRONMENT "FFMPEG_BRO_OPEN=${START_DOC}")
+# One media file named at launch is the player (ui/player.js).
+add_test(NAME ui-open-player COMMAND ffmpeg-bro-headless
+         "${CMAKE_CURRENT_SOURCE_DIR}/ui/" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_open_player.js")
+set_tests_properties(ui-open-player PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300
+                     ENVIRONMENT "FFMPEG_BRO_OPEN=${FIXTURE_A}")
 set_tests_properties(ui-filtergraph PROPERTIES FIXTURES_REQUIRED storage TIMEOUT 300)
 set_tests_properties(ui-graph PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300)
 
@@ -819,7 +824,7 @@ set_tests_properties(actuate-nav actuate-compose-transport actuate-compose-timel
                      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 foreach(t ui-player ui-sources ui-hardware ui-export ui-sequence ui-report ui-measure ui-subtitles
-          ui-document ui-output ui-find ui-load supercut ui-filtergraph ui-capture ui-graph ui-open-start
+          ui-document ui-output ui-find ui-load supercut ui-filtergraph ui-capture ui-graph ui-open-start ui-open-player
           actuate-nav actuate-compose-transport actuate-compose-timeline actuate-compose-viewer
           actuate-sources actuate-capture actuate-graph actuate-export actuate-shortcuts)
     set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "BRO_APP_HOME=${UI_APP_HOME}/${t}")

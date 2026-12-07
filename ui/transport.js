@@ -167,6 +167,19 @@ export function play() {
     // Pressing play is asking to watch the playhead again, wherever the
     // timeline was taken to while it ran (`followPlayhead` in timeline.js).
     if (hooks.started) hooks.started();
+    // **The player plays the file itself.** A file opened to watch is one clip
+    // that is the whole picture, so the render below would be the same frames
+    // by a filter graph (decode, scale, rgba) — the cost of an editor for the
+    // job of a player. See ui/player.js.
+    if (direct) {
+        for (const c of viewer.activeClips()) {
+            if (!c.video) continue;
+            applyAudio(c);
+            try { c.video.play(); } catch (e) { /* not open yet */ }
+        }
+        tell();
+        return;
+    }
     // **Engaged at the playhead, and that is one call rather than two.**
     // `setOn` re-points a render that is already held — resuming a cached one
     // where it stopped, which is what makes stop-and-go free, and rebuilding it
@@ -220,6 +233,11 @@ let idleSince = 0;
 /// to look at something and starting again is free; short enough that a gigabyte
 /// is not held by an application somebody walked away from twenty seconds ago.
 const KEEP_MS = 20000;
+
+/// Play the clips' own elements rather than the render of the edit (the
+/// player). Off again when the editor is opened.
+let direct = false;
+export function setDirect(on) { direct = !!on; }
 
 export function togglePlay() { transport.playing ? pause() : play(); }
 

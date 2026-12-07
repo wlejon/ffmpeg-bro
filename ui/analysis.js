@@ -403,7 +403,14 @@ export function showing(clip, from, to, px) {
 /// that has come to rest stops redrawing, and it is the settle that decides a
 /// read is wanted; and a source improving — a local copy landing — is not a
 /// view change and nothing would otherwise look.
+/// Held while the player is up (ui/player.js): nobody is looking at a
+/// waveform or a filmstrip, and reading the file for them would be the disk and
+/// the CPU taken from the playback somebody is watching.
+let held = false;
+export function hold(on) { held = !!on; if (!held) tickAnalysis(); }
+
 export function tickAnalysis() {
+    if (held) return;
     const now = Date.now();
     for (const clip of project.clips) {
         if (isGenerator(clip)) continue;

@@ -24,6 +24,7 @@ import * as exporter from './export.js';
 import { onSettingsChange } from './export/state.js';
 import { showProperties } from './inspector.js';
 import { basename } from './format.js';
+import * as player from './player.js';
 import { drawGraph } from './graph/view.js';
 import * as graphOverlay from './graph/overlay.js';
 import * as graphPlayback from './graph/playback.js';
@@ -678,7 +679,8 @@ export function openInput(input, opts = {}) {
     if (opts.track !== undefined) clip.track = opts.track;
     addClip(clip);
     viewer.attachClip(clip);
-    analyzeClip(clip);
+    // The player reads the waveform and filmstrip when the editor is opened.
+    if (!opts.deferAnalysis) analyzeClip(clip);
     select(clip, 'auto');
 
     ctx.dropzone.classList.add('hidden');
@@ -950,7 +952,20 @@ export function openOnStart() {
         catch (e) { ctx.flash(String((e && e.message) || e)); }
     }
     const media = starts.filter((p) => !isDoc(p));
-    if (media.length === 1) open(media[0]);
+    // **One file and nothing else is somebody watching it** — the double-click
+    // on a video in a file manager that has this as its player. See
+    // ui/player.js. A document, or several files, is somebody editing.
+    if (media.length === 1 && !docStart) {
+        player.enter();
+        const clip = open(media[0], { deferAnalysis: true });
+        if (clip) {
+            player.opened(clip, basename(media[0]));
+            doc.untouch();
+            player.startWhenReady();
+        } else {
+            player.leave();
+        }
+    } else if (media.length === 1) open(media[0]);
     else if (media.length > 1) ctx.openBatch(media);
 
     // Everything above is where this edit started, so it is where the history

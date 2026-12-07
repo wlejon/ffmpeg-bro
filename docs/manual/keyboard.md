@@ -4,6 +4,7 @@
 
 Every key in `ffmpeg-bro`. The [supercut application](supercut.md) is a separate
 window with a much shorter list of its own, at the end of that part.
+The [player](playback.md#opened-with-one-file-the-player) has [its own](#the-player).
 
 | Key | Action |
 |---|---|
@@ -39,3 +40,21 @@ window with a much shorter list of its own, at the end of that part.
 | `Ctrl`+`N` | start a new one |
 | `Ctrl`+`Z` | undo (`Ctrl`+`Shift`+`Z` or `Ctrl`+`Y` to redo) |
 | `Delete` / `Backspace` | remove the selection (`Shift` closes the space it leaves) |
+
+## The player
+
+When ffmpeg-bro is opened with one file it is a
+[player](playback.md#opened-with-one-file-the-player), and these are its keys;
+every other key does nothing until the editor is opened.
+
+| Key | Action |
+|---|---|
+| `Space` `K` | play / pause |
+| `←` `→` | five seconds back / ahead (`Shift`: one second) |
+| `J` `L` | ten seconds back / ahead |
+| `,` `.` | one frame back / ahead |
+| `↑` `↓` | volume |
+| `M` | mute |
+| `F` | fullscreen (`Esc` leaves) |
+| `Home` `End` | start / end |
+| `E` | the editor (as **Edit** does) |
