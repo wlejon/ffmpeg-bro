@@ -260,10 +260,9 @@ export function showTransform(clip) {
                 hooks.audioChanged();
             }),
         ]), mark('volume')),
-        controlRow('Fade', div('btns', [
+        controlRow('Fade (s)', div('btns', [
             span('in', 'dim'), fadeField('fadeIn', again),
             span('out', 'dim'), fadeField('fadeOut', again),
-            span('s', 'dim'),
         ])),
 
         head(gridOn ? 'Transform (grid: cell-relative)' : 'Transform'),
