@@ -292,6 +292,39 @@ export function rippleRemove(doomed, removeOne) {
     core.sort();
 }
 
+/// The empty span of `track` that `t` is in, with a clip after it: `{ from, to }`,
+/// or null when `t` is on a clip or past the track's last one (nothing to close).
+export function gapAt(track, t) {
+    let from = 0, to = Infinity;
+    for (const c of core.project.clips) {
+        if (c.track !== track) continue;
+        const end = c.start + c.length;
+        if (c.start <= t + 1e-6 && end > t + 1e-6) return null;
+        if (end <= t + 1e-6) from = Math.max(from, end);
+        else to = Math.min(to, c.start);
+    }
+    return Number.isFinite(to) && to - from > 1e-6 ? { from, to } : null;
+}
+
+/// Close the empty span of `track` that `t` is in: everything after it moves
+/// up by the span, on the tracks that ripple with this one — `rippleRemove`'s
+/// rule, so a gap left by a plain Delete closes the way Shift+Delete would have.
+/// Answers the span closed, or null.
+export function closeGap(track, t) {
+    const gap = gapAt(track, t);
+    if (!gap) return null;
+    const span = gap.to - gap.from;
+    for (const tr of core.ripplesWith(track)) {
+        const covered = tr !== track && core.project.clips.some((c) => c.track === tr &&
+            c.start < gap.to - 1e-6 && c.start + c.length > gap.from + 1e-6);
+        if (covered) continue;
+        for (const c of core.project.clips)
+            if (c.track === tr && c.start >= gap.to - 1e-6) c.start = Math.max(0, c.start - span);
+    }
+    core.sort();
+    return gap;
+}
+
 /// Move the cut between two butted clips, leaving the programme the same length.
 export function rollCut(left, right, t) {
     if (!left || !right || left.track !== right.track) return;

@@ -463,6 +463,28 @@ mouseUp(filmRect.left + 2, midY);
 pump(60);
 ok(clip.start === 0, `dragging it back put it at the start (${clip.start.toFixed(4)}s)`);
 
+// A gap a plain Delete left (or a drag) closes from its own right-click: the
+// way out of one was undo and Shift+Delete, or dragging everything after it.
+{
+    const others = A.project.clips.filter((c) => c !== clip && c.track === clip.track);
+    const was = others.map((c) => c.start);
+    for (const c of others) c.start += clip.length;
+    clip.start = clip.length;
+    A.timeline.fitView();
+    pump(40);
+    const lane = rectOf(v1().lane);
+    const total = A.project.clips.reduce((m, c) => Math.max(m, c.start + c.length), 0);
+    click(lane.left + lane.width * (0.5 * clip.length / total), lane.top + lane.height / 2, 2);
+    pump(40);
+    const label = menuItems().find((s) => s.startsWith('Close this gap'));
+    ok(!!label, `a right click in a gap offers to close it (${menuItems().join(' | ')})`);
+    if (label) clickItem(label);
+    ok(Math.abs(clip.start) < 1e-6 && others.every((c, i) => Math.abs(c.start - was[i]) < 1e-6),
+       `which moves what follows up to meet it (${clip.start.toFixed(3)}s)`);
+    el('btn-zoom-fit').click();
+    pump(40);
+}
+
 // Dropped on the spare lane above, a clip is one track up. The new lane made
 // every lane shorter under a pointer that had not moved, the pointer was over
 // the next spare lane, and the clip climbed until the lanes hit their floor:

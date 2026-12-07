@@ -4,7 +4,7 @@
 
 import { project, projectFps, makeGenerator, applyGenerator,
          addClip, removeClip, duration, clipsAt, changed, select,
-         selectMany, isSelected, splitClip, trackCount, rippleTrim, rippleRemove,
+         selectMany, isSelected, splitClip, trackCount, rippleTrim, rippleRemove, gapAt, closeGap,
          applyInput, clipsOf, hasPicture, isTrackLocked, setTrackLocked } from './project.js';
 import { showMenu, keyLabel } from './menu.js';
 import * as generators from './generator.js';
@@ -202,7 +202,13 @@ export function keepOnlySelection() {
 /// "Removed recording.mkv" read as the file itself gone from the edit, when
 /// fourteen minutes of it had been.
 function removedNote(doomed, ripple) {
-    const gap = ripple ? ' and closed the gap' : '';
+    // A hole left in the middle of a track plays as black, and on a run of cuts
+    // that is rarely what was meant: say so, and how it closes (its right-click,
+    // "Close this gap"; Shift+Delete would not have left it).
+    const holed = !ripple && doomed.some((d) =>
+        project.clips.some((c) => c.track === d.track && c.start >= d.start + d.length - 1e-3));
+    const gap = ripple ? ' and closed the gap'
+              : holed ? ' — the gap plays as black (right-click it to close it)' : '';
     if (doomed.length !== 1) return `Deleted ${doomed.length} clips${gap}`;
     const c = doomed[0];
     const from = c.inPoint || 0, to = from + Math.max(0, c.length) * (c.speed || 1);
@@ -684,8 +690,20 @@ function timelineItems(what) {
         ];
     } else if (what.area === 'lane' || what.area === 'audio') {
         const gens = generators.pictureSources();
+        const gap = what.area === 'lane' ? gapAt(what.track, what.t) : null;
         items = [
             playheadHere,
+            ...(gap ? [{
+                label: `Close this gap (${clock(gap.to - gap.from)})`,
+                title: 'Move everything after it up to meet what is before it',
+                action: () => {
+                    if (!closeGap(what.track, what.t)) return;
+                    timeline.fitView();
+                    setPlayhead(Math.min(transport.t, duration()));
+                    changed('moved');
+                    ctx.flash(`Closed a ${clock(gap.to - gap.from)} gap`);
+                },
+            }] : []),
             { label: 'Add a generated clip', disabled: !gens.length,
               items: gens.map((f) => ({ label: f.name, title: f.description || '',
                                         action: () => addGenerator(f.name) })) },
