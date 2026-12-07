@@ -733,9 +733,10 @@ function drawNote() {
     // number.
     const gone = results.filter((r) => !r.vod.media).length;
     if (tab === 'talking') {
-        const modeLabel = talkingMode === 'activated' ? 'activated stretches'
-                        : talkingMode === 'yelling'   ? 'yelling / high-energy stretches'
-                        : 'stretches';
+        const noun = results.length === 1 ? 'stretch' : 'stretches';
+        const modeLabel = talkingMode === 'activated' ? `activated ${noun}`
+                        : talkingMode === 'yelling'   ? `yelling / high-energy ${noun}`
+                        : noun;
         noteWithAddAll(
             `${results.length} ${modeLabel} found` +
             (results.length > SHOWN ? ` · ${SHOWN} shown` : '') +
