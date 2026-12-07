@@ -1527,6 +1527,16 @@ console.log('\none waveform, not one per clip');
     ok(Math.abs(quieter.hi[at] - 0.75) < 0.02,
        `a clip at half volume contributes half (${quieter.hi[at].toFixed(3)})`);
 
+    // So is a fade, which is a volume that moves: half way up a fade in that
+    // ends at the far end of the clip is half of it, and nothing goes "over".
+    b.volume = 1;
+    b.fadeIn = b.length;
+    const fading = A.timeline.mixColumns(w);
+    ok(Math.abs(fading.hi[at] - 0.75) < 0.03,
+       `half way through its fade a clip contributes half (${fading.hi[at].toFixed(3)})`);
+    ok(!fading.clipped[at], 'and the sum it makes is not marked as clipping');
+    b.fadeIn = 0;
+
     // ── the scale it is drawn on ──────────────────────────────────────────
     //
     // The lane is dB now, and the reason the sum above is worth having is that

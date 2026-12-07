@@ -2,7 +2,7 @@
 // the When lane's state and interaction for `ui/timeline.js`.
 
 import { project, isSelected, hasPicture, isGenerator, isTrackLocked,
-         sourceTime, speedOf } from './project.js';
+         sourceTime, speedOf, fadeAt } from './project.js';
 import { frameAt, soundNote, showing } from './analysis.js';
 import { clipKeyframes } from './keyframes.js';
 import { rulerLabel, clock } from './format.js';
@@ -317,12 +317,17 @@ export function mixColumns(w) {
         const col = columnsOf(clip, w);
         if (!col) continue;
         if (clip.muted || clip.volume < 0.02) { quiet.push(col); continue; }
-        const g = clip.volume;
+        const fades = clip.fadeIn > 0 || clip.fadeOut > 0;
+        const { xToTime } = ctxRef;
         const { l, r, at } = col;
         for (let x = l; x < r; x++) {
             const s = at(x);
             if (!s) continue;
             mixed = true;
+            // A fade is a gain that moves, so the lane draws it as the mix will
+            // have it: tapering at the clip's ends, and never "over" where it
+            // has faded under full scale.
+            const g = clip.volume * (fades ? fadeAt(clip, xToTime(x + 0.5)) : 1);
             (parts[x] || (parts[x] = [])).push({ clip, p: (s.rms * g) * (s.rms * g),
                                                   lo: s.min * g, hi: s.max * g });
         }
