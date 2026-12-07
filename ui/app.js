@@ -67,7 +67,7 @@ import { previewSpec, specSources } from './export/spec.js';
 import { subtitleOrdinal, burnParams, burnAnchor, canBurn,
          cuesFor, cueWindow, cueTextFor, cueSaying } from './export/subtitles.js';
 import {
-    bindAppPlaybackContext, initAppPlayback,
+    bindAppPlaybackContext, initAppPlayback, openOnStart,
     scheduleSeek, finalSeek, targetPlayheadTimeOf, seekCountOf,
     needs, busyWord, drawPending,
     setOutputPreview, syncOutputPicture, setSoftCues, drawOutput,
@@ -918,4 +918,6 @@ globalThis.__ffmpegBro = {
              expr: graphExpr },
 };
 guardClose();
+// Last, with every stage set up: see `openOnStart`.
+openOnStart();
 globalThis.__ffmpegBroReady = true;

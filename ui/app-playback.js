@@ -396,6 +396,9 @@ export function documentOpened(result) {
     // A different edit, so there is nothing behind it worth going back to: an
     // undo across an Open would land in the middle of somebody else's document.
     history.reset();
+    // Its name in the bar. Opened from the command line (or the Finder), the
+    // bar was drawn before the file was read and said "Untitled" over it.
+    drawDocument();
     // What could not be laid out, named. A document with a file that has moved
     // is a document you still want the rest of — see `open()` — and the one
     // thing that must not happen is it opening short and saying nothing.
@@ -924,12 +927,21 @@ export function initAppPlayback() {
     btnRedo.addEventListener('click', () => stepHistory(false));
     drawDocument();
     drawHistory();
+}
 
-    // The files named on the command line, handed over by the host binding. A
-    // document too: the same argument opens one, because "open this" is one act
-    // and which kind of file it is, is something the extension already says.
-    // Several media files are one gesture, opened as a drop of them is —
-    // `ffmpeg-bro a.mp4 b.mp4` used to open a.mp4 and say nothing about b.
+/// The files named on the command line, handed over by the host binding. A
+/// document too: the same argument opens one, because "open this" is one act
+/// and which kind of file it is, is something the extension already says.
+/// Several media files are one gesture, opened as a drop of them is —
+/// `ffmpeg-bro a.mp4 b.mp4` used to open a.mp4 and say nothing about b.
+///
+/// Called by ui/app.js once everything is set up, not from `initAppPlayback`:
+/// a document is opened as Open opens one, which moves the playhead, and
+/// moving the playhead builds the decoders `ui/residency.js` is handed by
+/// `initAppControls` — run before that, a document named on the command line
+/// threw on its first clip, and opened with no view fitted, no name in the bar
+/// and an undo history that reached back into nothing.
+export function openOnStart() {
     const starts = Array.from(bro.ffmpeg.openAllOnStart || [], String);
     const isDoc = (p) => p.toLowerCase().endsWith(`.${doc.EXTENSION}`);
     const docStart = starts.find(isDoc);

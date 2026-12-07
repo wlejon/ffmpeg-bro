@@ -12,6 +12,9 @@
 #include "ffmpeg_bindings.h"
 #include "ffmpeg_report.h"
 
+#include <cstdlib>
+#include <filesystem>
+
 int main(int argc, char* argv[]) {
     bro::engine::HeadlessHooks hooks;
     hooks.programName = "ffmpeg-bro-headless";
@@ -22,6 +25,12 @@ int main(int argc, char* argv[]) {
     hooks.beforeEngine = [] {
         ffmpegbro::installLogCapture();
         ffmpegbro::registerFfmpegBackend();
+        // A file to open at start, the way `ffmpeg-bro <file>` opens one: the
+        // arguments here are the script's, so the launch file comes by the
+        // environment. It is what lets a suite boot the UI on a document named
+        // at launch (tests/ui_open_start.js).
+        if (const char* open = std::getenv("FFMPEG_BRO_OPEN"); open && *open)
+            ffmpegbro::setInitialMedia({ std::filesystem::absolute(open).string() });
     };
     hooks.installHostBindings = ffmpegbro::installFfmpegBindings;
     return bro::engine::runHeadless(argc, argv, hooks);

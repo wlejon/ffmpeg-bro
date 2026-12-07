@@ -1297,8 +1297,47 @@ button.src-go:disabled { background: var(--panel-hi); border-color: var(--line);
    tooltip, because a card that has to explain itself is a card in a list of
    twenty saying four different sentences. */
 .src-used { font-size: var(--fs-sm); flex-shrink: 0; }
-.src-head { display: flex; align-items: baseline; gap: 8px; }
-.src-name { font-size: 13px; font-weight: 600; }
+.src-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+/* One line, cut short with an ellipsis: a long name pushed the clip count past
+   the column's edge into the stage beside it. The whole name is the tooltip. */
+.src-name {
+    font-size: 13px; font-weight: 600;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.src-head .spacer { flex: 1; min-width: 4px; }
+
+/* Cuts of one recording under one heading — see "cuts of one recording" in
+   ui/sources.js. The heading carries the name and folder once; a cut is a line
+   naming its window, indented under it. */
+.src-group {
+    padding: 6px 12px 7px;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+.src-group:hover { background: #1b1e25; }
+.src-group-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.src-group-caret { width: 10px; flex-shrink: 0; font-size: 11px; }
+.src-group-name {
+    font-size: 13px; font-weight: 600;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.src-group-line .spacer { flex: 1; }
+/* Where in the recording the cuts come from, end to end across the column. */
+.src-group-strip {
+    position: relative; height: 6px; margin: 5px 0 3px 16px;
+    background: #23272f; border-radius: 2px; overflow: hidden;
+}
+.src-group-mark {
+    position: absolute; top: 0; bottom: 0;
+    background: var(--accent); opacity: 0.75;
+}
+.src-group-note {
+    font-size: 11px; margin-left: 16px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.src-row.cut { padding: 3px 12px 3px 30px; }
+.src-row.cut .src-name { font-weight: 500; font-variant-numeric: tabular-nums; }
+.src-row.cut .src-where { display: none; }
 /* The path is what -i is handed, and the only thing telling two files with the
    same name apart. Broken anywhere rather than pushed off the side. */
 .src-where {

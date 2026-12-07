@@ -384,6 +384,11 @@ console.log('\ntracks a document did not write');
 
 // ── the unsaved marker ─────────────────────────────────────────────────────
 
+// Opened as the command line opens one, the bar names it at once. It was drawn
+// before the file was read and said "Untitled" until something else redrew it.
+el('doc-title').textContent = 'Untitled';
+A.documentOpened(doc.load(path));
+same(el('doc-title').textContent, leaf(path), 'an opened document is named in the bar straight away');
 doc.load(path);
 A.documentOpened({ clips: [], skipped: [] });
 pump(120);

@@ -13,7 +13,8 @@
 // muxer's columns use (see ui/opttable.js).
 
 import { div, span, el, put, row, head, fromTemplate, show } from './dom.js';
-import { clock } from './format.js';
+import { clock, rulerLabel } from './format.js';
+import { parseCutName } from './cut-name.js';
 import { inputs, addInput, updateInput, summary, schemeOf,
          lengthOf, kindOf, opening, stopOpening, tickInputs,
          pickerPattern } from './inputs.js';
@@ -241,7 +242,8 @@ function drawList() {
 
         if (joinOpen) return [joinBannerNode, ...joinRows()].filter(Boolean);
 
-        return [joinBannerNode, ...inputs.map((input) => {
+        const plan = listPlan(inputs, current);
+        const inputRow = (input) => {
             const node = fromTemplate('tpl-input');
             const used = hooks.clipsOf ? hooks.clipsOf(input).length : 0;
             const inGraph = reads.has(input.id);
@@ -250,8 +252,22 @@ function drawList() {
             node.setAttribute('data-input', input.id);
             node.tabIndex = 0;
             node.querySelector('.src-n').textContent = `${inputs.indexOf(input)}`;
-            node.querySelector('.src-name').textContent = input.name;
-            node.querySelector('.src-where').textContent = input.path;
+            // A cut is named by the window of the recording it holds, which is
+            // the one thing that tells it from the other cuts under the same
+            // heading; its file and folder are the heading's, and the full path
+            // is the detail's From field and this row's tooltip.
+            const cut = plan.cutOf.get(input.id);
+            if (cut && plan.grouped.has(input.id)) {
+                node.classList.add('cut');
+                node.querySelector('.src-name').textContent =
+                    `${rulerLabel(cut.from, 60)} – ${rulerLabel(cut.to, 60)}`;
+                node.querySelector('.src-where').textContent = '';
+                node.title = input.path;
+            } else {
+                node.querySelector('.src-name').textContent = input.name;
+                node.querySelector('.src-name').title = input.name;
+                node.querySelector('.src-where').textContent = input.path;
+            }
 
             const setEl = node.querySelector('.src-set');
             setEl.innerHTML = '';
@@ -292,15 +308,17 @@ function drawList() {
                 if (chosenId !== input.id) { chosenId = input.id; demuxerOpen = false; drawSources(); }
                 showMenu(e.clientX, e.clientY, sourceMenu(input, detailCtx));
             });
+            // Up and down walk the rows as they are shown, which with cuts
+            // grouped under their recording is not the order of the -i list.
             node.addEventListener('keydown', (e) => {
-                const idx = inputs.indexOf(input);
-                if (e.key === 'ArrowDown' && idx < inputs.length - 1) {
+                const idx = plan.order.indexOf(input);
+                if (e.key === 'ArrowDown' && idx >= 0 && idx < plan.order.length - 1) {
                     e.preventDefault();
-                    chosenId = inputs[idx + 1].id;
+                    chosenId = plan.order[idx + 1].id;
                     drawSources();
                 } else if (e.key === 'ArrowUp' && idx > 0) {
                     e.preventDefault();
-                    chosenId = inputs[idx - 1].id;
+                    chosenId = plan.order[idx - 1].id;
                     drawSources();
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
@@ -308,8 +326,107 @@ function drawList() {
                 }
             });
             return node;
-        }), ...graphFileRows()].filter(Boolean);
+        };
+        const listed = [];
+        for (const item of plan.items) {
+            if (item.input) { listed.push(inputRow(item.input)); continue; }
+            listed.push(groupHead(item));
+            if (item.open) for (const input of item.members) listed.push(inputRow(input));
+        }
+        return [joinBannerNode, ...listed, ...graphFileRows()].filter(Boolean);
     });
+}
+
+// ── cuts of one recording, under one heading ───────────────────────────────
+//
+// A document made of a VOD is dozens of inputs that are each a window of the
+// same recording — supercut's cut files, `vids-output-1024.583-1050.440.mkv`.
+// Listed one card each, the stage was 75 near-identical file names with their
+// paths wrapped under them, the clip count pushed over the column's edge, and
+// nothing said they were one recording. So cuts whose names say the same
+// recording, in the same folder, are one heading — the recording's name, how
+// many, and where in it they come from — over a line per cut naming its window.
+
+/// Which headings are open, by recording. A heading nobody has touched is open
+/// when it is short or holds the input being looked at.
+const openGroups = new Map();
+const OPEN_UNDER = 12;
+
+function folderOf(path) {
+    const p = String(path || '').replace(/\\/g, '/');
+    return p.slice(0, Math.max(0, p.lastIndexOf('/')));
+}
+
+/// The list as it is drawn: each item an input or a heading over its cuts, plus
+/// the inputs in the order they appear, for the arrow keys.
+function listPlan(all, current) {
+    const cutOf = new Map();
+    const byKey = new Map();
+    for (const input of all) {
+        const cut = parseCutName(input.name);
+        if (!cut) continue;
+        cutOf.set(input.id, cut);
+        const key = `${folderOf(input.path)}\n${cut.stem}`;
+        if (!byKey.has(key)) byKey.set(key, []);
+        byKey.get(key).push(input);
+    }
+    const grouped = new Set();
+    const items = [], order = [], placed = new Set();
+    for (const input of all) {
+        if (placed.has(input.id)) continue;
+        const cut = cutOf.get(input.id);
+        const key = cut ? `${folderOf(input.path)}\n${cut.stem}` : null;
+        const members = key ? byKey.get(key) : null;
+        // One cut is a file like any other: a heading over a single row is a
+        // second line saying the same thing.
+        if (!members || members.length < 2) {
+            items.push({ input });
+            order.push(input);
+            placed.add(input.id);
+            continue;
+        }
+        const sorted = members.slice().sort((a, b) => cutOf.get(a.id).from - cutOf.get(b.id).from);
+        for (const m of sorted) { placed.add(m.id); grouped.add(m.id); }
+        const told = openGroups.get(key);
+        const open = told !== undefined ? told
+                   : sorted.length < OPEN_UNDER || sorted.indexOf(current) >= 0;
+        items.push({ key, stem: cutOf.get(sorted[0].id).stem, folder: folderOf(sorted[0].path),
+                     members: sorted, open,
+                     spans: sorted.map((m) => cutOf.get(m.id)) });
+        if (open) order.push(...sorted);
+    }
+    return { items, order, cutOf, grouped };
+}
+
+/// The heading: the recording, how many cuts, and a strip of where in it they
+/// come from — which is the shape of the VOD that was cut, at a glance.
+function groupHead(g) {
+    const end = Math.max(...g.spans.map((s) => s.to), 1);
+    const strip = div('src-group-strip', g.spans.map((s) => {
+        const mark = div('src-group-mark');
+        mark.style.left = `${(100 * s.from / end).toFixed(2)}%`;
+        mark.style.width = `${Math.max(0.4, 100 * (s.to - s.from) / end).toFixed(2)}%`;
+        return mark;
+    }));
+    const total = g.spans.reduce((a, s) => a + (s.to - s.from), 0);
+    const node = div('src-group' + (g.open ? ' open' : ''), [
+        div('src-group-line', [
+            span(g.open ? '▾' : '▸', 'src-group-caret dim'),
+            span(g.stem, 'src-group-name'),
+            span('', 'spacer'),
+            span(`${g.members.length} cuts`, 'src-used dim'),
+        ]),
+        strip,
+        div('src-group-note dim mono',
+            `${rulerLabel(total, 60)} of ${rulerLabel(end, 60)} · ${g.folder}`),
+    ]);
+    node.title = `${g.members.length} cuts of ${g.stem}, in ${g.folder}`;
+    node.setAttribute('data-group', g.stem);
+    node.addEventListener('click', () => {
+        openGroups.set(g.key, !g.open);
+        drawSources();
+    });
+    return node;
 }
 
 function unescapePath(text) {

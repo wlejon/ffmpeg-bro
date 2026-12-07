@@ -524,5 +524,86 @@ pump(100);
     try { fs.unlinkSync(streamed.localCopy); } catch (e) { /* it is allowed not to be there */ }
 }
 
+// ── a VOD cut into many pieces ─────────────────────────────────────────────
+//
+// supercut writes each moment it is asked for to a file of its own, named after
+// the recording and the window (ui/cut-name.js), and a document made of a VOD is
+// dozens of them. Listed one card each they were a column of near-identical
+// timestamps with the clip count pushed past the column's edge. Cuts of one
+// recording are one heading over a line per window; a heading of many starts
+// closed; a single cut is an ordinary row; and nothing is wider than the list.
+{
+    const fs = require('fs');
+    const dir = `${require('path').resolve('out')}/cuts-of-a-vod`;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const LONG = 'vids-2022-11-16_14-38-59_the_whole_afternoon_stream';
+    const made = [];
+    const cutOf = (stem, from, to) => {
+        const path = `${dir}/${stem}-${from.toFixed(3)}-${to.toFixed(3)}.mkv`;
+        fs.copyFileSync(media, path);
+        made.push(path);
+        return path;
+    };
+    for (let i = 0; i < 14; i++) cutOf(LONG, 100 + i * 211.5, 124.25 + i * 211.5);
+    cutOf('short-rec', 30, 41.5);
+    cutOf('short-rec', 5, 12);
+    const lone = cutOf('one-cut-of-a-recording-with-a-name-far-too-long-for-the-column', 9, 20);
+    A.shell.goTo('sources');
+    for (const path of made) A.inputs.addInput({ path });
+    waitFor('the cuts to be probed',
+            () => A.inputs.inputs.every((i) => i.probe || i.error), 60000);
+    A.drawSources();
+    pump(60);
+
+    const list = q('#src-list');
+    const big = q(`.src-group[data-group="${LONG}"]`);
+    ok(big, 'the fourteen cuts of one recording are under one heading');
+    ok(big && /14 cuts/.test(big.textContent), 'which says how many');
+    ok(big && !big.classList.contains('open'), 'and starts closed, being many');
+    const bigIds = A.inputs.inputs.filter((i) => i.path.indexOf(LONG) >= 0).map((i) => i.id);
+    ok(bigIds.every((id) => !q(`#src-list [data-input="${id}"]`)), 'so none of them is a row yet');
+
+    const small = q('.src-group[data-group="short-rec"]');
+    ok(small && small.classList.contains('open'), 'two cuts are a heading too, open');
+    const smallRows = Array.from(list.querySelectorAll('.src-row.cut'));
+    same(smallRows.length, 2, 'with a line per cut under it');
+    same(smallRows.map((r) => r.querySelector('.src-name').textContent).join(' | '),
+         '0:05 – 0:12 | 0:30 – 0:41', 'each naming its window of the recording, in the order of the recording');
+
+    const loneInput = A.inputs.inputs.find((i) => i.path === lone);
+    const loneRow = q(`#src-list [data-input="${loneInput.id}"]`);
+    ok(loneRow && !loneRow.classList.contains('cut'), 'a recording cut once is an ordinary row');
+
+    const edge = list.getBoundingClientRect().right;
+    const over = Array.from(list.querySelectorAll('.src-row, .src-group, .src-used, .src-name'))
+        .filter((n) => n.getBoundingClientRect().right > edge + 0.5);
+    same(over.length, 0, 'nothing in the list reaches past its right edge');
+    const used = loneRow.querySelector('.src-used').getBoundingClientRect();
+    ok(used.width > 0 && used.right <= edge, 'a long name leaves its clip count in view');
+
+    click(big);
+    pump(30);
+    const opened = q(`.src-group[data-group="${LONG}"]`);
+    ok(opened.classList.contains('open'), 'a click on the heading opens it');
+    ok(bigIds.every((id) => q(`#src-list [data-input="${id}"]`)), 'and its fourteen cuts are rows');
+
+    // The arrow keys walk the rows as they are shown, not the order of the -i list.
+    const shown = Array.from(list.querySelectorAll('[data-input]'), (n) => n.getAttribute('data-input'));
+    const at = shown.indexOf(smallRows[0].getAttribute('data-input'));
+    click(q(`#src-list [data-input="${shown[at]}"]`));
+    pump(30);
+    q(`#src-list [data-input="${shown[at]}"]`).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    pump(30);
+    ok(q(`#src-list [data-input="${shown[at + 1]}"]`).classList.contains('on'),
+       'Down from a cut picks the row drawn under it');
+
+    screenshot('out/sources-cuts.png');
+    for (const input of A.inputs.inputs.filter((i) => made.indexOf(i.path) >= 0))
+        A.inputs.removeInput(input);
+    fs.rmSync(dir, { recursive: true, force: true });
+}
+
 screenshot('out/sources.png');
 console.log(`\nPASS ui_sources — ${checks} checks`);

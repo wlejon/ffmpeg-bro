@@ -772,6 +772,20 @@ set_tests_properties(ui-capture PROPERTIES FIXTURES_REQUIRED storage TIMEOUT 600
 add_test(NAME ui-graph COMMAND ffmpeg-bro-headless
          "${CMAKE_CURRENT_SOURCE_DIR}/ui/" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_graph.js"
          -- "${FIXTURE_A}")
+# A document named at launch, as `ffmpeg-bro edit.fbro` opens one. The headless
+# binary takes the launch file from FFMPEG_BRO_OPEN; the document is two clips
+# of the first fixture, written here because the fixture's path is known here.
+set(START_DOC "${CMAKE_CURRENT_BINARY_DIR}/start.fbro")
+file(WRITE "${START_DOC}" "{\"format\":\"ffmpeg-bro\",\"version\":1,
+ \"canvas\":{\"width\":1280,\"height\":720,\"fps\":30,\"layout\":\"stack\"},
+ \"inputs\":[{\"path\":\"${FIXTURE_A}\",\"id\":\"in1\"}],
+ \"clips\":[{\"id\":1,\"track\":0,\"start\":0,\"inPoint\":0,\"length\":2,\"input\":\"in1\"},
+            {\"id\":2,\"track\":0,\"start\":2,\"inPoint\":4,\"length\":2,\"input\":\"in1\"}]}
+")
+add_test(NAME ui-open-start COMMAND ffmpeg-bro-headless
+         "${CMAKE_CURRENT_SOURCE_DIR}/ui/" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_open_start.js")
+set_tests_properties(ui-open-start PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300
+                     ENVIRONMENT "FFMPEG_BRO_OPEN=${START_DOC}")
 set_tests_properties(ui-filtergraph PROPERTIES FIXTURES_REQUIRED storage TIMEOUT 300)
 set_tests_properties(ui-graph PROPERTIES FIXTURES_REQUIRED "media;storage" TIMEOUT 300)
 
@@ -805,7 +819,7 @@ set_tests_properties(actuate-nav actuate-compose-transport actuate-compose-timel
                      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 foreach(t ui-player ui-sources ui-hardware ui-export ui-sequence ui-report ui-measure ui-subtitles
-          ui-document ui-output ui-find ui-load supercut ui-filtergraph ui-capture ui-graph
+          ui-document ui-output ui-find ui-load supercut ui-filtergraph ui-capture ui-graph ui-open-start
           actuate-nav actuate-compose-transport actuate-compose-timeline actuate-compose-viewer
           actuate-sources actuate-capture actuate-graph actuate-export actuate-shortcuts)
     set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "BRO_APP_HOME=${UI_APP_HOME}/${t}")

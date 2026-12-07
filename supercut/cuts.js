@@ -133,6 +133,7 @@ import { project, applyInput, clipsOf, changed } from '../ui/project.js';
 import * as inputsModel from '../ui/inputs.js';
 import { copyRowsOf } from '../ui/export/copy.js';
 import { analyzeClip } from '../ui/analysis.js';
+import { cutName } from '../ui/cut-name.js';
 
 /// How much of the recording either side of the moment goes into the cut.
 export const PAD = 10;
@@ -345,15 +346,10 @@ function keyframeFor(clip, at) {
     return best;
 }
 
-/// A name that is the same every time the same window of the same recording is
-/// asked for, so adding a moment twice writes one file and the second press
-/// finds it already there.
+/// The same name every time the same window of the same recording is asked for —
+/// see ui/cut-name.js, which also reads the names back for the Sources stage.
 function nameFor(clip, from, to) {
-    const stem = String(clip.path).replace(/\\/g, '/').split('/')
-                                  .filter((p) => p && p !== '.').slice(-2)
-                                  .join('-').replace(/\.[^.]*$/, '')
-                                  .replace(/[^A-Za-z0-9_-]+/g, '_');
-    return `${stem}-${from.toFixed(3)}-${to.toFixed(3)}.mkv`;
+    return cutName(clip.path, from, to);
 }
 
 /// Where in the *recording* a clip starts, which is not its in-point once it is
