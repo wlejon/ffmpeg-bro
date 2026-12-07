@@ -6,7 +6,7 @@ import * as doc from './document.js';
 import { whenSaved } from './unsaved.js';
 import * as history from './history.js';
 import { project, makeClip, addClip, duration, onChange, changed,
-         select, retainTracks } from './project.js';
+         select, retainTracks, hasPicture } from './project.js';
 import * as inputsModel from './inputs.js';
 import * as assemble from './sequence.js';
 import { analyzeClip } from './analysis.js';
@@ -681,9 +681,21 @@ export function openInput(input, opts = {}) {
     // New clips land after everything already on their track, which is what
     // dropping a second file onto a player is asking for. `track` puts one on
     // a lane of its own instead — that is how a batch becomes a grid.
+    //
+    // **Except sound with no picture, onto a timeline that has one.** That is
+    // a music bed or a replacement soundtrack, and it belongs under the
+    // picture from the start: appended, it played after the video ended, on
+    // the video's own lane, and replacing a video's sound took a drag to 0:00
+    // onto another lane first. Onto a timeline of sound only it still joins
+    // the end — parts of a recording are read one after another.
     const clip = makeClip(input);
+    let atEnd = true;
     if (opts.track !== undefined) clip.track = opts.track;
-    addClip(clip);
+    else if (!hasPicture(clip) && project.clips.some(hasPicture)) {
+        clip.track = project.clips.reduce((m, c) => Math.max(m, c.track), 0) + 1;
+        atEnd = false;
+    }
+    addClip(clip, atEnd);
     viewer.attachClip(clip);
     // The player reads the waveform and filmstrip when the editor is opened.
     if (!opts.deferAnalysis) analyzeClip(clip);

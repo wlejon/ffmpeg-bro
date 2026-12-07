@@ -275,11 +275,12 @@ console.log('\na sequence takes a soundtrack from another clip');
 
         // Under, not after. A drop appends, and a soundtrack is the one thing
         // that has to be at the same time as the pictures rather than next to
-        // them — which is a track, and is the whole of the arrangement.
+        // them — which is a track, and is the whole of the arrangement. Sound
+        // with no picture dropped onto pictures lands there by itself.
         const sc = A.project.clips.find((c) => /sound\.m4a$/.test(c.input.path));
         ok(!!sc, 'and the sound-only file is one of them');
-        sc.track = 1;
-        sc.start = 0;
+        ok(!!sc && sc.track === 1 && sc.start === 0,
+           `and lands under the pictures from the start (track ${sc && sc.track}, at ${sc && sc.start} s)`);
         sc.length = 2;
         A.resolveOverlaps(sc);
         pump(200);
