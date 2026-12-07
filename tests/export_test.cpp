@@ -1491,6 +1491,74 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        // **A sequence as `concat` is the same picture as a stack of `overlay`s.**
+        // graph/derive.js writes clips that play one after another, none over
+        // another, as one `concat` of segments — each clip's chain started
+        // again at zero and padded to the canvas, a black `color` in each gap —
+        // where it used to lay each over a black canvas in turn. The two forms
+        // of one edit are rendered here: two clips, the second letterboxed into
+        // the middle of the canvas, with a gap before it and one after.
+        {
+            std::printf("\na sequence as concat against the same edit as overlays\n");
+            const double span = 3.0;
+            char overlays[2048], sequence[2048];
+            std::snprintf(overlays, sizeof(overlays),
+                "color=c=black:s=%dx%d:r=%g:d=%g[base];"
+                "[0:v]trim=start=1:end=2,setpts=PTS-STARTPTS+0/TB,scale=%d:%d,format=rgba[v0];"
+                "[1:v]trim=start=3:end=4,setpts=PTS-STARTPTS+1.5/TB,scale=%d:%d,format=rgba[v1];"
+                "[base][v0]overlay=0:0:eof_action=pass[o0];"
+                "[o0][v1]overlay=%d:%d:eof_action=pass[vout]",
+                kW, kH, kFps, span, kW, kH, kW / 2, kH / 2, kW / 4, kH / 4);
+            std::snprintf(sequence, sizeof(sequence),
+                "[0:v]trim=start=1:end=2,setpts=PTS-STARTPTS+0/TB,scale=%d:%d,format=rgba,"
+                "setpts=PTS-STARTPTS[s0];"
+                "color=c=black:s=%dx%d:r=%g:d=0.5,format=rgba[g1];"
+                "[1:v]trim=start=3:end=4,setpts=PTS-STARTPTS+1.5/TB,scale=%d:%d,format=rgba,"
+                "setpts=PTS-STARTPTS,pad=%d:%d:min(%d\\,ow-iw):min(%d\\,oh-ih):color=black[s1];"
+                "color=c=black:s=%dx%d:r=%g:d=0.5,format=rgba[g3];"
+                "[s0][g1][s1][g3]concat=n=4:v=1:a=0,fps=%g[vout]",
+                kW, kH, kW, kH, kFps, kW / 2, kH / 2, kW, kH, kW / 4, kH / 4,
+                kW, kH, kFps, kFps);
+            auto renderGraph = [&](const char* text, const std::string& out) {
+                ExportSettings s = baseSettings(out);
+                s.crf = 0;
+                s.endTime = span;
+                s.audioCodec = "";
+                s.filterGraph = text;
+                s.filterInputs = {{"0:v", first, "v"}, {"1:v", first, "v"}};
+                return render(s, clipsA);
+            };
+            const ExportStatus so = renderGraph(overlays, "out/export-seq-overlay.mp4");
+            const ExportStatus sc = renderGraph(sequence, "out/export-seq-concat.mp4");
+            checkf(so.state == ExportStatus::State::Done && sc.state == ExportStatus::State::Done,
+                   "both forms render (%s / %s)", so.error.empty() ? "ok" : so.error.c_str(),
+                   sc.error.empty() ? "ok" : sc.error.c_str());
+            if (so.state == ExportStatus::State::Done && sc.state == ExportStatus::State::Done) {
+                checkf(so.framesDone == sc.framesDone,
+                       "with as many frames as each other (%lld, %lld)",
+                       (long long)so.framesDone, (long long)sc.framesDone);
+                VideoPipeline a, b;
+                check(a.open("out/export-seq-overlay.mp4") && b.open("out/export-seq-concat.mp4"),
+                      "both open for comparison");
+                // In the first clip, the gap, the letterboxed clip and the gap
+                // after it — each a place one form could be a frame or a
+                // rectangle out from the other.
+                double worst = 99.0;
+                for (double at : {0.3, 0.8, 1.2, 1.7, 2.3, 2.8}) {
+                    a.settleAt(static_cast<TimeNs>(at * 1e9));
+                    b.settleAt(static_cast<TimeNs>(at * 1e9));
+                    if (!a.hasFrame() || !b.hasFrame()) { worst = -1.0; break; }
+                    const double db = psnr(a.currentRgba(), b.currentRgba(), kW, kH);
+                    std::printf("        %.1fs: %.1f dB\n", at, db);
+                    worst = std::min(worst, db);
+                }
+                // 58 dB in the clips, 99 in the gaps: the overlays lay RGBA onto
+                // `color`'s yuv420p canvas, one conversion the sequence does not
+                // make. A frame out of step or a rectangle out of place is under 20.
+                checkf(worst > 50.0, "the two forms are the same picture (%.1f dB)", worst);
+            }
+        }
+
         // The same graph again, with each input told where its window begins.
         //
         // `-filter_complex` without `-ss` decodes every input from the start of

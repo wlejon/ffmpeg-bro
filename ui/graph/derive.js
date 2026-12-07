@@ -358,6 +358,23 @@ export function derive(spec, sources, opts = {}) {
 
     const g = makeGraph({ derived: true });
 
+    // **A run of cuts is one `concat`, not a stack of `overlay`s.** An edit cut
+    // out of a VOD is dozens of clips end to end, each filling the canvas, none
+    // over another — and laid over a black canvas one at a time it derived an
+    // `overlay` per clip, each reading the one before: a graph seventy-five
+    // nodes deep drawn as a diagonal, and a render decoding every input at once.
+    // What that edit *is* is a sequence, and ffmpeg's word for a sequence is
+    // `concat`: one node taking every clip's picture in order, beside the `amix`
+    // that already takes every clip's sound. Gaps are black segments of their
+    // own length, so the picture is the same frame for frame.
+    //
+    // Only when nothing stacks: clips that overlap in time, a translucent clip,
+    // or a rectangle that leaves the canvas are compositing, and stay overlays.
+    // And not when the person has worked on an overlay — moved one, wired from
+    // one, put something between two — because the nodes that work names would
+    // not be there, and an edit to the timeline is no reason to strand it.
+    const seq = sequenceOf(shown, W, H, opts.overlay);
+
     // A black canvas of the output's own size and rate, which every clip is
     // laid over. It is also what governs the output's frame rate: overlay's
     // frame sync follows its first input, so the render walks forward at the
@@ -385,7 +402,7 @@ export function derive(spec, sources, opts = {}) {
     // offset too — `color` always starts at zero and a canvas left there while
     // every clip was shifted would composite the clips against the wrong frames
     // of it, which is a black picture rather than a subtle one.
-    const base = shown.length ? g.run([], [
+    const base = shown.length && !seq ? g.run([], [
         { filter: 'color', anchor: 'base',
           params: { c: 'black', s: `${W}x${H}`, r: n(fps, 6), d: n(length, 6) } },
         // `settb` first: `color` counts in 1/fps, so an offset that is not a
@@ -449,7 +466,8 @@ export function derive(spec, sources, opts = {}) {
             // gets and therefore what this render and the printed command both
             // do.
             k.head = g.run({ node: source, out: 0 },
-                           videoSteps(clip, w, null, key, off, false), `v${i}`);
+                           [...videoSteps(clip, w, null, key, off, false),
+                            ...(seq ? segmentSteps(clip, key, W, H) : [])], `v${i}`);
             // The same two insert points, under the same names, so a `drawtext`
             // over a colour card is placed the way a `drawtext` over a shot is —
             // and so an overlay written down against `clip:7/after-scale` means
@@ -486,7 +504,8 @@ export function derive(spec, sources, opts = {}) {
         if (!k.picture) return;
         input.outs.push({ stream: 'v' });
         k.head = g.run({ node: input, out: 0 },
-                       videoSteps(clip, w, src, key, off, onDevice), `v${i}`);
+                       [...videoSteps(clip, w, src, key, off, onDevice),
+                        ...(seq ? segmentSteps(clip, key, W, H) : [])], `v${i}`);
         // Two points per clip, and they are two different pictures: before the
         // scale a filter sees the source at its own size, in its own pixel
         // format and colour; after it, the clip as it will be composited —
@@ -564,7 +583,42 @@ export function derive(spec, sources, opts = {}) {
 
     let over = base;
     let lastOverlay = null;
-    shown.forEach(({ clip, key, head }, i) => {
+    if (seq) {
+        // The segments in the order they play, a black one of its own length in
+        // each gap — before the first clip, between two, after the last — so
+        // the sequence is the range long, as the canvas it replaces was.
+        const segments = [];
+        let at = 0;
+        const gap = (to) => {
+            if (to - at <= 1e-6) return;
+            segments.push(g.run([], [
+                { filter: 'color', anchor: `composite/gap:${segments.length}`,
+                  params: { c: 'black', s: `${W}x${H}`, r: n(fps, 6), d: n(to - at, 6) } },
+                { filter: 'format', anchor: `composite/gap:${segments.length}/format`,
+                  posNames: ['pix_fmts'], pos: ['rgba'] },
+            ], `g${segments.length}`));
+        };
+        for (const k of seq) {
+            gap(k.w.offset);
+            segments.push(k.head);
+            at = k.w.offset + k.w.length;
+        }
+        gap(length);
+        // `fps` after it because a sequence plays each clip at its own rate,
+        // where the canvas it replaces set the output's: the render walks at
+        // the rate asked for either way. And the clock offset, which every
+        // chain above carried and each segment gave up to be joined.
+        over = g.run(segments, [
+            { filter: 'concat', anchor: 'composite/concat',
+              params: { n: String(segments.length), v: '1', a: '0' } },
+            { filter: 'fps', anchor: 'composite/fps', posNames: ['fps'], pos: [n(fps, 6)] },
+            ...(off ? [{ filter: 'settb', anchor: 'composite/settb', posNames: ['expr'], pos: ['AVTB'] },
+                       { filter: 'setpts', anchor: 'composite/setpts', posNames: ['expr'],
+                         pos: [`PTS-STARTPTS+${n(off, 6)}/TB`] }] : []),
+        ], 'vout');
+        lastOverlay = g.byAnchor(off ? 'composite/setpts' : 'composite/fps');
+    }
+    if (!seq) shown.forEach(({ clip, key, head }, i) => {
         const c = cropOf(clip);
         const x = clip.x + clip.w * c.l;
         const y = clip.y + clip.h * c.t;
@@ -750,3 +804,45 @@ export function derive(spec, sources, opts = {}) {
 }
 
 function refuse(reason) { return { ok: false, reason }; }
+
+/// The pictures in the order they play, when they are a sequence; else null.
+/// See "a run of cuts" in `derive()`.
+function sequenceOf(shown, W, H, ov) {
+    if (shown.length < 2) return null;
+    // Work on an overlay names it by anchor; the canvas, by `base`.
+    const worked = JSON.stringify(ov || {});
+    if (worked.indexOf('composite/overlay:') >= 0 || worked.indexOf('"base') >= 0) return null;
+    for (const { clip } of shown) {
+        if (clip.opacity !== undefined && clip.opacity < 1) return null;
+        const r = rectOf(clip);
+        if (r.x < -0.5 || r.y < -0.5 || r.x + r.w > W + 0.5 || r.y + r.h > H + 0.5) return null;
+    }
+    const order = shown.slice().sort((a, b) => a.w.offset - b.w.offset);
+    for (let i = 1; i < order.length; i++)
+        if (order[i].w.offset < order[i - 1].w.offset + order[i - 1].w.length - 1e-6) return null;
+    return order;
+}
+
+/// Where a clip's picture lands on the canvas, after its crop.
+function rectOf(clip) {
+    const c = cropOf(clip);
+    return { x: clip.x + clip.w * c.l, y: clip.y + clip.h * c.t,
+             w: clip.w * (1 - c.l - c.r), h: clip.h * (1 - c.t - c.b) };
+}
+
+/// The end of a clip's chain when it is a segment of a sequence: its clock
+/// started again at zero, because `concat` lays each segment after the last
+/// rather than where its timestamps say — everything above still reads `t` as
+/// time into the render, so a filter there means what it meant over a canvas —
+/// and its picture padded to the canvas where it does not fill it, which is the
+/// black it was laid over.
+function segmentSteps(clip, key, W, H) {
+    const steps = [{ filter: 'setpts', anchor: `${key}/segment`, posNames: ['expr'],
+                     pos: ['PTS-STARTPTS'] }];
+    const r = rectOf(clip);
+    if (Math.round(r.w) < W || Math.round(r.h) < H || Math.round(r.x) !== 0 || Math.round(r.y) !== 0)
+        steps.push({ filter: 'pad', anchor: `${key}/pad`, posNames: ['w', 'h', 'x', 'y'],
+                     pos: [String(W), String(H), `min(${px(r.x)},ow-iw)`, `min(${px(r.y)},oh-ih)`],
+                     params: { color: 'black' } });
+    return steps;
+}

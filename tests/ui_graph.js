@@ -586,6 +586,56 @@ const overlay = globalThis.__ffmpegBro.graph.overlay;
 /// thing before and after an edit. A spec written without one falls back to a
 /// position, which is fine for a printer test and is exactly what an anchor
 /// cannot be built on.
+// A run of cuts is one `concat`, beside the `amix` — not a stack of overlays,
+// which drew an edit cut out of a VOD as a diagonal seventy-five nodes deep.
+console.log('\na run of cuts is a sequence');
+{
+    const cut = (id, start, over) => Object.assign({
+        id, path: `cut${id}.mkv`, start, length: 2, inPoint: 1,
+        x: 0, y: 0, w: 1920, h: 1080, crop: { l: 0, t: 0, r: 0, b: 0 },
+        opacity: 1, volume: 1, muted: false, z: 0,
+    }, over);
+    const edit = (clips, end = 7) => ({ width: 1920, height: 1080, fps: 30, start: 0, end,
+                                        audio: true, clips });
+    const filters = (d) => d.graph.nodes.map((x) => x.filter).filter(Boolean);
+    const count = (d, f) => filters(d).filter((x) => x === f).length;
+
+    // Back to back, a gap, and one letterboxed.
+    const d = derive(edit([cut(1, 0), cut(2, 2), cut(3, 4.5, { x: 480, y: 270, w: 960, h: 540 })]));
+    ok(d.ok, 'three cuts derive');
+    same(count(d, 'overlay'), 0, 'with no overlay');
+    same(count(d, 'concat'), 1, 'and one concat');
+    const cat = d.graph.byAnchor('composite/concat');
+    same(cat.params.n, '5', 'of the three clips and the two gaps — between two and after the last');
+    same(cat.params.v + cat.params.a, '10', 'joining pictures only — the sound is still the amix');
+    same(count(d, 'amix'), 1, 'which is still there beside it');
+    same(d.graph.byAnchor('composite/gap:2').params.d, '0.5', 'a gap is black for as long as it is');
+    ok(d.graph.byAnchor('clip:3/pad') && !d.graph.byAnchor('clip:1/pad'),
+       'a clip that does not fill the canvas is padded to it, one that does is not');
+    ok(/^PTS-STARTPTS\+2(\.0+)?\/TB$/.test(d.graph.byAnchor('clip:2/setpts').pos[0]),
+       `a clip’s own clock still reads time into the render (${d.graph.byAnchor('clip:2/setpts').pos[0]})`);
+    same(d.graph.byAnchor('clip:2/segment').pos[0], 'PTS-STARTPTS',
+         'and its segment starts again at zero, which is how concat lays one after another');
+    same(d.graph.byAnchor('composite/fps').pos[0], '30', 'and the render walks at the rate asked for');
+    const vsink = d.graph.nodes.find((x) => x.kind === 'sink' && x.stream === 'v');
+    ok(d.points.some((p) => p.id === 'composite/after-overlay'),
+       'the whole picture still has a place to add a filter');
+    ok(vsink && d.graph.producers(vsink).length === 1, 'and the video out is fed');
+
+    // What is compositing stays overlays.
+    same(count(derive(edit([cut(1, 0), cut(2, 1)])), 'overlay'), 2, 'two clips at once are laid over');
+    same(count(derive(edit([cut(1, 0), cut(2, 2, { opacity: 0.5 })])), 'overlay'), 2,
+         'a translucent clip is laid over what is under it');
+    same(count(derive(edit([cut(1, 0), cut(2, 2, { x: 1500 })])), 'overlay'), 2,
+         'and so is one hanging off the canvas');
+    same(count(derive(edit([cut(1, 0)])), 'concat'), 0, 'one clip is not a sequence');
+    // Work somebody did on an overlay is not stranded by the edit becoming a
+    // sequence — the nodes it names stay.
+    const worked = derive(edit([cut(1, 0), cut(2, 2)]),
+                          null, { overlay: { locks: [{ anchor: 'composite/overlay:2', pos: ['5', '5'] }] } });
+    same(count(worked, 'concat'), 0, 'with an overlay worked on, the overlays stay');
+}
+
 function oneClip(over) {
     return {
         width: 1920, height: 1080, fps: 30, start: 0, end: 4, audio: true,
