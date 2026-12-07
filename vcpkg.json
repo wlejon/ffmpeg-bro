@@ -30,8 +30,9 @@
     "asks for. `gpl` and `version3` are what x264 and x265 require, and are the",
     "whole reason this binary is GPL-3.0-or-later; see LICENSE.",
     "",
-    "The last five are bro's, copied from bro/vcpkg.json rather than inherited,",
-    "because a nested manifest is not read. If bro's list changes, this one has to."
+    "The last four are bro's core dependencies, copied from bro/vcpkg.json rather than",
+    "inherited, because a nested manifest is not read. ffmpeg-bro configures bro with",
+    "BRO_PACKS=soundml;lm so gamenetworkingsockets/protobuf/abseil are not needed."
   ],
   "name": "ffmpeg-bro",
   "version": "0.1.0",
@@ -55,7 +56,6 @@
       "features": ["nvcodec", "amf"],
       "platform": "!osx"
     },
-    "gamenetworkingsockets",
     "libvpx",
     "libwebm",
     "opus",

@@ -7,5 +7,6 @@
     "minWidth": 1040,
     "minHeight": 660,
     "resizable": true,
+    "packs": ["soundml", "lm"],
     "permissions": ["files", "net"]
 }

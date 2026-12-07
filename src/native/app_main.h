@@ -92,6 +92,7 @@ inline int runApp(const char* dir, const char* title, const char* settingsFile,
     config.settingsPath = bro::util::executableDir() + "/" + settingsFile;
     config.installHostBindings = installFfmpegBindings;
     config.hostGrants = {"declared"};
+    config.enabledPacks = {"soundml", "lm"};
 
     if (!locateApp(dir, config)) {
         LOG_ERROR("Cannot find the %s UI next to %s", dir,

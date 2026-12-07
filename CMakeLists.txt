@@ -88,13 +88,15 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # declares every library it builds itself, so this repo declares only bro.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bro_deps.cmake)
 
-# bro builds brosoundml (`bro.sense`, `brosoundml::SensorHub`, Whisper, Parakeet),
-# brolm (`brolm::whisper::Tokenizer`, `brolm::t5::Tokenizer`), and the rest of the
-# runtime unconditionally.
+# bro provides modular capability packs (`BRO_PACKS`). ffmpeg-bro only needs
+# `soundml` (`bro.sense`, `brosoundml::SensorHub`, Whisper, Parakeet) and `lm`
+# (`brolm::whisper::Tokenizer`, `brolm::t5::Tokenizer`), omitting unused packs
+# (`flora`, `diffusion`, `vision`, `net`, `remote`, `wl`, `lua`).
 #
 # On Linux and macOS, passing -Dbro_DIR=<bro build tree> links that tree's
-# libbro directly (hundreds of times faster than compiling bro as a subproject);
-# -DFFMPEG_BRO_STATIC_ENGINE=ON forces the static subproject build everywhere.
+# libbro + libbro_ext_lm + libbro_ext_soundml directly (hundreds of times faster
+# than compiling bro as a subproject); -DFFMPEG_BRO_STATIC_ENGINE=ON forces the
+# static subproject build everywhere.
 option(FFMPEG_BRO_STATIC_ENGINE "Link bro's static libraries instead of libbro" OFF)
 if(NOT WIN32 AND bro_DIR AND NOT FFMPEG_BRO_STATIC_ENGINE)
     find_package(bro CONFIG REQUIRED)
@@ -107,7 +109,8 @@ if(NOT WIN32 AND bro_DIR AND NOT FFMPEG_BRO_STATIC_ENGINE)
         list(APPEND CMAKE_PREFIX_PATH "${BRO_VCPKG_INSTALLED_DIR}")
     endif()
 else()
-    bro_dependency(bro GITHUB wlejon/bro TARGET bro_engine)
+    bro_dependency(bro GITHUB wlejon/bro TARGET bro_engine
+                   OPTIONS BRO_PACKS=soundml\;lm BRO_SHARED_PACKS=OFF)
     set(BRO_DIR "${bro_SOURCE_DIR}")
     set(FFMPEG_BRO_ENGINE ${BRO_BRASS_LIB} bro_engine bro_bronze_host bro_bronze_js)
     set(FFMPEG_BRO_PREBUILT_BRO OFF)

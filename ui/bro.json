@@ -9,5 +9,6 @@
     "minHeight": 560,
     "resizable": true,
     "splash": false,
+    "packs": ["soundml", "lm"],
     "permissions": ["files", "net"]
 }
