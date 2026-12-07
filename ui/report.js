@@ -441,20 +441,24 @@ function countsFor(job) {
 
 /// Errors, warnings and damaged places among `list` (exported for the test).
 export function countsOf(list) {
-    let warnings = 0, errors = 0;
     // Damage by place, not by message: a broken stretch is read again by every
     // seek and every filmstrip picture near it, and one place at 3.4 GB into a
     // recording said so 66 times. Where libav gives a byte position it is the
     // place; otherwise the words are.
     const places = new Set();
+    // Warnings and errors by what they say, for the same reason: a file whose
+    // metadata libav reads past ("UDTA parsing failed retrying raw") says so on
+    // every open, and the probe, each filmstrip picture and the waveform are
+    // opens: one fact put an orange "20 warnings" on a file that plays fine.
+    const warned = new Set(), failed = new Set();
     for (const m of list) {
         if (m.damage) {
             const pos = /\bpos (\d+)/.exec(m.text || '');
             places.add(`${m.source}|${pos ? pos[1] : m.text}`);
-        } else if (m.severity <= ERROR) errors++;
-        else if (m.severity <= WARNING) warnings++;
+        } else if (m.severity <= ERROR) failed.add(`${m.job}|${m.source}|${m.text}`);
+        else if (m.severity <= WARNING) warned.add(`${m.job}|${m.source}|${m.text}`);
     }
-    return { warnings, errors, damage: places.size };
+    return { warnings: warned.size, errors: failed.size, damage: places.size };
 }
 
 function seriesForSubject() {

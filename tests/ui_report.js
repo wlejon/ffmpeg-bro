@@ -319,4 +319,13 @@ ok(footBottom <= window.innerHeight + 1,
        `counted by place, not by message (${n.damage} places, ${n.errors} errors)`);
 }
 
+// ── a warning said on every open is one warning ────────────────────────────
+{
+    const udta = { job: 0, severity: 24, source: 'mov,mp4,m4a,3gp,3g2,mj2',
+                   text: 'UDTA parsing failed retrying raw' };
+    const list = [udta, udta, udta, { ...udta, text: 'other' }, { ...udta, job: 3 }];
+    const n = report.countsOf(list);
+    ok(n.warnings === 3, `counted by what it says (${n.warnings} warnings)`);
+}
+
 console.log(`\n${checks} checks, all passed`);
