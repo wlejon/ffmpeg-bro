@@ -54,6 +54,13 @@ export function timelineTime(clip, srcT) {
 }
 
 /// Play this clip at another speed, keeping the footage it covers.
+///
+/// **What follows makes room, as a ripple trim's does.** A clip butted against
+/// the next one carries it by however much longer or shorter it became, so
+/// slowing the middle of a cut-up shot plays all of that middle and the rest
+/// after it; a clip with a gap after it grows into the gap first and pushes
+/// only by what the gap could not hold. Stopping at the neighbour instead would
+/// quietly drop the footage that did not fit, the very part being slowed down.
 export function setSpeed(clip, speed) {
     if (!clip) return 'there is no clip to set a speed on';
     const next = Number(speed);
@@ -74,8 +81,19 @@ export function setSpeed(clip, speed) {
     const min = 1 / Math.max(1, clip.fps);
     const { after } = walls(clip);
     const source = Math.max(0, (clip.media - clip.inPoint) / next);
+    const wasEnd = clip.start + clip.length;
+    const butted = after - wasEnd < 1e-3;
     clip.speed = next;
-    clip.length = Math.max(min, Math.min(wanted, after - clip.start, source));
+    clip.length = Math.max(min, Math.min(wanted, source));
+    const end = clip.start + clip.length;
+    const shift = butted ? end - wasEnd : Math.max(0, end - after);
+    if (Math.abs(shift) > 1e-9) {
+        const tracks = core.ripplesWith(clip.track);
+        for (const c of core.project.clips) {
+            if (c === clip || tracks.indexOf(c.track) < 0) continue;
+            if (c.start >= wasEnd - 1e-6) c.start = Math.max(0, c.start + shift);
+        }
+    }
     core.sort();
     return '';
 }

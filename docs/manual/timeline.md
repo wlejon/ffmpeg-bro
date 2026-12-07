@@ -175,7 +175,11 @@ transport's volume and the clip's do.
 **Changing it keeps the footage and changes the bar.** "Play this shot at 2×"
 means the same seconds of the file in half as much of the programme — so the
 clip's bar halves and its in and out points do not move. Slowing a clip down
-therefore *grows* it, and it stops at the clip after it exactly as a trim does.
+therefore *grows* it, and what follows it on the track moves along to make room,
+as after a ripple trim: split out a section, set it to `0.5`, and the whole of it
+plays slowed with the rest of the shot after it. A clip with a gap after it grows
+into the gap first. Speeding a clip up that butts against the next one brings the
+next one back to meet it.
 The bar carries a `2×` badge, because a shot at 2× looks exactly like half as
 much of the same shot until it plays.
 

@@ -1122,10 +1122,10 @@ console.log('\nhow fast a clip runs');
     ok(c.speed === 1 && Math.abs(c.length - wasSpan) < 1e-6,
        'and neither refusal touched the clip');
 
-    // **A slower clip is a longer one, and it stops at its neighbour** — the same
-    // wall a trim stops at, because it is the same question. Not a refusal and not
-    // an overlap: two clips covering one moment on one track has no answer to
-    // "which is on screen".
+    // **A slower clip is a longer one, and what follows makes room** — a ripple,
+    // as a ripple trim's: every frame of it plays, and nothing overlaps, because
+    // two clips covering one moment on one track has no answer to "which is on
+    // screen". Stopping at the neighbour would drop the part being slowed.
     {
         // Made by splitting, which is how this timeline makes two butted clips
         // everywhere else in this file.
@@ -1138,16 +1138,21 @@ console.log('\nhow fast a clip runs');
         const left = two[0], after = two[1];
         ok(two.length === 2, 'two butted clips, to have a wall to stop at');
         const room = after.start - left.start;
+        const leftSpan = left.length * (left.speed || 1);
+        const afterIn = after.inPoint, afterLen = after.length;
         ok(A.setSpeed(left, 0.25) === '',
            'the first is told to play at a quarter speed');
-        ok(Math.abs(left.length - room) < 0.01,
-           `which grows it up to the clip after it and no further (${
-               left.length.toFixed(3)}s into ${room.toFixed(3)}s of room)`);
-        ok(after.start >= left.start + left.length - 0.01,
-           'so nothing overlaps');
-        ok(left.length * left.speed < wasSpan,
-           'and the footage it covers is the part that gave way, which is what a trim ' +
-           'does at the same wall');
+        ok(Math.abs(left.length * left.speed - leftSpan) < 0.01,
+           `which keeps every frame it covered (${(left.length * left.speed).toFixed(3)}s of ${
+               leftSpan.toFixed(3)}s)`);
+        ok(Math.abs(left.length - room * 4) < 0.02,
+           `and so is four times as long (${left.length.toFixed(3)}s from ${room.toFixed(3)}s)`);
+        ok(Math.abs(after.start - (left.start + left.length)) < 0.01,
+           'the clip after it moved along to meet its new end, so nothing overlaps');
+        ok(after.inPoint === afterIn && after.length === afterLen,
+           'and kept its own footage');
+        ok(A.setSpeed(left, 1) === '' && Math.abs(after.start - (left.start + room)) < 0.01,
+           'back at its own rate, the clip after it comes back too');
 
         A.select(after);
         A.removeSelection();
