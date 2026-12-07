@@ -98,6 +98,30 @@ ok(/^\d+:\d\d$/.test(document.getElementById('tc-current').textContent),
     ok(!A.doc.isModified(), 'and still nothing unsaved');
 }
 
+// Where a long file was left is where it starts next time, with a moment's
+// offer to start over (limits lowered: the fixtures are seconds long).
+{
+    A.player.resumeLimits(1, 0.5);
+    const path = String(A.inputs.inputs[0].path);
+    press(' ');
+    if (A.transport.playing) press(' ');
+    press('Home');
+    press('.'); press('.');
+    for (let i = 0; i < 60; i++) press('.');
+    const left = A.transport.t;
+    ok(Math.abs(A.player.resumeAt(path) - left) < 0.2, `the place is written down as it moves (${A.player.resumeAt(path)} for ${left.toFixed(2)})`);
+    setPickedFiles([path]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true }));
+    pump(300);
+    ok(A.transport.t > left - 0.1 && A.transport.t < left + 1, `opened again, it starts there (and plays on) (${A.transport.t.toFixed(2)})`);
+    const over = document.getElementById('player-resume');
+    ok(over.classList.contains('shown') && /Start over/.test(over.textContent), `and offers to start over (“${over.textContent}”)`);
+    over.click();
+    pump(100);
+    ok(A.transport.t < 0.3 && !over.classList.contains('shown'), 'which goes back to the beginning');
+    A.player.resumeLimits(300, 30);
+}
+
 // Edit: the editor, all of it, and the reading the player put off.
 press('e');
 pump(200);

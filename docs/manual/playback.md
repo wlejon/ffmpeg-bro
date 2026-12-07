@@ -17,6 +17,9 @@ as before.
 - A file with sound and no picture shows its name and the level meter.
 - Another file dropped on the window, or picked with `Ctrl`+`O`, plays in place
   of this one. Several files, or a document, open the editor.
+- A file of five minutes or more opens where it was left, with **Start over**
+  showing for a few seconds. Watched to within 30 seconds of its end, or not
+  past its first 30, it starts at the start.
 - **Edit** (or `E`) opens the editor on the same clip, playback carrying on.
   Until then the editing keys do nothing; the player's keys are in
   [Keyboard](keyboard.md#the-player).

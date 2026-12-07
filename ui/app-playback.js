@@ -955,12 +955,13 @@ export function initAppPlayback() {
 /// document is never modified (an edit is made in the editor, which leaves it).
 export function playFile(path) {
     if (!documentReady()) return null;
+    player.remember();
     doc.reset();
     documentOpened({ clips: [], skipped: [] });
     player.enter();
     const clip = open(path, { deferAnalysis: true });
     if (clip) {
-        player.opened(clip, basename(path));
+        player.opened(clip, basename(path), path);
         doc.untouch();
         player.startWhenReady();
     }
@@ -984,7 +985,7 @@ export function openOnStart() {
         player.enter();
         const clip = open(media[0], { deferAnalysis: true });
         if (clip) {
-            player.opened(clip, basename(media[0]));
+            player.opened(clip, basename(media[0]), media[0]);
             doc.untouch();
             player.startWhenReady();
         } else {
