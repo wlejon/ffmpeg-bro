@@ -213,6 +213,21 @@ const text = fs.readFileSync(path, 'utf-8');
 ok(text.indexOf('\n') > 0, 'written indented, so a diff of an edit is readable');
 const raw = JSON.parse(text);
 same(raw.format, 'ffmpeg-bro', 'and says what wrote it');
+
+// Under a name of somebody's own choosing it is still a document to Open: Save
+// keeps a typed extension, and Open sent `cut.supercut` to the decoder.
+{
+    const other = path.replace(/\.fbro$/, '.supercut');
+    fs.writeFileSync(other, text);
+    setPickedFiles([other]);
+    const picked = doc.openDialog();
+    ok(picked && picked.isDocument && picked.path === other,
+       `a document under another extension opens as one (${JSON.stringify(picked)})`);
+    setPickedFiles([media]);
+    const film = doc.openDialog();
+    ok(film && !film.isDocument, 'and a recording is still a recording');
+    fs.unlinkSync(other);
+}
 ok(raw.version >= 1, 'and which version');
 ok(!('probe' in (raw.clips[0] || {})) && !('name' in (raw.clips[0] || {})),
    'a clip carries no probe and no name — both are its input\'s answer');

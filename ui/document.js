@@ -832,10 +832,34 @@ export function openDialog() {
     const picked = showOpenFileDialog(openFilter());
     if (!picked || !picked.length) return null;
     const path = picked[0];
-    if (path.toLowerCase().endsWith(`.${EXTENSION}`)) {
+    if (path.toLowerCase().endsWith(`.${EXTENSION}`) || looksLikeDocument(path)) {
         return { isDocument: true, path };
     }
     return { isDocument: false, path };
+}
+
+/// Whether a file with some other name is one of ours anyway, by how it starts.
+///
+/// Save keeps an extension somebody typed (`withExtension`), so `cut.supercut`
+/// is a document under a name Open did not know, and it went to the decoder as
+/// a recording: "Invalid data found when processing input" over a file this
+/// application had just written. The first few hundred bytes say: a JSON object
+/// whose `format` is ours. Only those bytes are read, so a recording of many
+/// gigabytes costs the same as a document.
+function looksLikeDocument(path) {
+    let fd = -1;
+    try {
+        fd = fs.openSync(path, 'r');
+        const head = new Uint8Array(512);
+        const n = fs.readSync(fd, head, 0, head.length, 0);
+        let text = '';
+        for (let i = 0; i < n; i++) text += String.fromCharCode(head[i]);
+        return /^\s*\{/.test(text) && new RegExp(`"format"\\s*:\\s*"${FORMAT}"`).test(text);
+    } catch (e) {
+        return false;
+    } finally {
+        if (fd >= 0) try { fs.closeSync(fd); } catch (e) { /* nothing to do */ }
+    }
 }
 
 /// A path a person typed without the extension gets it. The dialog's filter
