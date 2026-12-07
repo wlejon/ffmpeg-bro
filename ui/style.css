@@ -722,6 +722,8 @@ input.num.mixed { color: var(--dim); border-style: dashed; }
 input.num.secs { width: 84px; }
 input[type=range] { width: 130px; }
 .row input[type=range] { width: 96px; }
+/* Beside Mute and its readout, in the same line. */
+.row input[type=range][data-s=clipvol] { width: 64px; }
 
 /* Built like the scrub bar, because it is the same kind of thing: a track, how
    far along it you are, and a grip. It was a bare line before, which read as a

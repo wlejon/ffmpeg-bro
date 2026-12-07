@@ -22,7 +22,7 @@
 // to name a stream index and a path without either being typed. So the button
 // is here and what it makes is an ordinary node over there.
 
-import { project, isGenerator, speedOf, setSpeed,
+import { project, isGenerator, hasPicture, speedOf, setSpeed,
          SPEED_MIN, SPEED_MAX } from './project.js';
 import { argsOf, summaryOf } from './generator.js';
 import { el, div, span, put, head } from './dom.js';
@@ -215,6 +215,8 @@ export function showTransform(clip) {
     const again = () => showTransform(clip);
     const locked = outranked();
     const mark = (name) => (locked.has(name) ? name : null);
+    // A generator is a picture with no file behind it, so no probe to ask.
+    const pictured = list.some((k) => hasPicture(k) || isGenerator(k));
 
     put(panel.transform, () => [
         head('Canvas'),
@@ -244,9 +246,9 @@ export function showTransform(clip) {
                            title: 'Move to the track below: drawn behind the tracks above',
                            on: { click: () => nudgeTrack(-1) } }),
         ])),
-        controlRow('Opacity', percentSlider('opacity',
+        ...(pictured ? [controlRow('Opacity', percentSlider('opacity',
             common((k) => k.xform.opacity),
-            (f) => { for (const k of subjects()) k.xform.opacity = f; }), mark('opacity')),
+            (f) => { for (const k of subjects()) k.xform.opacity = f; }), mark('opacity'))] : []),
         ...speedRows(again),
         controlRow('Audio', div('btns', [
             toggleButton('Mute', common((k) => k.muted) === true, () => {
@@ -255,16 +257,23 @@ export function showTransform(clip) {
                 hooks.audioChanged();
                 again();
             }, 'data-mute'),
-            slider('clipvol', Math.round((common((k) => k.volume) ?? 1) * 100), (f) => {
+            // The slider and its readout as siblings of Mute, not in a box of
+            // their own, so the three share one line.
+            ...Array.from(percentSlider('clipvol', common((k) => k.volume), (f) => {
                 for (const k of subjects()) { k.volume = f; if (f > 0) k.muted = false; }
                 hooks.audioChanged();
-            }),
+            }).childNodes),
         ]), mark('volume')),
         controlRow('Fade (s)', div('btns', [
             span('in', 'dim'), fadeField('fadeIn', again),
             span('out', 'dim'), fadeField('fadeOut', again),
         ])),
 
+        // Where the picture goes and how much of it, so nothing at all when there is
+        // none: a music bed with Fit, Scale and Crop under it reads as though those
+        // did something to the sound.
+        ...(pictured ? [] : [div('row', [span('sound only: nothing to place on the canvas', 'dim')])]),
+        ...(!pictured ? [] : [
         head(gridOn ? 'Transform (grid: cell-relative)' : 'Transform'),
         controlRow('Fit', div('seg', ['contain', 'cover', 'stretch', 'actual'].map((id, i) =>
             el('button', {
@@ -316,6 +325,7 @@ export function showTransform(clip) {
                                again();
                            } } }),
         ])),
+        ]),
     ]);
 }
 
