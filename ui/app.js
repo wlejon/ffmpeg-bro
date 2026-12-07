@@ -533,6 +533,7 @@ shell.initShell({
     },
 }, {
     flash,
+    drawLater: () => needs('spine'),
     // A render holds the host's one job slot and Stop is the only way out of
     // one, so the door is refused with a reason rather than offered and then
     // found locked.

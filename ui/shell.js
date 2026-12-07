@@ -56,7 +56,10 @@ export function initShell(refs, h) {
     bar = refs.bar;
     views = refs.views;
     hooks = h || {};
-    drawSpine();
+    // Drawn with the frame's other redraws rather than now: opened as a player
+    // the spine is hidden, and its first draw (each stage's state and warnings,
+    // ~20 ms) is time before the picture.
+    if (hooks.drawLater) hooks.drawLater(); else drawSpine();
     apply();
 }
 
@@ -102,7 +105,7 @@ function apply() {
 /// the failure it is there to prevent is describing a render that is not the
 /// one about to happen.
 export function drawSpine() {
-    if (!bar) return;
+    if (!bar || document.body.classList.contains('player')) return;  // hidden; Edit asks again
     put(bar, () => STAGES.map((s, i) => {
         const keyNum = String(i + 1);
         const state = hooks.state ? hooks.state(s.id) : null;
