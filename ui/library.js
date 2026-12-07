@@ -248,7 +248,15 @@ export function about() {
     // list that said "2 recordings".
     const what = (only ? `${vods.length} of ${of}` : `${of}`) +
                  (of === 1 ? ' transcribed recording' : ' transcribed recordings');
-    return `${what} · ${hours.toFixed(1)} h · ${words.toLocaleString()} words`;
+    return `${what} · ${span(hours)} · ${words.toLocaleString()} words`;
+}
+
+/// How much recording that is: hours once there is an hour of it, minutes
+/// before, so two minutes does not read "0.0 h".
+function span(hours) {
+    if (hours >= 1) return `${hours.toFixed(1)} h`;
+    const min = hours * 60;
+    return min >= 1 ? `${Math.round(min)} min` : `${Math.round(min * 60)} s`;
 }
 
 /// How many cues are read in one slice of one transcript.

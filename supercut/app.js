@@ -581,6 +581,9 @@ let lastReads = -1;
 
 /// Has the hardware been asked about yet — see the frame loop.
 let warmed = 0;
+// How many clips were still being prepared last frame: the frame it falls to
+// none is one more redraw of the cards and the note, or "preparing 1" stays.
+let wasPending = 0;
 
 function frame() {
     // **The 0.8 s that would otherwise land on the first press of play.**
@@ -634,7 +637,9 @@ function frame() {
         screen.repoint();
         screen.warm();
     }
-    if (cuts.pending()) mix.markCuts();
+    const pending = cuts.pending();
+    if (pending || wasPending) mix.markCuts();
+    wasPending = pending;
 
     // A pull advancing, a read landing, a look-up answering. **Ticked here and
     // drawn only when it says so, and only as much as it says**, which is
