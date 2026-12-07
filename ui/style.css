@@ -536,8 +536,10 @@ button.st.on .st-key {
 .btns { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 /* Presets, sized by the column rather than by their labels. Left to themselves
    they came out four different widths and wrapped two-and-two into a ragged
-   block; even shares make them read as one set of alternatives. */
-.btns.even > button { flex: 1 1 0; min-width: 0; }
+   block; even shares make them read as one set of alternatives. Never narrower
+   than the label, though: in a narrow column "Canvas" was cut to "Canva" — the
+   row wraps instead. */
+.btns.even > button { flex: 1 1 0; min-width: max-content; }
 
 /* Four ways to fit one picture — one choice, so draw it as one control. The
    buttons share edges instead of floating apart, and the selected one lifts
