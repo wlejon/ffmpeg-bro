@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+/* bro's work-in-progress line ("building native code N"), which the engine
+   shows after startup while it compiles in the background (bro's
+   docs/system-panels.md, "Background work"). Its own panel sits in the
+   bottom-right corner, which here is the transport's volume, Edit and
+   fullscreen buttons, so in the player — opened from a double-click on a
+   video — it covered the controls of the first seconds. This one is the same
+   line, smaller and dimmer, in the top-right corner, where the editor has
+   only the library versions and the player the corner of the picture.
+   No script: the engine writes #bro-work and sets bro-busy on <html>. */
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: Menlo, Consolas, monospace;
+    pointer-events: none;
+}
+
+#box {
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    color: rgba(200, 205, 215, 0.75);
+    background: rgba(10, 11, 14, 0.6);
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+}
+
+html[bro-busy] #box {
+    opacity: 1;
+    transition: opacity 0.2s ease-in;
+}
+</style>
+</head>
+<body>
+<div id="box"><span id="bro-work"></span></div>
+</body>
+</html>

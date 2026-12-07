@@ -1029,7 +1029,7 @@ body.player #controls { background: #101114; border-top-color: #1c1e24; }
     color: var(--dim, #9aa0aa); margin-right: 8px;
 }
 body.player.fs #controls {
-    display: block; position: fixed; left: 0; right: 0; bottom: 0;
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
     background: rgba(12, 13, 16, 0.82); border-top: none;
     opacity: 0; transition: opacity 0.25s ease;
 }

@@ -50,6 +50,17 @@ ok(shown('controls') && shown('scrubrow') && shown('btn-edit'), 'the transport, 
 ok(!shown('topbar') && !shown('spine') && !shown('inspector') && !shown('timeline'),
    'the editor around them is not');
 same(A.analysis.readCount(), 0, 'nothing reads the file for a waveform or a filmstrip while it plays');
+// Fullscreen floats the controls over the picture, above the clip frames
+// (which stack): with no z-index the scrub bar was behind the video.
+document.body.classList.add('fs');
+flush();
+{
+    const cs = getComputedStyle(document.getElementById('controls'));
+    ok(cs.position === 'fixed' && Number(cs.zIndex) > 0,
+       `in fullscreen the controls float above the picture (${cs.position}, z-index ${cs.zIndex})`);
+}
+document.body.classList.remove('fs');
+flush();
 
 // The editor's keys edit, and none of them may reach a clip nobody can see.
 press(' ');
