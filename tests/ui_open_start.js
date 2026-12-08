@@ -48,6 +48,27 @@ const first = A.project.clips.find((c) => c.start === 0);
 ok(first && first.video, 'the clip under the playhead has its decoder');
 same(A.transport.t, 0, 'the playhead is at the start');
 
+// ── keyframe ticks past a list that stopped short ───────────────────────────
+//
+// A long file with no index is scanned, and the scan stops (at its deadline, or
+// at 4000 entries): ticks used to stop there however far in the timeline was
+// zoomed. The part on screen is now read in windows past the list's end. The
+// fixture has a keyframe every two seconds; its list cut at two entries ([0, 2])
+// is what such a file gives, and the second clip shows source 4–6 s.
+{
+    const K = A.keyframes;
+    const second = A.project.clips.find((c) => c.start === 2);
+    same(JSON.stringify(K.clipKeyframes(second)), '[2,4]', 'the whole list: ticks at the clip\'s 4 s and 6 s');
+    K.setKeyframeListMax(2);
+    same(JSON.stringify(K.clipKeyframes(second)), '[]', 'cut short, the list says nothing about the clip');
+    same(JSON.stringify(K.clipKeyframes(second, { from: 0, to: 4 })), '[2,4]',
+         'with the part on screen, that part is read past the list\'s end');
+    A.selectMany([second]);
+    same(K.stepKeyframe(2.5, 1), 4, 'and the next-keyframe key finds one there too');
+    A.selectMany([]);
+    K.setKeyframeListMax(0);
+}
+
 // ── a later launch, handed to this window ───────────────────────────────────
 //
 // A second `ffmpeg-bro x.mp4`, or a file opened from the file manager, goes to

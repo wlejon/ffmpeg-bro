@@ -152,7 +152,9 @@ export function drawVideoLane(track, canvas) {
         // (`keyframes.js`). A tick at the top and bottom edge, out of the
         // picture's way, and none at all when they would be closer than four
         // pixels apart — at that zoom a row of ticks is a stripe and says nothing.
-        const keys = sound || gen ? [] : clipKeyframes(clip);
+        // The part on screen goes with it: a long index-less file's list stops
+        // short, and the windows shown are then read for the rest.
+        const keys = sound || gen ? [] : clipKeyframes(clip, { from: xToTime(l), to: xToTime(r) });
         if (keys.length && (x1 - x0) / keys.length >= 4) {
             ctx.fillStyle = '#ffd166';
             for (const k of keys) {

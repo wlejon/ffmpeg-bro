@@ -18,6 +18,8 @@ import { project, projectFps, isGenerator, duration,
 import * as inputsModel from './inputs.js';
 import * as generators from './generator.js';
 import * as localcopy from './localcopy.js';
+import { clipKeyframes, stepKeyframe } from './keyframes.js';
+import { setKeyframeListMax } from './export/copy.js';
 import * as assemble from './sequence.js';
 import { pending } from './analysis.js';
 import * as analysis from './analysis.js';
@@ -778,6 +780,9 @@ globalThis.__ffmpegBro = {
     // The `-i`s, which are the document now: a test that wants to know what
     // will be opened asks this rather than walking the timeline for paths.
     inputs: inputsModel,
+    // The ticks on a clip where its file has a keyframe, and the list behind
+    // them cut short, as a long file with no index has it (ui/keyframes.js).
+    keyframes: { clipKeyframes, stepKeyframe, setKeyframeListMax },
     // The edit as one object, plus the two presses that are not a dialog. A
     // test drives `save`/`load` with a path rather than `saveAs`/`openDialog`,
     // because SDL's pickers block the JS thread waiting for a person — so the

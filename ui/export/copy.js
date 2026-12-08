@@ -351,12 +351,57 @@ export function keyframesOfInput(input, stream = -1) {
     const key = `${input.key}#${stream}`;
     if (!cache.has(key)) {
         try {
-            cache.set(key, bro.ffmpeg.keyframes(asInput(input), { stream }));
+            const opts = listMax > 0 ? { stream, max: listMax } : { stream };
+            cache.set(key, bro.ffmpeg.keyframes(asInput(input), opts));
         } catch (e) {
             cache.set(key, null);
         }
     }
     return cache.get(key);
+}
+
+let listMax = 0;
+
+/// Cut every whole-file list at `n` entries (0: the native default), and forget
+/// what was read. For a test: a list that stops short is what a long index-less
+/// file gives, and a ten-second fixture gives one only when told to.
+export function setKeyframeListMax(n) {
+    listMax = Math.max(0, n | 0);
+    cache.clear();
+    windows.clear();
+}
+
+/// Seconds of the stream one window scan covers (`keyframesInWindow`).
+export const KEYFRAME_WINDOW = 30;
+
+const windows = new Map();
+
+/// The keyframes in window `i` of a stream — `[i, i + 1) × KEYFRAME_WINDOW`
+/// seconds on the stream's own clock, as `keyframesOfInput`'s times are — read
+/// once and kept.
+///
+/// **For the part of a long file the whole-file list never reached.** A
+/// recording with no index is scanned, and the scan stops at its deadline: half
+/// a second of an index-less MPEG-TS is its first few minutes, so ticks stopped
+/// there however far the timeline was zoomed into the hour after. The scan
+/// seeks to its `from`, so a window an hour in costs that window's read and not
+/// the hour before it; the timeline asks for the windows it is showing when it
+/// is zoomed in far enough for ticks to mean anything (ui/keyframes.js).
+export function keyframesInWindow(input, stream, i) {
+    if (!input || !input.path || i < 0) return [];
+    const key = `${input.key}#${stream}`;
+    let m = windows.get(key);
+    if (!m) windows.set(key, m = new Map());
+    if (!m.has(i)) {
+        let times = [];
+        try {
+            const r = bro.ffmpeg.keyframes(asInput(input), {
+                stream, from: i * KEYFRAME_WINDOW, to: (i + 1) * KEYFRAME_WINDOW });
+            times = (r && r.times) ? Array.from(r.times) : [];
+        } catch (e) { times = []; }
+        m.set(i, times);
+    }
+    return m.get(i);
 }
 
 /// The keyframe a copy starting at `t` would actually begin on.
