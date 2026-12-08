@@ -29,10 +29,11 @@ document too.
 
 A file opened while ffmpeg-bro is already running — a double-click in the file
 manager, or `ffmpeg-bro another.mp4` in a shell — goes to the window that is
-open, as if it had been picked with `Ctrl`+`O` there: in the player it plays
-in place of what was playing, in the editor it is added to the edit, and a
-document replaces the edit (asking first if there is unsaved work). The window
-comes to the front.
+open, and the window comes to the front. One video plays, in the player, as it
+would have in a window of its own — in place of what was playing, or in place
+of the edit, after asking if the edit has unsaved work (**Cancel** keeps the
+edit and plays nothing). A document replaces the edit, asking the same way;
+several files open in the editor, as they do at launch.
 
 The padlock beside the document's name keeps a window to itself. Shut, files
 opened from outside open a window of their own instead, which is how a second

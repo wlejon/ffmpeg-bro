@@ -31,7 +31,7 @@ import * as graphPlayback from './graph/playback.js';
 import * as shell from './shell.js';
 import * as capture from './capture.js';
 import { drawSources, chooseSource } from './sources.js';
-import { transport, setPlayhead, play, applyAudioAll } from './transport.js';
+import { transport, setPlayhead, play, pause, applyAudioAll } from './transport.js';
 import * as report from './report.js';
 
 let ctx = null;
@@ -463,14 +463,23 @@ export function openDocument() {
 }
 
 /// Files a launch from outside handed to this window (ui/instance-lock.js):
-/// opened as Open would open them. A document wins over files that came with
-/// it, since it replaces the edit they would have been added to; several files
-/// are a batch, as on the command line.
+/// opened as the same launch would have opened them in a window of its own. A
+/// document wins over files that came with it, since it replaces the edit they
+/// would have been added to; several files are a batch, as on the command line.
+///
+/// **One file is somebody watching it, here as at launch** (`openOnStart`): it
+/// plays, in the player, whichever half of the window was showing. Added to the
+/// end of an edit instead, a double-clicked video went where nobody was looking
+/// and nothing played. An edit with unsaved work asks first, as opening another
+/// document does; Cancel keeps the edit and plays nothing.
 export function openHandedOver(paths) {
     if (!documentReady()) return;
     const docPath = paths.find((p) => doc.isDocumentPath(p));
     if (docPath) { openPicked({ isDocument: true, path: docPath }); return; }
-    if (paths.length === 1) { openPicked({ isDocument: false, path: paths[0] }); return; }
+    if (paths.length === 1) {
+        whenSaved(`play ${basename(paths[0])}`, () => playFile(paths[0]));
+        return;
+    }
     if (player.active()) player.leave();
     ctx.openBatch(paths);
 }
@@ -984,6 +993,11 @@ const PLAYER_OPEN = { deferAnalysis: true, quiet: true, player: true };
 /// document is never modified (an edit is made in the editor, which leaves it).
 export function playFile(path) {
     if (!documentReady()) return null;
+    // From the editor (a file handed over by a later launch), the edit may be
+    // playing, and its render is the clock while it does: left running, it went
+    // on moving the playhead after the player had put it at zero, and the new
+    // file was shown from wherever the edit had got to.
+    if (!player.active() && transport.playing) pause();
     player.remember();
     doc.reset();
     documentOpened({ clips: [], skipped: [] });

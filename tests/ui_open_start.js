@@ -74,19 +74,39 @@ same(A.transport.t, 0, 'the playhead is at the start');
 // A second `ffmpeg-bro x.mp4`, or a file opened from the file manager, goes to
 // the window already open (runApp claims the channel; ui/instance-lock.js
 // listens). It arrives as bro.app's `instance` event, with paths relative to
-// where that launch was started, and is opened as Open opens a file: added to
-// the edit. bro's `_simulateInstance` delivers one exactly as a real launch is.
+// where that launch was started. One file is somebody watching it, as at
+// launch: it plays in the player, even with the editor showing, and an edit
+// with unsaved work is asked about first. bro's `_simulateInstance` delivers
+// one exactly as a real launch is.
 {
     const firstPath = A.inputs.inputs[0].path;
     const dir = firstPath.replace(/[\\/][^\\/]*$/, '');
     const name = firstPath.slice(dir.length + 1);
     const before = A.project.clips.length;
+    const sheet = (f) => document.querySelector(`[data-f="${f}"]`);
+
+    A.doc.touch();
+    bro.app._simulateInstance([name], dir);
+    pump(200);
+    ok(!!sheet('unsaved-cancel'), 'with unsaved work in the editor, it asks before playing a handed-over file');
+    sheet('unsaved-cancel').click();
+    pump(100);
+    ok(!A.player.active() && A.project.clips.length === before, 'Cancel keeps the edit and plays nothing');
+
+    // With the edit playing: its render is the clock while it plays, and left
+    // running it carried the new file's playhead off to where the edit was.
+    A.doc.untouch();
+    A.play();
+    pump(1500);
+    ok(A.transport.playing && A.transport.t > 1, `the edit is playing (${A.transport.t.toFixed(2)} s)`);
     bro.app._simulateInstance([name], dir);
     pump(400);
-    same(A.project.clips.length, before + 1, 'a handed-over file is added to the edit, as Open adds one');
-    const added = A.project.clips[A.project.clips.length - 1];
-    ok(added && added.input && added.input.path === firstPath,
+    ok(A.transport.t < 1, `the handed-over file plays from its start (${A.transport.t.toFixed(2)} s)`);
+    ok(A.player.active(), 'a handed-over file plays in the player, as the same launch would have on its own');
+    const playing = A.project.clips[0];
+    ok(A.project.clips.length === 1 && playing.input && playing.input.path === firstPath,
        'with its path made absolute against the launch\'s own directory');
+    ok(A.transport.playing, 'and it is playing');
 
     const lock = document.getElementById('doc-lock');
     ok(!!lock, 'the bar carries the padlock');
