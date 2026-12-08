@@ -52,7 +52,7 @@ import { buildSpec } from '../ui/export/spec.js';
 import { tickAnalysis, landedCount, useWorker, analyzeClip } from '../ui/analysis.js';
 import * as loudness from '../ui/loudness.js';
 import { transport } from '../ui/transport.js';
-import { clock } from '../ui/format.js';
+import { basename, clock } from '../ui/format.js';
 import { byId, setText } from '../ui/dom.js';
 
 import * as results from './results.js';
@@ -102,11 +102,24 @@ const nodes = {
 // ── saying things ──────────────────────────────────────────────────────────
 
 let flashUntil = 0;
+/// Whether the person has pressed anything in this window yet. **A failure said
+/// before then is held until they do**: a file named on the command line fails
+/// in the first second, while the splash still covers the window, and six
+/// seconds from then was gone before anybody could read it — the window simply
+/// came up empty. Its six seconds start at the first key or press instead.
+let pressedYet = false;
 function flash(text, bad) {
     nodes.flash.textContent = text;
     nodes.flash.classList.toggle('bad', !!bad);
     nodes.flash.classList.add('on');
-    flashUntil = Date.now() + (bad ? 6000 : 3000);
+    flashUntil = bad && !pressedYet ? Infinity : Date.now() + (bad ? 6000 : 3000);
+}
+for (const type of ['pointerdown', 'keydown']) {
+    document.addEventListener(type, () => {
+        if (pressedYet) return;
+        pressedYet = true;
+        if (flashUntil === Infinity) flashUntil = Date.now() + 6000;
+    }, true);
 }
 
 // ── putting a found moment in the mix ──────────────────────────────────────
@@ -175,7 +188,10 @@ function settleWaiting() {
         const w = waiting[i];
         if (w.input.error) {
             waiting.splice(i, 1);
-            flash(`cannot read ${w.input.name}: ${w.input.error}`, true);
+            // The input's error already names the path it could not open; said
+            // once, by its file name, with libav's reason after it.
+            const why = String(w.input.error).replace(/^cannot open '[^']*': /, '');
+            flash(`cannot read ${basename(w.input.name)}: ${why}`, true);
         } else if (w.input.probe) {
             waiting.splice(i, 1);
             w.then();
