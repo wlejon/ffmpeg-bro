@@ -195,6 +195,27 @@ console.log('\nfades');
     }));
     ok(later.chains[1].indexOf('fade=t=in:st=1:d=1:alpha=1') > 0,
        'a clip that starts later fades in from where it starts: ' + later.chains[1]);
+
+    // A ramp the range's start cuts is part-way at the range's first frame. fade
+    // takes no negative start, so the clock is moved a second later around it
+    // and back: the ramp starts at zero on the moved clock, and the first frame
+    // (at one second on it) is half-way up a two-second fade-in.
+    const cutIn = filtergraph(spec({
+        start: 1, end: 4,
+        clips: [clip({ start: 0, length: 4, fadeIn: 2 })],
+    }));
+    ok(cutIn.chains[1].indexOf(',setpts=PTS+1/TB,fade=t=in:st=0:d=2:alpha=1,setpts=PTS-1/TB') > 0,
+       'a fade-in cut by the range\'s start carries on from part-way, not from nothing: ' + cutIn.chains[1]);
+    const cutA = cutIn.chains.find((s) => s.indexOf('afade') >= 0) || '';
+    ok(cutA.indexOf('asetpts=PTS+1/TB,afade=t=in:st=0:d=2,asetpts=PTS-1/TB') > 0,
+       'and the sound with it: ' + cutA);
+
+    const cutOut = filtergraph(spec({
+        start: 3, end: 4,
+        clips: [clip({ start: 0, length: 4, fadeOut: 2 })],
+    }));
+    ok(cutOut.chains[1].indexOf(',setpts=PTS+1/TB,fade=t=out:st=0:d=2:alpha=1,setpts=PTS-1/TB') > 0,
+       'so does a fade-out the range starts inside: ' + cutOut.chains[1]);
 }
 
 console.log('\nclips outside the range');
