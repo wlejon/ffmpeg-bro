@@ -208,9 +208,16 @@ function done(p) {
         ? [el('button', { cls: 'tiny primary', 'data-f': 'openit', text: 'Open it',
                           title: 'Play it in the program your system opens it with',
                           on: { click: outside(open) } }),
-           el('button', { cls: 'tiny', 'data-f': 'openfolder', text: 'Show the folder',
+           // The folder with the file selected in it (bro.app.revealPath),
+           // rather than the folder on its own to find the file in.
+           el('button', { cls: 'tiny', 'data-f': 'openfolder', text: 'Show in folder',
                           title: dirname(open),
-                          on: { click: outside(dirname(open)) } }),
+                          on: { click: () => {
+                              const reveal = typeof bro !== 'undefined' && bro.app && bro.app.revealPath;
+                              let shown = false;
+                              try { shown = reveal ? bro.app.revealPath(open) : false; } catch (e) { shown = false; }
+                              if (!shown) outside(dirname(open))();
+                          } } }),
            el('button', { cls: 'tiny', 'data-f': 'import', text: 'Add it to the timeline',
                           on: { click: () => hooks.addToTimeline(open) } }), back]
         : [back];

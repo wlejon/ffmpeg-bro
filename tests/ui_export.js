@@ -3024,9 +3024,15 @@ ok(p.video.codec === 'h264', `encoded with the chosen codec (${p.video.codec})`)
     window.open = (u) => { urls.push(u); return null; };
     const openIt = f('openit'), folder = f('openfolder');
     ok(!!openIt && !!folder, 'the finished panel offers to open it and to show its folder');
+    revealedPaths({ clear: true });
     if (openIt) openIt.click();
     if (folder) folder.click();
     window.open = was;
+    // Shown selected in its folder (bro.app.revealPath); headless records that
+    // and shows nothing, so the folder URL after it is the fallback.
+    const revealed = revealedPaths({ clear: true });
+    ok(revealed.length === 1 && revealed[0] === outPath,
+       `the folder is asked for with the file selected in it (${JSON.stringify(revealed)})`);
     const enc = (s) => s.split('/').map(encodeURIComponent).join('/');
     const dir = outPath.slice(0, outPath.lastIndexOf('/'));
     ok(urls[0] === 'file://' + enc(outPath) && urls[1] === 'file://' + enc(dir),
