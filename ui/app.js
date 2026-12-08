@@ -65,12 +65,13 @@ import * as command from './command.js';
 import * as report from './report.js';
 import * as player from './player.js';
 import * as hardware from './hardware.js';
+import * as instanceLock from './instance-lock.js';
 import { swatchHex } from './opttable.js';
 import { previewSpec, specSources } from './export/spec.js';
 import { subtitleOrdinal, burnParams, burnAnchor, canBurn,
          cuesFor, cueWindow, cueTextFor, cueSaying } from './export/subtitles.js';
 import {
-    bindAppPlaybackContext, initAppPlayback, openOnStart,
+    bindAppPlaybackContext, initAppPlayback, openOnStart, openHandedOver,
     scheduleSeek, finalSeek, targetPlayheadTimeOf, seekCountOf,
     needs, busyWord, drawPending,
     setOutputPreview, syncOutputPicture, setSoftCues, drawOutput,
@@ -924,4 +925,6 @@ globalThis.__ffmpegBro = {
 guardClose();
 // Last, with every stage set up: see `openOnStart`.
 openOnStart();
+// And what a later launch hands this window, unless its padlock is shut.
+instanceLock.install(document.getElementById('doc-lock'), openHandedOver);
 globalThis.__ffmpegBroReady = true;

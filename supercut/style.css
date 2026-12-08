@@ -551,6 +551,12 @@ body.mix-empty #strip, body.mix-empty #mix-scroll, body.mix-empty #split { displ
 
 /* ── the flash line ───────────────────────────────────────────────────── */
 
+/* The padlock (../ui/instance-lock.js): quiet while files come here, the accent
+   when this window keeps to itself, dimmer when another window has them. */
+button.lock { display: inline-flex; align-items: center; padding: 0 6px; color: var(--dim); }
+button.lock.on { color: var(--accent); }
+button.lock.dim { opacity: 0.55; }
+
 #flash {
     position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%);
     background: var(--panel-hi); border: 1px solid var(--line);

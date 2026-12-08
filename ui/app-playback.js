@@ -459,6 +459,27 @@ export function openDocument() {
         ctx.flash(String((e && e.message) || e));
         return null;
     }
+    return openPicked(result);
+}
+
+/// Files a launch from outside handed to this window (ui/instance-lock.js):
+/// opened as Open would open them. A document wins over files that came with
+/// it, since it replaces the edit they would have been added to; several files
+/// are a batch, as on the command line.
+export function openHandedOver(paths) {
+    if (!documentReady()) return;
+    const docPath = paths.find((p) => doc.isDocumentPath(p));
+    if (docPath) { openPicked({ isDocument: true, path: docPath }); return; }
+    if (paths.length === 1) { openPicked({ isDocument: false, path: paths[0] }); return; }
+    if (player.active()) player.leave();
+    ctx.openBatch(paths);
+}
+
+/// What Open does with the file it was given, wherever it came from: the
+/// dialog, or a launch handed to this window (`openHandedOver`). One route, so
+/// a file opened from the file manager is guarded and placed exactly as the
+/// same file picked here would be.
+function openPicked(result) {
     if (!result) return null;
     // The player opens another file to watch in place of this one; a document
     // is somebody editing, so the editor comes back for it.

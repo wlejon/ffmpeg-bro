@@ -2161,4 +2161,29 @@ console.log('\ndeleting a clip with an in-flight cut');
     try { fs.unlinkSync(emptySavePath); } catch (e) { /* ignore */ }
 }
 
+// A later launch handed to this window (../ui/instance-lock.js): a document
+// replaces the cut, as Open does, whatever its extension.
+{
+    const handed = bro.ffmpeg.tempPath('handed.supercut');
+    if (!A.project.clips.length) {
+        const whole = `${ROOT}/build/fixtures/portrait.mp4`;
+        A.addMoment({ path: whole, name: whole, from: 0, to: 0 });
+        for (let i = 0; i < 100 && !A.project.clips.length; i++) pump(50);
+    }
+    A.doc.save(handed);
+    const clips = A.project.clips.length;
+    for (const c of A.project.clips.slice()) A.removeClip(c);
+    A.doc.save(bro.ffmpeg.tempPath('handed-empty.fbro'));
+    ok(A.project.clips.length === 0, 'the mix is emptied first');
+    bro.app._simulateInstance([handed.replace(/^.*[\\/]/, '')], handed.replace(/[\\/][^\\/]*$/, ''));
+    pump(300);
+    ok(clips > 0 && A.project.clips.length === clips,
+       `a document handed over by a later launch opens here (${A.project.clips.length} of ${clips} clips)`);
+    ok(/handed/.test(document.getElementById('doc').textContent), 'and the bar names it');
+    const lock = document.getElementById('btn-lock');
+    ok(!!lock && lock.getAttribute('data-state') === 'elsewhere', 'the bar carries the padlock (headless holds no channel)');
+    ok(document.getElementById('btn-reveal').hidden, 'Show is absent until something has been rendered');
+    try { fs.unlinkSync(handed); } catch (e) { /* ignore */ }
+}
+
 console.log(`\n${checks} checks passed`);

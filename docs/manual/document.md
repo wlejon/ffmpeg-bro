@@ -21,7 +21,29 @@ unsaved. A document named on the command line opens as one:
 `Ctrl`+`O` takes a media file as well as a `.fbro`, and does the obvious thing
 with each: a document replaces what you have open, a media file is added to the
 edit you already have. The dialog offers the extensions this build's demuxers
-claim, plus **All files** for the formats that claim none.
+claim, plus **All files** for the formats that claim none. A document is known
+by its contents as well as its name, so one saved as `cut.supercut` opens as a
+document too.
+
+## One window, or several
+
+A file opened while ffmpeg-bro is already running — a double-click in the file
+manager, or `ffmpeg-bro another.mp4` in a shell — goes to the window that is
+open, as if it had been picked with `Ctrl`+`O` there: in the player it plays
+in place of what was playing, in the editor it is added to the edit, and a
+document replaces the edit (asking first if there is unsaved work). The window
+comes to the front.
+
+The padlock beside the document's name keeps a window to itself. Shut, files
+opened from outside open a window of their own instead, which is how a second
+or a third window is made; open again, the window takes them back. While
+another window has them (one opened while this one was shut), the padlock is
+dimmed and this window takes them back once that one closes. Every window
+starts with the padlock open. `ffmpeg-bro --new-instance file.mp4` opens a
+window of its own whatever the padlocks say.
+
+supercut works the same way with its own windows; the two applications never
+hand files to each other.
 
 ## What is in it
 

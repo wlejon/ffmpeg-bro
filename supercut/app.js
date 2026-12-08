@@ -45,6 +45,7 @@ import {
 } from '../ui/project.js';
 import * as inputsModel from '../ui/inputs.js';
 import * as documentModel from '../ui/document.js';
+import * as instanceLock from '../ui/instance-lock.js';
 import { whenSaved, guardClose } from '../ui/unsaved.js';
 import * as history from '../ui/history.js';
 import { settings } from '../ui/export/state.js';
@@ -83,6 +84,7 @@ waves.useWorker('../ui/analyze-worker.js');
 const nodes = {
     about: byId('about'), doc: byId('doc'),
     open: byId('btn-open'), save: byId('btn-save'), render: byId('btn-render'),
+    reveal: byId('btn-reveal'), lock: byId('btn-lock'),
     flight: byId('btn-flight'), flightList: byId('flight'),
     chanWrap: byId('chan-wrap'),
     tabs: byId('f-tabs'), controls: byId('f-controls'),
@@ -259,6 +261,19 @@ function doOpen() {
     let picked = null;
     try { picked = documentModel.openDialog(); }
     catch (e) { flash(String((e && e.message) || e), true); return; }
+    openPicked(picked);
+}
+
+/// Files a launch from outside handed to this window (../ui/instance-lock.js),
+/// opened as Open would open them: a document replaces the cut (and wins over
+/// files that came with it), anything else goes on the end of the mix.
+function openHandedOver(paths) {
+    const docPath = paths.find((p) => documentModel.isDocumentPath(p));
+    if (docPath) { openPicked({ isDocument: true, path: docPath }); return; }
+    for (const p of paths) openPicked({ isDocument: false, path: p });
+}
+
+function openPicked(picked) {
     if (!picked) return;
     if (!picked.isDocument) {
         // A media file is not a document, and opening one here is the same
@@ -319,6 +334,8 @@ let rendering = false;
 /// already happens** rather than by a second `render.poll()` from the panel:
 /// there is one render and one place that asks it how it is doing.
 let renderJob = null;
+/// The file the last finished render wrote, for Show.
+let lastRender = '';
 
 function doRender() {
     if (rendering) {
@@ -364,7 +381,12 @@ function watchRender() {
     rendering = false;
     renderJob = null;
     nodes.render.textContent = 'Render';
-    if (p.state === 'done') flash(`wrote ${settings.path}`);
+    if (p.state === 'done') {
+        flash(`wrote ${settings.path}`);
+        lastRender = settings.path;
+        nodes.reveal.hidden = false;
+        nodes.reveal.title = `Show ${basename(lastRender)} in its folder`;
+    }
     else if (p.state === 'cancelled') flash('render stopped');
     else flash(p.error || 'the render failed', true);
 }
@@ -474,6 +496,13 @@ onChange(() => drawDoc());
 nodes.open.addEventListener('click', doOpen);
 nodes.save.addEventListener('click', doSave);
 nodes.render.addEventListener('click', doRender);
+// The last render, shown where it was written (bro.app.revealPath).
+nodes.reveal.addEventListener('click', () => {
+    if (!lastRender) return;
+    try {
+        if (!bro.app.revealPath(lastRender)) flash(`cannot show ${basename(lastRender)}: it is not there any more`, true);
+    } catch (e) { flash(String((e && e.message) || e), true); }
+});
 nodes.play.addEventListener('click', togglePlay);
 nodes.home.addEventListener('click', () => seek(0));
 nodes.end.addEventListener('click', () => seek(duration()));
@@ -731,6 +760,8 @@ for (const start of Array.from(bro.ffmpeg.openAllOnStart || [], String)) {
 }
 // What the window opened with is where undo starts.
 history.reset();
+// And what a later launch hands this window, unless its padlock is shut.
+instanceLock.install(nodes.lock, openHandedOver);
 
 requestAnimationFrame(frame);
 

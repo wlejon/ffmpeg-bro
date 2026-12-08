@@ -31,6 +31,7 @@
 
 #pragma once
 
+#include "engine/app_runtime.h"
 #include "engine/engine.h"
 #include "engine/launcher.h"
 #include "util/exe_dir.h"
@@ -41,6 +42,7 @@
 #include "ffmpeg_report.h"
 #include "launch_sources.h"
 
+#include <cstring>
 #include <string>
 
 namespace ffmpegbro {
@@ -99,10 +101,31 @@ inline int runApp(const char* dir, const char* title, const char* settingsFile,
                   bro::util::executableDir().c_str());
         return 1;
     }
+    // `--new-instance` is the one flag: a window of its own, whatever is
+    // running. Everything else is a file, made absolute here, because these
+    // are what a running window is handed and it was launched from elsewhere.
+    bool newInstance = false;
+    std::vector<std::string> media;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--new-instance") == 0) { newInstance = true; continue; }
+        media.push_back(bro::engine::absolutePath(argv[i]));
+    }
+    config.appArgs = media;
+    config.launchCwd = bro::engine::currentWorkingDirectory();
     bro::engine::publishLaunchEnv(config);
 
-    std::vector<std::string> media;
-    for (int i = 1; i < argc; ++i) media.push_back(bro::engine::absolutePath(argv[i]));
+    // **One window, unless it is kept to itself.** A file opened from the file
+    // manager, or a second `ffmpeg-bro x.mp4`, goes to the window already open
+    // (bro.app's `instance` event, ui/instance-lock.js) and this process exits
+    // before any window or GPU work. A window whose lock is on has let the
+    // channel go, so the launch finds no owner and becomes a window of its own.
+    // Under a scratch profile (BRO_APP_HOME) the channel is that profile's,
+    // so a driven or tested copy never hands its file to somebody's real one.
+    if (!newInstance &&
+        bro::engine::claimSingleInstance(config) == bro::engine::InstanceClaim::HandedOff) {
+        LOG_INFO("%s: handed %zu file(s) to the running window", title, media.size());
+        return 0;
+    }
     setInitialMedia(std::move(media));
 
     int rc = 0;
@@ -116,6 +139,8 @@ inline int runApp(const char* dir, const char* title, const char* settingsFile,
     // Before static destruction: a launch source the page never took is an
     // open file.
     dropLaunchSources();
+    // The channel goes with the window, so the next launch becomes the owner.
+    bro::engine::releaseSingleInstance();
     return rc;
 }
 

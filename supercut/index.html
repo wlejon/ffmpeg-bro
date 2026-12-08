@@ -18,11 +18,15 @@
     <span id="about" class="dim"></span>
     <span class="spacer"></span>
     <span id="doc" class="dim"></span>
+    <!-- Whether files opened from outside come to this window: ../ui/instance-lock.js. -->
+    <button id="btn-lock" class="text lock"></button>
     <!-- What is running, anywhere: a download, a transcription, a cut, a proxy,
          the render. Absent while nothing is — see `inflight.js`. -->
     <button id="btn-flight" class="text" hidden></button>
     <button id="btn-open" class="text" title="Open (Ctrl+O)">Open</button>
     <button id="btn-save" class="text" title="Save (Ctrl+S)">Save</button>
+    <!-- The last render, selected in the file browser. Absent until there is one. -->
+    <button id="btn-reveal" class="text" hidden>Show</button>
     <button id="btn-render" class="go" title="Render (Ctrl+R)">Render</button>
 </header>
 

@@ -48,4 +48,38 @@ const first = A.project.clips.find((c) => c.start === 0);
 ok(first && first.video, 'the clip under the playhead has its decoder');
 same(A.transport.t, 0, 'the playhead is at the start');
 
+// ── a later launch, handed to this window ───────────────────────────────────
+//
+// A second `ffmpeg-bro x.mp4`, or a file opened from the file manager, goes to
+// the window already open (runApp claims the channel; ui/instance-lock.js
+// listens). It arrives as bro.app's `instance` event, with paths relative to
+// where that launch was started, and is opened as Open opens a file: added to
+// the edit. bro's `_simulateInstance` delivers one exactly as a real launch is.
+{
+    const firstPath = A.inputs.inputs[0].path;
+    const dir = firstPath.replace(/[\\/][^\\/]*$/, '');
+    const name = firstPath.slice(dir.length + 1);
+    const before = A.project.clips.length;
+    bro.app._simulateInstance([name], dir);
+    pump(400);
+    same(A.project.clips.length, before + 1, 'a handed-over file is added to the edit, as Open adds one');
+    const added = A.project.clips[A.project.clips.length - 1];
+    ok(added && added.input && added.input.path === firstPath,
+       'with its path made absolute against the launch\'s own directory');
+
+    const lock = document.getElementById('doc-lock');
+    ok(!!lock, 'the bar carries the padlock');
+    // Headless holds no channel (nothing to hand to it), so it reads as another
+    // window having them; locking and unlocking say what they did.
+    same(lock.getAttribute('data-state'), 'elsewhere', 'headless holds no channel');
+    lock.click();
+    pump(40);
+    same(lock.getAttribute('data-state'), 'locked', 'pressed, the window keeps to itself');
+    ok(lock.classList.contains('on') && /opens another window/.test(lock.title),
+       'and the padlock says so');
+    lock.click();
+    pump(40);
+    same(lock.getAttribute('data-state'), 'elsewhere', 'pressed again, it asks for the channel back');
+}
+
 console.log(`\nPASS ui_open_start — ${checks} checks`);

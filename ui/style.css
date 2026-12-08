@@ -98,6 +98,12 @@ body { display: flex; flex-direction: column; }
 #doc { display: flex; align-items: center; gap: 4px; }
 #doc-title { max-width: 22ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #doc-title.modified::after { content: " •"; color: var(--accent); }
+/* The padlock (ui/instance-lock.js): quiet while files come here, the accent
+   when this window keeps to itself, dimmer when another window has them. */
+button.lock { display: inline-flex; align-items: center; justify-content: center;
+              min-width: 24px; padding: 0 5px; color: var(--dim); }
+button.lock.on { color: var(--accent); border-color: var(--accent); }
+button.lock.dim { opacity: 0.55; }
 
 #filename {
     max-width: 40%;

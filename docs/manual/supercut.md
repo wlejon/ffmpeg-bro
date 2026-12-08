@@ -521,7 +521,13 @@ because a tool for cutting speech together does not need one; when a render
 needs more than that, save the document and open it in
 [ffmpeg-bro](output.md), where all of it is.
 
-The render is the same one the workbench performs, from the same spec.
+The render is the same one the workbench performs, from the same spec. When it
+is written, **Show** appears beside Render and opens the file's folder with the
+file selected.
+
+A file opened while supercut is running goes to the open window, and the
+padlock beside the document's name keeps a window to itself — as in ffmpeg-bro,
+[One window, or several](document.md#one-window-or-several).
 
 ## Keys
 
