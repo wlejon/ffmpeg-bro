@@ -20,7 +20,7 @@ recordings, and transcribing speech live in a UI-free module set shared by
 | [`transcribe.js`](transcribe.js) | one file's words, with times, as cues |
 | [`montage.js`](montage.js) | a rhythmic montage of a phrase, on a beat grid |
 | `corpus.js` `clips.js` `flipbook.js` `weave.js` `speech.js` `transcript.js` `drive.js` | the parts they share |
-| [`../corpus/`](../corpus/) `vod.js` `store.js` `pull.js` `srt.js` `words.js` `index.js` `files.js` | the parts they share with the supercut application |
+| [`../corpus/`](../corpus/) `vod.js` `store.js` `pull.js` `srt.js` `words.js` `index.js` `local.js` `files.js` | the parts they share with the supercut application |
 
 ## supercut.js
 
@@ -30,6 +30,8 @@ ffmpeg-bro-headless ui/ tools/supercut.js -- adopt /path/to/interviews
 ffmpeg-bro-headless ui/ tools/supercut.js -- list turk --last 5
 ffmpeg-bro-headless ui/ tools/supercut.js -- pull turk --last 4 --skip 1
 ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk
+ffmpeg-bro-headless ui/ tools/supercut.js -- build turk --last 4 --skip 1
+ffmpeg-bro-headless ui/ tools/supercut.js -- status turk
 ffmpeg-bro-headless ui/ tools/supercut.js -- phrases turk --n 3
 ffmpeg-bro-headless ui/ tools/supercut.js -- search turk "you cross"
 ffmpeg-bro-headless ui/ tools/supercut.js -- clips turk "you cross" --pad 2
@@ -50,8 +52,9 @@ record and the transcript, and the recordings stay where they are. Everything
 after it is the same, `transcribe` included.
 
 `transcribe` needs a Parakeet checkpoint and prints the one it is reading with.
-Three places are looked in: a `models/parakeet` folder beside the application,
-and `brosoundml/weights/parakeet` in a brosoundml checkout or in bro's own. With
+Three places are looked in: `models/parakeet` beside packaged binaries (or
+`../models/parakeet` beside an `ffmpeg-bro` source checkout),
+`../brosoundml/weights/parakeet`, and `../bro/brosoundml/weights/parakeet`. With
 none of them holding one the verb refuses on the command that started it, naming
 every place it looked; `--model DIR` is the way to a checkpoint somewhere else.
 
@@ -77,9 +80,10 @@ build/corpus/find.json                    which channels have been indexed
 
 Once a channel is built, every later question is answered off disk. Nothing
 after `transcribe` touches the network, and `clips` re-run on a search you have
-already cut writes nothing — a clip is named `<vodId>-<seconds>.mp4`, which is
-exactly what identifies the moment, so two searches landing on one moment share
-the file and a wider `--pad` is a new file rather than a silent overwrite.
+already cut skips existing hits — each clip is written to
+`build/corpus/<login>/clips/<phrase>/<vodId>-<Math.floor(at)>.mp4`, so pass a
+different `--out DIR` or delete the cached clip when changing `--pad` or
+`--tail`.
 
 ### The two applications that read it
 
@@ -132,19 +136,19 @@ guessed it. That is what the `|` alternates are for.
 
 ### Three things that change what you do
 
-**Transcribing benefits from a GPU (CUDA/Vulkan/Metal).** On a CPU-only machine
-Parakeet is much slower for long broadcasts; with a CUDA GPU it logs
-`[stt] Parakeet loaded on CUDA` when active:
+**Transcribing benefits from a GPU (CUDA on Windows/Linux, Metal on macOS).** On
+a CPU-only machine Parakeet is much slower for long broadcasts; pass
+`--device cpu|cuda` to pick the backend explicitly:
 
 ```
 build/Release/ffmpeg-bro-headless ui/ tools/supercut.js -- transcribe turk
 ```
 
-Measured: **11.3× realtime** on a 4090, so an hour of broadcast is about five
-minutes. Everything else — pulling, searching, the flipbook — is happy on either
-build. The read runs on a thread and the words arrive while it is running, so the
-percentage a run prints is how far down the recording it has got rather than how
-many chunks it has been through.
+Measured: **~81× realtime** on an RTX 4090, so a six-hour broadcast finishes in
+about five minutes. Everything else — pulling, searching, the flipbook — is
+happy on either build. The read runs on a thread and the words arrive while it
+is running, so the percentage a run prints is how far down the recording it has
+got rather than how many chunks it has been through.
 
 **Pull today's broadcast last.** A recording Twitch is still finalising reads at
 about **1.2 MB/s**; a settled one reads at **14–40 MB/s** through the identical

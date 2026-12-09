@@ -16,8 +16,8 @@ no reader looking for it would have gone.
 - **[How playback works](playback.md)** — what happens between the file and the
   screen, why there is no proxy transcode, and the render itself on the monitor
   instead of the clips
-- **[The document](document.md)** — the whole chain as one file, and the only
-  part here that is not a stage
+- **[The document](document.md)** — the whole chain as one file, spanning every
+  stage rather than belonging to one
 - **[Capture](capture.md)** — screens, cameras and microphones; what a live
   session is and what a recording is
 - **[Sources](sources.md)** — an input, its streams, the demuxer options that

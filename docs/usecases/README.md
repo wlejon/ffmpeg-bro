@@ -75,31 +75,30 @@ wording it better.
 | UC11 | Record and stream at the same time | 5 | 1 | 3 | 1 |
 | UC12 | Put a logo in the corner | 5 | 2 | 0 | 0 |
 
-## The three that are wrong rather than merely expensive
+## The three that are wrong rather than merely expensive (historical findings)
 
-Most of what follows is a cost. Three findings are defects — the application
-does something other than what the person asked, and says nothing.
+Most of what follows is a cost. The original audit flagged three findings as
+defects — places where the application did something other than what the person
+asked and said nothing. `ui/` has since addressed or surfaced each of them:
 
 **A trimmed clip exports with black on the front.** [UC01](uc01-trim-and-post.md).
-Trimming a clip's head moves its start forward and leaves a gap at zero; the
-render range is still the whole timeline, so the gap is rendered. The most
-common video job there is produces a file that is the wrong length and begins
-with black, and nothing between the drag and the button says so — not the
-monitor, not the range strip, and not *What will be written*, which states the
-length and presents it as correct. `rippleTrim` (Alt-drag) is the gesture that
-does what was meant. Nothing says which drag you just performed.
+Plain head-trimming a clip in Select (`V`) still moves its start forward and
+leaves a gap at zero (`B` or Alt-drag `rippleTrim`, `Q`, or right-clicking the
+gap and choosing *Close this gap* closes it). Write now explicitly warns before
+export (`the first X.X s are black — nothing is on the timeline before the first
+clip...`), rather than presenting the padded length silently.
 
 **Dropping a subtitle file on the window does nothing at all.**
-UC08. No input, no clip, no refusal, no message.
-The file is perfectly readable — added through the Sources path field it probes
-and is recognised as subtitles from what libavformat found in it rather than
-from its name. The first gesture anybody tries fails silently, which is the one
-way a UI must never fail.
+UC08. Originally this failed silently with no input, clip, or message. Dropping
+an `.srt` on the window now keeps the subtitle input, jumps to `Sources` with
+its card selected, and flashes instructions for wiring or burning it in.
 
 **Dropping several clips stacks them instead of joining them.**
-UC07. Three files that are obviously one sequence land on
-three tracks at time zero, all playing at once. The monitor shows the top of the
-stack, so it looks exactly like one clip.
+UC07. Originally three dropped files landed on three tracks at time zero with
+the top track hiding the others. `openBatch` now joins 2 dropped files
+end-to-end on one track, and opens 3+ files in `Grid` layout (`Opened N clips
+as a grid`) so every clip is visible instead of hidden under the top track
+(joining 3+ clips sequentially still requires dragging them onto one track).
 
 ## The work list
 
@@ -115,20 +114,21 @@ plus Capture's own video codec, audio codec, quality and *Also write*. The one
 thing the two stages do share is the tee destination editor, which is the proof
 that they are one question.
 
-The spine reads `Capture → Sources → Find → Compose → Graph → Encode → Write`
-with arrows, and a recording takes none of those arrows: it is written by
-Capture and then re-opened at Sources. Two of the seven cards are a different
-pipeline drawn as part of this one.
+The spine reads `Capture → Sources → Compose → Graph → Encode → Write`
+(six cards, with `Find` opened as an overlay on Compose) with arrows, and a
+recording takes none of those arrows: it is written by Capture and then
+re-opened at Sources. Capture is a separate recording pipeline drawn ahead of
+the six-card spine.
 
 ### 2. The app cannot answer the question people actually ask
 
 [UC02](uc02-small-enough-to-send.md). The question is a **size**. Every control
-is a quality. There is no field anywhere that takes megabytes, and no estimate
-before the render for a constant-quality encode — which is the default and what
-every preset sets. The nearest thing is Bitrate mode in kbps, leaving the person
-to compute `size = bitrate × duration ÷ 8` and account for the audio track.
-ffmpeg cannot answer this either; the difference is that a tool with a timeline
-knows the duration and could.
+is a quality. There is still no field anywhere that takes target megabytes, and
+no pre-preview estimate for a constant-quality (CRF) encode — which is the
+default and what every preset sets. Write now prints an estimated size in
+Bitrate and Constrained modes and a measured estimate after Preview, which
+removes the manual `bitrate × duration ÷ 8` arithmetic there, while leaving
+target-MB sizing and pre-preview CRF estimates unanswered.
 
 ### 3. The right answer is filed under its mechanism
 
@@ -140,9 +140,9 @@ implements it and placed where that mechanism lives:
 
 | the job | where the answer is | what it is called |
 |---|---|---|
-| cut without re-encoding | Write, below the stream list | *Copy it instead* |
+| cut without re-encoding | Write, below the stream list | *Copy it instead* → *Cut `<file>`* |
 | change the container | Write, two unrelated controls | *Rewrap* then *Change* |
-| save one frame | Write, the muxer picker | *image2* + *Numbering* + a one-frame range |
+| save one frame | Monitor right-click, or Write muxer picker | *Save this frame as a picture…*, or *image2* + *One picture* |
 | export the audio | Write, delete a row + pick a muxer | — |
 | master and proxy | Write, a `· 0` fold | *Also write* |
 
@@ -156,10 +156,8 @@ exists.
 [UC04](uc04-change-the-container.md), [UC06](uc06-just-the-audio.md),
 [UC05](uc05-one-frame-as-a-png.md). "Put this in an mp4" is two presses in two
 places in an unstated order, and doing only the first succeeds while producing a
-file identical to the input. "One picture" does not shorten the range, so
-leaving the range alone writes every frame into the same file — successfully, at
-the cost of a full encode, leaving the last frame rather than the one you were
-looking at.
+file identical to the input. (*One picture* has since been linked: it now
+automatically snaps the range to the playhead frame and strips `%04d`.)
 
 ### 5. Two stages do the same job and nothing says which
 

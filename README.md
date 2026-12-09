@@ -44,17 +44,19 @@ git clone https://github.com/wlejon/ffmpeg-bro
 cd ffmpeg-bro
 cmake -B build
 cmake --build build --config Release
-./build/Release/ffmpeg-bro [media-file]
+./build/Release/ffmpeg-bro [--new-instance] [media-file | document.fbro] ...
 ```
 
-On Linux and macOS with a prebuilt sibling `../bro/build-release` and system FFmpeg (`pkg-config`; FFmpeg 7.1 or newer, which configure checks), link shared `libbro` directly:
+Passing one media file opens the player, two open end-to-end in the editor, and three or more open as a grid. Single-instance handoff is on by default (`--new-instance` forces a separate window; `--help` prints usage).
+
+On Linux and macOS with a prebuilt sibling `../bro/build-release` and system FFmpeg (`pkg-config`; FFmpeg 7.1 or newer, which configure checks), link shared `libbro` directly (or pass `-DFFMPEG_BRO_STATIC_ENGINE=ON` to link `libbro` statically):
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build-release
 cmake --build build
 ```
 
-This builds `ffmpeg-bro`, `supercut`, and `ffmpeg-bro-headless`. See [docs/architecture.md](docs/architecture.md) for vcpkg caching, speech model lookup paths, and component details.
+Even with single-config Ninja, executables land in `build/<Config>/` (`./build/Release/ffmpeg-bro`, `./build/Release/supercut`, and `./build/Release/ffmpeg-bro-headless`) alongside the native C++ test binaries. See [docs/architecture.md](docs/architecture.md) for vcpkg caching, speech model lookup paths, and component details.
 
 ## Testing
 
