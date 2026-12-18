@@ -16,8 +16,6 @@ name: CodeQL
 # vcpkg, no bro checkout and no toolchain.
 
 on:
-  push:
-    branches: [main]
   pull_request:
   schedule:
     - cron: "0 6 * * 1"   # Monday 06:00 UTC

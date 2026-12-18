@@ -23,8 +23,6 @@ name: CI
 # no camera and no GPU run all of them.
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
