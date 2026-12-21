@@ -1,4 +1,4 @@
-# ffmpeg-bro — Agent Instructions
+# ffmpeg-bro: Agent Instructions
 
 `ffmpeg-bro` is a standalone GPL-3.0-or-later desktop media application linking `libav*` directly into a [bro](https://github.com/wlejon/bro)-powered HTML/CSS/JavaScript UI (Bronze JS engine, Vulkan/Skia rendering). `bro` stays MIT and FFmpeg-free; `libav*` connects only through `bro::video`'s codec-agnostic interfaces in `src/native/`.
 

@@ -6,38 +6,40 @@
 [![Download nightly](https://img.shields.io/github/v/release/wlejon/ffmpeg-bro?label=download%20nightly)](https://github.com/wlejon/ffmpeg-bro/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A friendly GUI for FFmpeg built on the [bro](https://github.com/wlejon/bro) engine: open media, inspect what is inside, play at full quality through the real decoder, cut on a timeline, filter through a node graph, and export.
+Desktop GUI for FFmpeg built on the [bro](https://github.com/wlejon/bro) engine. Links `libav*` directly in-process to inspect, play, cut, filter, capture, and export media without spawning FFmpeg subprocesses.
 
-Pre-alpha, released via nightlies for Windows, Linux, and macOS. Windows is used daily; Linux and macOS builds are backed by the nightly CI pipeline.
+Pre-alpha, released via nightlies for Windows, Linux, and macOS. Windows is used daily; Linux and macOS builds are backed by nightly CI.
 
 ## Highlights
 
-- **In-process playback** — `libavcodec` decodes directly across all CPU cores with no proxy transcode, intermediate files, or subprocesses.
-- **Full FFmpeg surface** — 350+ demuxers, 180+ muxers, 500+ filters, and all linked protocols enumerated directly from `libav*`.
-- **Multi-track timeline** — Filmstrips, waveforms, trim, split, snap, drag-to-restack, and a synchronized grid layout.
-- **Node filtergraph** — Edit `-filter_complex` visually, preview any node through the real render engine, and map named output pads to multiple streams.
-- **Honest exports & command bar** — Per-stream codecs, stream copy with keyframe costs, subtitles, two-pass, streaming URLs/`tee`, live render preview (`O`), and the exact copyable `ffmpeg` command.
-- **Capture, measurement & search** — Screen/camera/mic capture, `cropdetect`/`ebur128`/PSNR/SSIM/VMAF plots with A/B preview, measured GPU vs. CPU info, and word-level transcript search (`/`).
+- **In-process playback**: `libavcodec` decodes directly across CPU cores with no proxy transcode, intermediate files, or subprocesses.
+- **Full FFmpeg surface**: 350+ demuxers, 180+ muxers, 500+ filters, and all linked protocols enumerated directly from `libav*` at runtime.
+- **Multi-track timeline**: Filmstrips, waveforms, trim, split, snap, drag-to-restack, and a synchronized grid layout.
+- **Node filtergraph**: Edit `-filter_complex` visually, preview any node through the render engine, and map named output pads to multiple streams.
+- **Exports & command bar**: Per-stream codecs, stream copy with keyframe costs, subtitles, two-pass, streaming URLs/`tee`, live render preview (`O`), and the exact copyable `ffmpeg` command.
+- **Capture, measurement & search**: Screen/camera/mic capture, `cropdetect`/`ebur128`/PSNR/SSIM/VMAF plots with A/B preview, measured GPU vs. CPU info, and word-level transcript search (`/`).
 
 ## The `supercut` Companion App
 
 The build also ships `./build/Release/supercut`, a single-window editor sharing `ffmpeg-bro`'s clips, render engine, and `.fbro` documents for cutting speech out of long recordings:
 
-- **Fetch & transcribe** — Pull past broadcasts (with resume) or index a local folder in place, then transcribe on GPU via `brotensor` / `brosoundml` (~81× realtime on an RTX 4090).
-- **Compact self-contained cuts** — Adding a moment stream-copies it with 10 s handles on either side so a mix carries its own compact footage rather than entire multi-hour recordings.
-- **Direct cards & Line tab** — Four non-modal card gestures (reorder, trim, slip, speed), plus a Line tab that assembles sentences word-by-word snapped to measured acoustic attacks.
+- **Fetch & transcribe**: Pull past broadcasts (with resume) or index a local folder in place, then transcribe on GPU via `brotensor` / `brosoundml` (~81x realtime on an RTX 4090).
+- **Compact self-contained cuts**: Adding a moment stream-copies it with 10 s handles on either side so a mix carries its own compact footage rather than multi-hour recordings.
+- **Direct cards & Line tab**: Four non-modal card gestures (reorder, trim, slip, speed), plus a Line tab that assembles sentences word-by-word snapped to measured acoustic attacks.
 
-See [docs/manual/supercut.md](docs/manual/supercut.md) and [`tools/README.md`](tools/README.md) for full details and batch CLI commands.
+See [docs/manual/supercut.md](docs/manual/supercut.md) and [tools/README.md](tools/README.md) for details and batch CLI commands.
 
 ## Installing
 
-Grab the [latest nightly](https://github.com/wlejon/ffmpeg-bro/releases/latest) for your platform and unzip it. FFmpeg is linked directly into the binary with nothing else to install.
+Download the [latest nightly](https://github.com/wlejon/ffmpeg-bro/releases/latest) for your platform and unzip it. FFmpeg is linked into the binaries with nothing else to install.
 
-Windows binaries are code-signed; on macOS, clear quarantine with `xattr -dr com.apple.quarantine` on the folder. GPU backends (CUDA on Windows/Linux, Metal on macOS) are compiled in; optional Parakeet speech weights for `supercut` are fetched on demand via **Get model** or pointed to via **Model…**.
+- **Windows**: Binaries are code-signed.
+- **macOS**: Clear quarantine with `xattr -dr com.apple.quarantine` on the extracted folder.
+- **GPU & speech models**: CUDA (Windows/Linux) and Metal (macOS) backends are compiled in. Optional Parakeet speech weights for `supercut` are downloaded on demand via **Get model** or selected via **Model...**.
 
 ## Building
 
-Requires a C++20 compiler (Visual Studio 2022 on Windows), [CMake 3.24+](https://cmake.org), and [vcpkg](https://vcpkg.io). Set `VCPKG_ROOT` (or pass `-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`); `bro` is resolved from `../bro` or fetched at configure time.
+Requires a C++20 compiler (Visual Studio 2022 on Windows), [CMake 3.24+](https://cmake.org), and [vcpkg](https://vcpkg.io). Set `VCPKG_ROOT` (or pass `-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`). `bro` is resolved from `../bro` or fetched at configure time.
 
 ```bash
 git clone https://github.com/wlejon/ffmpeg-bro
@@ -49,14 +51,14 @@ cmake --build build --config Release
 
 Passing one media file opens the player, two open end-to-end in the editor, and three or more open as a grid. Single-instance handoff is on by default (`--new-instance` forces a separate window; `--help` prints usage).
 
-On Linux and macOS with a prebuilt sibling `../bro/build-release` and system FFmpeg (`pkg-config`; FFmpeg 7.1 or newer, which configure checks), link shared `libbro` directly (or pass `-DFFMPEG_BRO_STATIC_ENGINE=ON` to link `libbro` statically):
+On Linux and macOS with a prebuilt sibling `../bro/build-release` and system FFmpeg (`pkg-config`, FFmpeg 7.1+ required), link shared `libbro` directly (or pass `-DFFMPEG_BRO_STATIC_ENGINE=ON` to build `bro` statically):
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dbro_DIR=../bro/build-release
 cmake --build build
 ```
 
-Even with single-config Ninja, executables land in `build/<Config>/` (`./build/Release/ffmpeg-bro`, `./build/Release/supercut`, and `./build/Release/ffmpeg-bro-headless`) alongside the native C++ test binaries. See [docs/architecture.md](docs/architecture.md) for vcpkg caching, speech model lookup paths, and component details.
+Even with single-config Ninja, host executables land in `build/<Config>/` (`./build/Release/ffmpeg-bro`, `./build/Release/supercut`, and `./build/Release/ffmpeg-bro-headless`). See [docs/architecture.md](docs/architecture.md) for vcpkg caching, speech model lookup paths, and component details.
 
 ## Testing
 
@@ -69,7 +71,7 @@ cmake --build build --config Release && ctest --test-dir build -C Release
 ## Common Shortcuts
 
 | Key | Action |
-|-----|--------|
+|---|---|
 | `Space` / `J` `K` `L` / `←` `→` | Play/pause, shuttle speed, step frame (`Shift` = 1 s) |
 | `S` / `C` / `G` | Split at playhead / crop handles / grid vs. stacked layout |
 | `O` / `/` | Render output on monitor / search transcript corpus |
@@ -80,16 +82,15 @@ Full shortcut tables for both `ffmpeg-bro` and `supercut` live in [docs/manual/k
 
 ## Documentation
 
-- [Architecture & Technical Overview](docs/architecture.md) — Binaries, pipeline architecture, supercut workflow, build details, and summary of known limitations.
-- [The Manual](docs/manual/README.md) — Stage-by-stage reference: playback, capture, sources, timeline, filtergraph, output, subtitles, rendering, hardware, and `.fbro` documents.
-- [Supercut Application](docs/manual/supercut.md) — Dedicated speech-cutting window, four card gestures, Line tab, and batch CLI ([`tools/README.md`](tools/README.md)).
-- [Keyboard Shortcuts](docs/manual/keyboard.md) — Complete shortcut reference.
-- [Known Limitations ("Not yet")](docs/manual/not-yet.md) — Complete, honest inventory of what is not implemented yet.
-- [Use Cases](docs/usecases/README.md) — End-to-end scripted workflows and timing measurements.
-- [`bro.ffmpeg` API](docs/api.md) — Native JS host surface for headless scripts and test suites.
+- [Architecture & Technical Overview](docs/architecture.md): Binaries, pipeline architecture, supercut workflow, build details, and summary of known limitations.
+- [The Manual](docs/manual/README.md): Stage-by-stage reference for playback, capture, sources, timeline, filtergraph, output, subtitles, rendering, hardware, and `.fbro` documents.
+- [Supercut Application](docs/manual/supercut.md): Dedicated speech-cutting window, four card gestures, Line tab, and batch CLI ([tools/README.md](tools/README.md)).
+- [Keyboard Shortcuts](docs/manual/keyboard.md): Complete shortcut reference.
+- [Known Limitations ("Not yet")](docs/manual/not-yet.md): Inventory of what is not implemented yet.
+- [`bro.ffmpeg` API](docs/api.md): Native JS host surface for headless scripts and test suites.
 
 ## License
 
-**GPL-3.0-or-later** — see [LICENSE](LICENSE). Because FFmpeg's best encoders (`x264`, `x265`, …) are GPL, this application adopts GPLv3 to ship FFmpeg's full feature set rather than an LGPL subset.
+**GPL-3.0-or-later** (see [LICENSE](LICENSE)). Because FFmpeg's GPL encoders (`x264`, `x265`) require GPL, this application adopts GPLv3 to ship FFmpeg's full feature set rather than an LGPL subset.
 
 The underlying [bro](https://github.com/wlejon/bro) engine and its acoustic/speech libraries (`brotensor`, `brolm`, `brosoundml`) are MIT, contain no FFmpeg, and ship no model weights. `libav*` is linked only into this binary and connects to `bro` through codec-agnostic interfaces.
