@@ -379,10 +379,14 @@ jobs:
           elif OUT="$("./ffmpeg-bro-headless$EXE" app/ui -e 0 2>&1)"; then
             "./ffmpeg-bro-headless$EXE" app/ui -e "$PROBE"
             rc=$?
-          else
+          elif grep -q "Headless Vulkan initialization failed" <<<"$OUT"; then
             echo "::notice::no Vulkan device on this runner; smoke test probe not run"
             echo "$OUT" | grep -iE "Vulkan|Fatal" | head -5
             rc=0
+          else
+            echo "::error::the packaged headless binary failed with a Vulkan device up"
+            echo "$OUT" | tail -20
+            rc=1
           fi
           set -e
           if [ "$rc" -ne 0 ]; then
