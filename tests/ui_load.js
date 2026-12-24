@@ -309,8 +309,9 @@ console.log('a kept render is neither the picture nor the clock');
 //   - **moving a node lays nothing out.** A card is placed by its transform, so
 //     the engine has nothing to re-measure; `left`/`top` is a layout property and
 //     writing it on one card laid out the whole container — 10.4 ms a move at 634
-//     nodes, against 0.8. Asserted as *zero layout passes*, which is the exact
-//     form of the claim and does not depend on how fast the machine is.
+//     nodes, against 0.8. Asserted as *no node laid out*, which is the exact
+//     form of the claim and does not depend on how fast the machine is. (There
+//     is a pass: it moves where the card is hit, and lays out nothing.)
 //   - **letting go writes a pin down.** It used to end with a full redraw:
 //     re-derive, throw away every card and build it again, re-measure, re-lay
 //     out, reprint the whole `-filter_complex` — 1875 ms, measured, at the end of
@@ -348,15 +349,15 @@ pump(400);
     const perMove = (perf.now() - began) / MOVES;
     const moved = perf.stats();
 
-    assert(moved.passes === 0 && moved.layoutMs === 0,
-           `${MOVES} mouse moves of one card cost ${moved.passes} layout passes ` +
-           `(${moved.layoutMs.toFixed(0)} ms over ${moved.nodesLaidOut} nodes) — a card is ` +
+    assert(moved.nodesLaidOut === 0,
+           `${MOVES} mouse moves of one card laid out ${moved.nodesLaidOut} nodes ` +
+           `(${moved.layoutMs.toFixed(0)} ms in ${moved.passes} passes) — a card is ` +
            'being moved by an offset rather than by its transform, so the engine is laying ' +
            'the whole container out again for a card that cannot affect any of it');
     assert(perMove < full / 10,
            `a mouse move costs ${perMove.toFixed(1)} ms against ${full.toFixed(0)} ms for a ` +
            'whole redraw — a drag is doing work priced in the size of the graph');
-    console.log(`dragging a node: ${perMove.toFixed(2)} ms a move, ${moved.passes} layout passes`);
+    console.log(`dragging a node: ${perMove.toFixed(2)} ms a move, ${moved.nodesLaidOut} nodes laid out`);
 
     const up = perf.now();
     mouse(document.body, 'mouseup', box.left + 60, box.top + 48, 0);

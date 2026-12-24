@@ -11,7 +11,7 @@
 
 #include "video/media_backend.h"
 #include "video/video_pipeline.h"
-#include "video/yuv_to_rgb.h"
+#include "util/yuv_to_rgb.h"
 
 #include <chrono>
 #include <cstdio>
@@ -100,7 +100,8 @@ int main(int argc, char* argv[]) {
     // ── the layers underneath ──────────────────────────────────────────────
     const MediaBackend* be = nullptr;
     std::unique_ptr<MediaSource> src;
-    for (const auto& b : mediaBackends()) {
+    const std::vector<MediaBackend> backends = mediaBackends();   // (a copy: what is found in it is used below)
+    for (const auto& b : backends) {
         if (!b.open) continue;
         src = b.open(path);
         if (src) { be = &b; break; }
@@ -142,10 +143,10 @@ int main(int argc, char* argv[]) {
             if (!got) continue;
 
             auto t1 = Clock::now();
-            i420ToRgba(frame.y, frame.u, frame.v,
+            bro::util::i420ToRgba(frame.y, frame.u, frame.v,
                        frame.strideY, frame.strideU, frame.strideV,
                        int(frame.width), int(frame.height), rgba.data(),
-                       int(frame.width) * 4);
+                       int(frame.width) * 4, frame.colour);
             convertMs += msSince(t1);
             frames++;
         }

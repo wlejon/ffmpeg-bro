@@ -67,7 +67,8 @@ void testFile(const std::string& path) {
 
     // ── the registry picks ffmpeg ──────────────────────────────────────────
     const MediaBackend* chosen = nullptr;
-    for (const auto& be : mediaBackends()) {
+    const std::vector<MediaBackend> backends = mediaBackends();   // (a copy: what is found in it is used below)
+    for (const auto& be : backends) {
         if (!be.open) continue;
         if (auto src = be.open(path)) { chosen = &be; break; }
     }
@@ -232,7 +233,8 @@ void testFile(const std::string& path) {
         // Decode the audio through a second source, the way ElVideo does.
         const MediaBackend* be = nullptr;
         std::unique_ptr<MediaSource> src;
-        for (const auto& b : mediaBackends()) {
+        const std::vector<MediaBackend> backends = mediaBackends();   // (a copy: what is found in it is used below)
+        for (const auto& b : backends) {
             if (!b.open) continue;
             src = b.open(path);
             if (src) { be = &b; break; }

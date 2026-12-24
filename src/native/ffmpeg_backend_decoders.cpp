@@ -313,8 +313,8 @@ public:
 
         // Sound arriving already decoded — `-f lavfi -i sine=1000`. The same
         // crossing and the same answer as the picture side; see `Wrapped`.
-        // What comes out still goes through swresample, because the layout and
-        // rate a filter produces are its own and the caller asked for theirs.
+        // What comes out still goes through swresample, which
+        // makes interleaved floats of whatever the filter gives.
         if (priv->wrapped) {
             wrapped_ = true;
             rate_ = priv->par->sample_rate;
@@ -335,36 +335,12 @@ public:
         rate_ = ctx_->sample_rate;
         channels_ = ctx_->ch_layout.nb_channels;
         if (rate_ <= 0 || channels_ <= 0) return false;
-        // Default to the source's own layout; setOutputFormat overrides.
+        // Default to the source's own layout.
         if (av_channel_layout_copy(&outLayout_, &ctx_->ch_layout) < 0) return false;
 
         frame_ = av_frame_alloc();
         avpkt_ = av_packet_alloc();
         return frame_ && avpkt_;
-    }
-
-    bool setOutputFormat(uint32_t sampleRate, uint32_t channels) override {
-        if (sampleRate == 0 || channels == 0 || channels > 8) return false;
-
-        AVChannelLayout want{};
-        // A named layout gives swresample a real downmix matrix (5.1 → stereo
-        // folds the centre and surrounds in at the right levels); an unnamed
-        // one would just truncate channels and lose the dialogue.
-        av_channel_layout_default(&want, static_cast<int>(channels));
-        av_channel_layout_uninit(&outLayout_);
-        if (av_channel_layout_copy(&outLayout_, &want) < 0) {
-            av_channel_layout_uninit(&want);
-            return false;
-        }
-        av_channel_layout_uninit(&want);
-
-        rate_ = static_cast<int>(sampleRate);
-        channels_ = static_cast<int>(channels);
-        // Force the resampler to be rebuilt against the new target.
-        if (swr_) swr_free(&swr_);
-        swrInFmt_ = AV_SAMPLE_FMT_NONE;
-        swrInRate_ = 0;
-        return true;
     }
 
     bool decode(const MediaPacket& pkt, AudioFrame& out) override {

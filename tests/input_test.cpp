@@ -127,7 +127,8 @@ Played play(const std::string& src, double at) {
     Played out;
     const MediaBackend* be = nullptr;
     std::unique_ptr<MediaSource> s;
-    for (const auto& b : mediaBackends()) {
+    const std::vector<MediaBackend> backends = mediaBackends();   // (a copy: what is found in it is used below)
+    for (const auto& b : backends) {
         if (b.name != "ffmpeg" || !b.open) continue;
         s = b.open(src);
         be = &b;
